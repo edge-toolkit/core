@@ -449,6 +449,16 @@ signatures:
         device: "M5 Pro MacBook Pro"
         reported: "metal-3"
         window: normal
+      - browser: chromium
+        browser_version: "SamsungBrowser 31.0 (Chromium 148.0.0.47)"
+        os: android
+        os_version: "12.0.0"
+        cpu_arch: unknown
+        gpu: arm
+        gpu_version: "bifrost"
+        backend: vulkan
+        device: "SM-G973F"
+        window: normal
     results:
       c1_16_quarter_ulps: "????????"
       c1_8_quarter_ulps: "????????"

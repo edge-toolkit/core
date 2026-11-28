@@ -30,6 +30,38 @@ const MIB: u64 = 1 << 20_u32;
 /// The smallest buffer the walk tries, so it stops within this many bytes of where the device refuses.
 pub const WALK_RESOLUTION: u64 = 16 * MIB;
 
+/// The number of workgroups [`dirty_pipeline`]'s shader is dispatched with.
+///
+/// Its threads stride across the buffer, so this stays well under the per-dimension limit whatever the buffer's size.
+const DIRTY_WORKGROUPS: u32 = 256;
+
+/// A compute shader that writes non-compressible data across a storage buffer.
+///
+/// It writes a hash of each element's index. A plain clear writes zeros, which a system that compresses memory (macOS
+/// does) squeezes to almost nothing, so a walk of cleared buffers reaches a huge virtual size at a tiny real footprint;
+/// filling with this instead makes the walk reach real memory, and refuse far sooner. The threads stride, so a fixed,
+/// small number of workgroups fills a buffer of any size.
+const DIRTY_SHADER: &str = "
+@group(0) @binding(0) var<storage, read_write> data: array<u32>;
+@compute @workgroup_size(64)
+fn main(@builtin(global_invocation_id) gid: vec3<u32>, @builtin(num_workgroups) groups: vec3<u32>) {
+    let count = arrayLength(&data);
+    let stride = groups.x * 64u;
+    var i = gid.x;
+    loop {
+        if i >= count { break; }
+        var x = i + 2654435761u;
+        x = x ^ (x >> 16u);
+        x = x * 2246822519u;
+        x = x ^ (x >> 13u);
+        x = x * 3266489917u;
+        x = x ^ (x >> 16u);
+        data[i] = x;
+        i = i + stride;
+    }
+}
+";
+
 /// What the graphics API beneath wgpu says of a GPU's memory, in bytes.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 #[non_exhaustive]
@@ -161,11 +193,54 @@ pub struct Walk {
     pub refused: bool,
 }
 
-/// How far `allocate` goes before it refuses, holding everything it gives until the walk ends.
+/// GPU memory a fill is holding, freed as the fill is dropped.
 ///
-/// It is asked for buffers of `largest` bytes, then, each time it refuses, half that, down to [`WALK_RESOLUTION`]; it
-/// is never asked for more than `cap` bytes in all, which keeps a walk on unified memory from pushing the system into
-/// swap. `allocate` answers with what it holds, its refusal, or a failure that ends the walk.
+/// A fill keeps every buffer [`walk_holding`] gave it, so the memory stays allocated until the fill is dropped, which
+/// is what lets a caller hold a device under memory pressure rather than only measure how far allocating goes as
+/// [`crate::native::Gpu::walk_memory`] does. Every buffer destroys itself as the fill is dropped, which is what frees
+/// the memory in a page, where a dropped `wgpu::Buffer` otherwise waits for the garbage collector.
+pub struct MemoryFill {
+    /// How far the fill's walk reached.
+    walk: Walk,
+    /// Every buffer the fill is holding, destroyed as the fill is dropped.
+    held: Vec<WalkBuffer>,
+}
+
+impl MemoryFill {
+    /// A fill holding `held`, which a walk ending at `walk` allocated.
+    pub(crate) const fn new(walk: Walk, held: Vec<WalkBuffer>) -> Self {
+        Self { walk, held }
+    }
+
+    /// How far the fill reached: the bytes held, and whether the device refused more.
+    #[must_use]
+    pub const fn walk(&self) -> Walk {
+        self.walk
+    }
+
+    /// The bytes the fill is holding.
+    #[must_use]
+    pub const fn bytes(&self) -> u64 {
+        self.walk.bytes
+    }
+
+    /// Whether the device refused more, rather than the fill reaching its cap.
+    #[must_use]
+    pub const fn refused(&self) -> bool {
+        self.walk.refused
+    }
+
+    /// How many buffers the fill is holding.
+    #[must_use]
+    pub const fn buffers(&self) -> usize {
+        self.held.len()
+    }
+}
+
+/// How far `allocate` goes before it refuses, freeing everything it gave as the walk ends.
+///
+/// This is [`walk_holding`] that keeps nothing and reports no steps: it drops what the walk held as it returns, so the
+/// memory is freed and only how far it reached is given back.
 pub async fn walk_with<Allocate, Pending, Held, Refusal, Failure>(
     cap: u64,
     largest: u64,
@@ -175,6 +250,30 @@ where
     Allocate: Fn(u64) -> Pending,
     Pending: Future<Output = Result<Result<Held, Refusal>, Failure>>,
 {
+    let (walk, _held) = walk_holding(cap, largest, allocate, |_bytes, _count| {}).await?;
+    Ok(walk)
+}
+
+/// How far `allocate` goes before it refuses, giving back everything it held and telling `on_step` as it climbs.
+///
+/// It is asked for buffers of `largest` bytes, then, each time it refuses, half that, down to [`WALK_RESOLUTION`]; it
+/// is never asked for more than `cap` bytes in all, which keeps a walk on unified memory from pushing the system into
+/// swap. `allocate` answers with what it holds, its refusal, or a failure that ends the walk. After each buffer it
+/// holds, `on_step` is told the bytes held so far and how many buffers that is, so a caller can show the walk climbing
+/// and leave a trail that survives the step that ends it. The held buffers are returned beside the [`Walk`]: holding
+/// them keeps the memory taken, and dropping them frees it. [`walk_with`] is this with the buffers dropped and the
+/// steps ignored.
+pub async fn walk_holding<Allocate, Pending, Held, Refusal, Failure, Step>(
+    cap: u64,
+    largest: u64,
+    allocate: Allocate,
+    mut on_step: Step,
+) -> Result<(Walk, Vec<Held>), Failure>
+where
+    Allocate: Fn(u64) -> Pending,
+    Pending: Future<Output = Result<Result<Held, Refusal>, Failure>>,
+    Step: FnMut(u64, usize),
+{
     // Each buffer held, beside its size: the walk holds every one until it ends, which is what makes the next refuse.
     let mut held: Vec<(Held, u64)> = Vec::new();
     let mut chunk = largest.max(WALK_RESOLUTION);
@@ -183,15 +282,23 @@ where
         // The walk asks only for whole multiples of its resolution, which every buffer size it tries is.
         let room = cap.saturating_sub(bytes) & !(WALK_RESOLUTION - 1);
         if room == 0 {
-            return Ok(Walk { bytes, refused: false });
+            return Ok((Walk { bytes, refused: false }, strip_sizes(held)));
         }
         let size = chunk.min(room);
         match allocate(size).await? {
-            Ok(buffer) => held.push((buffer, size)),
-            Err(_refused) if size <= WALK_RESOLUTION => return Ok(Walk { bytes, refused: true }),
+            Ok(buffer) => {
+                held.push((buffer, size));
+                on_step(bytes.saturating_add(size), held.len());
+            }
+            Err(_refused) if size <= WALK_RESOLUTION => return Ok((Walk { bytes, refused: true }, strip_sizes(held))),
             Err(_refused) => chunk = (size >> 1_u32).max(WALK_RESOLUTION),
         }
     }
+}
+
+/// The buffers of a walk's held list, dropping the size that sat beside each.
+fn strip_sizes<Held>(held: Vec<(Held, u64)>) -> Vec<Held> {
+    held.into_iter().map(|(buffer, _size)| buffer).collect()
 }
 
 /// A buffer a walk holds, destroyed as it is dropped.
@@ -207,7 +314,55 @@ impl Drop for WalkBuffer {
     }
 }
 
-/// A buffer of `size` bytes on `device`, cleared so that it is backed by memory, or the device's refusal.
+/// A compute pipeline that writes non-compressible data across a storage buffer.
+///
+/// Built once and reused for every buffer a dirtying fill holds.
+pub(crate) fn dirty_pipeline(device: &wgpu::Device) -> wgpu::ComputePipeline {
+    let module = device.create_shader_module(wgpu::ShaderModuleDescriptor {
+        label: Some("gpu-probe dirty fill"),
+        source: wgpu::ShaderSource::Wgsl(DIRTY_SHADER.into()),
+    });
+    device.create_compute_pipeline(&wgpu::ComputePipelineDescriptor {
+        label: Some("gpu-probe dirty fill"),
+        layout: None,
+        module: &module,
+        entry_point: Some("main"),
+        compilation_options: wgpu::PipelineCompilationOptions::default(),
+        cache: None,
+    })
+}
+
+/// Record into `encoder` the work that backs every page of `buffer` with memory.
+///
+/// A compute pass writes non-compressible data where `dirty` gives the pipeline, or a plain clear fills zeros
+/// otherwise. An operation on a buffer the device refused is a validation error, caught like the clear's is.
+fn dirty_buffer(
+    device: &wgpu::Device,
+    encoder: &mut wgpu::CommandEncoder,
+    buffer: &wgpu::Buffer,
+    dirty: Option<&wgpu::ComputePipeline>,
+) {
+    let Some(pipeline) = dirty else {
+        encoder.clear_buffer(buffer, 0, None);
+        return;
+    };
+    let bind_group = device.create_bind_group(&wgpu::BindGroupDescriptor {
+        label: Some("gpu-probe dirty fill"),
+        layout: &pipeline.get_bind_group_layout(0),
+        entries: &[wgpu::BindGroupEntry {
+            binding: 0,
+            resource: buffer.as_entire_binding(),
+        }],
+    });
+    let mut pass = encoder.begin_compute_pass(&wgpu::ComputePassDescriptor::default());
+    pass.set_pipeline(pipeline);
+    pass.set_bind_group(0, &bind_group, &[]);
+    pass.dispatch_workgroups(DIRTY_WORKGROUPS, 1, 1);
+}
+
+/// A buffer of `size` bytes on `device`, backed by memory, or the device's refusal.
+///
+/// It is cleared to zeros, or filled with non-compressible data where `dirty` gives a pipeline.
 ///
 /// The device refuses a buffer as it is created, or runs out of memory creating the encoder, the clear or the
 /// submission after it, so the scope catching that spans every step. A refused buffer is invalid, and clearing it is
@@ -228,6 +383,7 @@ pub(crate) async fn allocate(
     queue: &wgpu::Queue,
     lost: &AtomicBool,
     size: u64,
+    dirty: Option<&wgpu::ComputePipeline>,
 ) -> Result<Result<WalkBuffer, wgpu::Error>, NativeError> {
     let memory = device.push_error_scope(wgpu::ErrorFilter::OutOfMemory);
     let validation = device.push_error_scope(wgpu::ErrorFilter::Validation);
@@ -238,7 +394,7 @@ pub(crate) async fn allocate(
         mapped_at_creation: false,
     });
     let mut encoder = device.create_command_encoder(&wgpu::CommandEncoderDescriptor::default());
-    encoder.clear_buffer(&buffer, 0, None);
+    dirty_buffer(device, &mut encoder, &buffer, dirty);
     let _submission: wgpu::SubmissionIndex = queue.submit([encoder.finish()]);
     let (done, finished) = futures_channel::oneshot::channel::<()>();
     queue.on_submitted_work_done(move || {

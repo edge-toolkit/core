@@ -14,6 +14,10 @@ features = ["docs"]
 [lib]
 doctest = false
 
+[[example]]
+name = "oom"
+required-features = ["native"]
+
 [[test]]
 name = "native"
 required-features = ["native"]

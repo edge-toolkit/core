@@ -11,7 +11,7 @@ use std::sync::LazyLock;
 
 use et_gpu_probe::native::{
     ApiMemory, Gpu, NativeError, NoApiMemory, NoCompute, VulkanHeap, WALK_RESOLUTION, Walk, backend_name,
-    compute_shaders, gl_report_of, gl_versions, named_driver, runs_compute, vulkan_memory, walk_with,
+    compute_shaders, gl_report_of, gl_versions, named_driver, runs_compute, vulkan_memory, walk_holding, walk_with,
 };
 use et_gpu_probe::{
     Answer, BLENDS, CLEARS, DRAWING_SETS, EVERY_SET, FILTERS, HOST, PROBE_COUNT, RASTERS, Signature, host,
@@ -474,8 +474,14 @@ fn a_vulkan_heap_with_no_budget_is_budgeted_at_its_size() {
     );
 }
 
-/// A walk over a device that has `available` bytes, where `fail_at` names the size of a request that fails outright.
-fn walk_over(cap: u64, available: u64, fail_at: u64) -> Result<Walk, &'static str> {
+/// What a held walk gives back: how far it reached, the sizes it held, and the steps it reported.
+type HeldWalk = (Walk, Vec<u64>, Vec<(u64, usize)>);
+
+/// A held walk over a fake device, for the walk tests.
+///
+/// `available` is the bytes the device has and `fail_at` a request size that fails outright (0 for none). Gives back
+/// the walk, the sizes it held, and the steps it reported, or the failure that ended it.
+fn held_walk_over(cap: u64, available: u64, fail_at: u64) -> Result<HeldWalk, &'static str> {
     let taken = std::cell::Cell::new(0_u64);
     let allocate = |size: u64| {
         let after = taken.get().saturating_add(size);
@@ -490,7 +496,16 @@ fn walk_over(cap: u64, available: u64, fail_at: u64) -> Result<Walk, &'static st
         };
         std::future::ready(outcome)
     };
-    block_on(walk_with(cap, 256 * MIB, allocate))
+    let mut steps = Vec::new();
+    let (walk, sizes) = block_on(walk_holding(cap, 256 * MIB, allocate, |bytes, count| {
+        steps.push((bytes, count));
+    }))?;
+    Ok((walk, sizes, steps))
+}
+
+/// The walk [`held_walk_over`] makes, keeping only how far it reached.
+fn walk_over(cap: u64, available: u64, fail_at: u64) -> Result<Walk, &'static str> {
+    held_walk_over(cap, available, fail_at).map(|(walk, _held, _steps)| walk)
 }
 
 #[test]
@@ -510,6 +525,39 @@ fn a_walk_stops_at_its_cap_without_being_refused() {
 #[test]
 fn a_walk_ends_with_the_failure_of_an_allocation() {
     assert_eq!(walk_over(u64::MAX, u64::MAX, 256 * MIB), Err("the device was lost"));
+}
+
+/// The held walk [`held_walk_over`] makes with nothing failing.
+fn walk_holding_over(cap: u64, available: u64) -> HeldWalk {
+    held_walk_over(cap, available, 0).unwrap()
+}
+
+#[test]
+fn a_held_walk_gives_back_its_buffers_and_reports_each_step() {
+    // Three 256 MiB buffers fit; the fourth is refused, so the walk halves to the resolution and stops, refused.
+    let (walk, held, steps) = walk_holding_over(u64::MAX, 3 * 256 * MIB);
+    assert_eq!((walk.bytes, walk.refused), (768 * MIB, true));
+    // Every buffer it held is given back, beside the running total it reported one step at a time.
+    assert_eq!(held, vec![256 * MIB, 256 * MIB, 256 * MIB]);
+    assert_eq!(steps, vec![(256 * MIB, 1), (512 * MIB, 2), (768 * MIB, 3)]);
+}
+
+#[test]
+fn a_held_walk_stopping_at_its_cap_still_gives_back_its_buffers() {
+    // Nothing is refused; the walk stops at the cap, having filled it to the last whole resolution with a short final
+    // buffer, and still hands back everything it held.
+    let (walk, held, steps) = walk_holding_over(1000 * MIB, u64::MAX);
+    assert_eq!((walk.bytes, walk.refused), (992 * MIB, false));
+    assert_eq!(held, vec![256 * MIB, 256 * MIB, 256 * MIB, 224 * MIB]);
+    assert_eq!(steps.len(), held.len());
+}
+
+#[test]
+fn walk_with_runs_the_walk_and_keeps_nothing() {
+    // walk_with is walk_holding that frees what it held and reports no steps: a walk that always fits stops at its cap.
+    let allocate = |size: u64| std::future::ready(Ok::<Result<u64, &'static str>, &'static str>(Ok(size)));
+    let walk = block_on(walk_with(32 * MIB, 16 * MIB, allocate)).unwrap();
+    assert_eq!((walk.bytes, walk.refused), (32 * MIB, false));
 }
 
 #[test]
@@ -543,4 +591,34 @@ fn an_adapter_no_graphics_api_stands_behind_gives_no_memory_size() {
 fn this_gpu_holds_what_a_capped_walk_allocates() {
     let walk = block_on(GPU.walk_memory(512 * MIB)).unwrap();
     assert_eq!((walk.bytes, walk.refused), (512 * MIB, false));
+}
+
+#[test]
+fn this_gpu_holds_what_a_fill_allocates_and_reports_each_step() {
+    let mut steps: Vec<(u64, usize)> = Vec::new();
+    let fill = block_on(GPU.fill_memory(512 * MIB, false, |bytes, count| {
+        steps.push((bytes, count));
+    }))
+    .unwrap();
+    // The fill holds what it allocated and says so three ways: its walk, and its byte and buffer counts.
+    assert_eq!((fill.bytes(), fill.refused()), (512 * MIB, false));
+    let walk = fill.walk();
+    assert_eq!((walk.bytes, walk.refused), (512 * MIB, false));
+    // One step is reported per buffer held, the last of them the whole fill.
+    assert_eq!(fill.buffers(), steps.len());
+    assert_eq!(steps.last(), Some(&(512 * MIB, fill.buffers())));
+}
+
+#[test]
+fn this_gpu_fills_with_non_compressible_data() {
+    // A dirty fill runs a compute pass that writes non-compressible data into each buffer rather than clearing it to
+    // zeros; it still holds what it took, in buffers capped at the storage-binding limit.
+    let mut steps: Vec<(u64, usize)> = Vec::new();
+    let fill = block_on(GPU.fill_memory(256 * MIB, true, |bytes, count| {
+        steps.push((bytes, count));
+    }))
+    .unwrap();
+    assert_eq!((fill.bytes(), fill.refused()), (256 * MIB, false));
+    assert_eq!(fill.buffers(), steps.len());
+    assert!(fill.buffers() >= 1);
 }

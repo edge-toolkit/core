@@ -223,6 +223,79 @@ With no registry behind it, it holds what it measured against the registry it wa
 new as a pull request of a file for `signatures/submitted/`, one link per file, or as a file to download and email.
 A maintainer then files it with `mise run gpu-probe-fold`.
 
+## Memory
+
+The crate also measures a GPU's memory. `Gpu::api_memory` reads what the graphics API beneath wgpu says it has --
+Vulkan's heaps, Metal's recommended working set, or DXGI's dedicated video memory -- and `Gpu::walk_memory` measures how
+far allocating goes before the device refuses, by filling it with buffers under a cap and freeing them when the walk
+ends. The walk is WebGPU calls alone, so it runs in a page too, where nothing beneath WebGPU can be read: the probe
+page's "Memory stress" tab fills the GPU from the browser and holds it, showing how far it reached and posting each step
+to the server, so the high-water mark is on record even when the tab crashes.
+
+### What the walk measures, and when it is a denial of service
+
+A GPU has no per-origin memory limit. WebGPU caps the size of a single buffer -- `maxBufferSize` is 256 MiB by default
+and 4 GiB at most -- but nothing caps how much a page may hold in all, so a page that keeps allocating climbs until
+something outside WebGPU stops it. The walk's `cap` is a courtesy a well-behaved caller keeps to; what actually bounds
+the damage is the driver, the hardware, or the operating system's out-of-memory killer, and that differs sharply by
+machine. Four were tried:
+
+- **Dell Precision 5570 (RTX A1000 Laptop GPU, Optimus) -- not brought down.** The native walk fills the discrete GPU's
+  4 GiB of VRAM, stopping at 3440 MiB, but the desktop compositor runs on the Intel Iris Xe iGPU, which keeps the seat
+  responsive while the dGPU is full. In Chrome the page reaches much further: WebGPU let it allocate ~15.3 GiB (far past
+  the 4 GiB of VRAM, spilling to host memory) before the **device was lost** -- a driver reset, which the page catches
+  as an error rather than a crash. No `GPUOutOfMemoryError` is raised (a lost device leaves the error scopes empty), and
+  the browser stays up. So Chrome on a discrete GPU is a fourth outcome, beside the S10's crash, Safari's process kill,
+  and the GB10's graceful refusal.
+- **NVIDIA DGX Spark (GB10, 121 GiB unified) -- not brought down.** The GPU's memory is the system's own, but NVIDIA's
+  driver caps the Vulkan heap at 93456 MiB of the 121 GiB present, and allocating stops at 93296 MiB, leaving a RAM
+  reserve the walk cannot reach.
+- **Samsung Galaxy S10 (Mali-G76, 8 GB shared) -- brought down.** With no driver cap and memory shared with the system,
+  an unbounded fill from a page reached 4608 MiB held in 18 buffers before the next allocation killed the browser --
+  the same point, reproducibly, in both Chrome and Samsung Internet, which Android's out-of-memory killer takes.
+- **Apple silicon Mac, Safari -- brought down.** Rather than refuse, it accepts allocations far past memory: an
+  unbounded fill climbed past 148 GiB in 594 buffers before Safari reloaded the tab with "using significant memory".
+  What catches it is WebKit's own process watchdog, not WebGPU -- see below. Most of those 148 GiB are macOS compressing
+  the cleared (zero) buffers to almost nothing: filling each buffer with non-compressible data instead, the same fill on
+  a 24 GiB Mac stops at 18 GiB -- near real memory -- and the tab still dies with no error. So zeros measure how far the
+  address space and the compressor stretch; non-compressible data measures the real memory, and both end in a kill.
+
+So an uncapped WebGPU allocation walk is a denial of service on a device whose GPU shares system memory with no driver
+cap and no second GPU to composite on -- a phone -- and harmless on one that has either. The `cap` exists so the probe
+is the harmless kind; the "Memory stress" tab drops it on purpose, and warns before it runs.
+
+### A known gap, not a bug
+
+This is not a defect with a fix pending; it is a design point the WebGPU working group has
+[discussed](https://github.com/gpuweb/gpuweb/wiki/Minutes-2023-03-15). WebGPU's limits cap the size of a single resource
+-- [`maxBufferSize`](https://developer.mozilla.org/en-US/docs/Web/API/GPUSupportedLimits) is 256 MiB by default and 4
+GiB at most -- but nothing caps the total a page may hold, which is left to the implementation, and out-of-memory is
+reported, through [`GPUOutOfMemoryError`](https://developer.mozilla.org/en-US/docs/Web/API/GPUOutOfMemoryError) and
+device loss, only once it is hit. No browser exposes a per-origin memory cap, and Chrome has no user setting for one.
+Its only levers are not meant for this: GPU-process command-line switches slated for removal
+(`--vulkan-heap-memory-limit-mb` and `--vulkan-sync-cpu-memory-limit-mb`, in Chromium's
+[`gpu_switches.cc`](https://chromium.googlesource.com/chromium/src.git/+/HEAD/gpu/config/gpu_switches.cc)), and a
+page-side courtesy, `GPUAdapterInfo.memoryHeaps` behind the
+[WebGPU Developer Features](https://developer.chrome.com/docs/web-platform/webgpu/developer-features) flag, that lets a
+well-behaved page read the heap sizes and hold itself back -- which is what `walk_memory`'s `cap` does by hand.
+
+The spec does draw one line the walk shows a browser crossing. The
+[WebGPU Explainer](https://gpuweb.github.io/gpuweb/explainer/) says a failed fallible allocation must produce a
+`GPUOutOfMemoryError` and leave an invalid buffer, so a page can catch it and stop. Safari on macOS does not: it accepts
+allocations far past memory -- 148 GiB above, with nothing caught in an out-of-memory scope -- and the tab dies instead.
+WebKit's buffer path bears this out: it does no budget check and only turns a nil from Metal's `newBufferWithLength:`
+into an out-of-memory error, and Metal does not return nil at these sizes. Reported as
+[WebKit bug 333438](https://bugs.webkit.org/show_bug.cgi?id=333438); the open draft PR
+[WebKit#40155](https://github.com/WebKit/WebKit/pull/40155), moving buffer allocation onto a fixed-size `MTLHeap`, would
+bound it and is the probable fix.
+
+Where the over-allocation is finally caught is not WebGPU at all but WebKit's process memory watchdog, `WTF`'s
+`MemoryPressureHandler`: it polls the WebContent process's resident footprint and, once that crosses the kill threshold
+(on macOS, 15 GiB plus a gibibyte per tab on a machine with more than 16 GiB of RAM), tries to purge caches and then
+kills the process in `shrinkOrDie`, which is the reload the user sees. So the fill's 148 GiB is virtual allocation
+the OS accepts, and only its resident part counts toward the footprint that trips the kill -- the WebGPU allocator is
+bypassed, and the error it should have raised never reaches the page.
+
 ## Benchmarks
 
 `benches/gpu_probe.rs` measures every operation the crate offers: building each probe set and its exact answers, the

@@ -791,3 +791,26 @@ signatures:
       raster_right_edge_fine: "0000000f"
       raster_left_edge_fine: "000000f0"
       raster_right_edge_coarse: "0000000f"
+  - interface: webgl2-fixed-function
+    label: "Mali-G76 through opengl-es on android, SM-G973F -- WebGL 2 on chromium"
+    seen:
+      - browser: chromium
+        browser_version: "SamsungBrowser 31.0 (Chromium 148.0.0.47)"
+        os: android
+        os_version: "12.0.0"
+        cpu_arch: unknown
+        gpu: arm
+        gpu_version: "Mali-G76"
+        backend: opengl-es
+        device: "SM-G973F"
+        window: normal
+    results:
+      blend_multiply: "00000032"
+      blend_half_float: "00003c01"
+      blend_srgb: "000000e1"
+      filter_third: "3eaa0000"
+      filter_fine: "00000200"
+      filter_srgb: "3ddd0dd1"
+      raster_right_edge_fine: "00000007"
+      raster_left_edge_fine: "000000f8"
+      raster_right_edge_coarse: "0000000f"

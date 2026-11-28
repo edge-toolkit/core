@@ -26,7 +26,9 @@ use std::time::Duration;
 #[cfg(target_vendor = "apple")]
 use objc2_metal::MTLDevice as _;
 
-pub use crate::memory::{ApiMemory, NoApiMemory, VulkanHeap, WALK_RESOLUTION, Walk, vulkan_memory, walk_with};
+pub use crate::memory::{
+    ApiMemory, MemoryFill, NoApiMemory, VulkanHeap, WALK_RESOLUTION, Walk, vulkan_memory, walk_holding, walk_with,
+};
 use crate::r#unsafe;
 use crate::{
     Accumulator, Answer, BLENDS, Blend, CLEARS, Clear, EVERY_SET, F16_INPUTS, FILTERS, Filter, Format, INPUTS,
@@ -523,15 +525,44 @@ impl Gpu {
     /// Everything allocated is freed once the walk ends. Buffers start at the device's largest, which its default
     /// limits make 256 MiB, and halve on each refusal down to [`WALK_RESOLUTION`].
     pub async fn walk_memory(&self, cap: u64) -> Result<Walk, NativeError> {
-        let largest = self.device.limits().max_buffer_size;
+        // The fill is dropped as this returns, which frees everything it held; the steps are not reported.
+        Ok(self.fill_memory(cap, false, |_bytes, _count| {}).await?.walk())
+    }
+
+    /// Fills the device's memory and holds it, allocating at most `cap` bytes, until the fill is dropped.
+    ///
+    /// The returned [`MemoryFill`] holds every buffer, so the memory stays taken until it is dropped, which is
+    /// what lets a caller hold a device under memory pressure rather than only measure how far allocating goes as
+    /// [`walk_memory`] does. After each buffer it holds, `on_step` is told the bytes held so far and how many buffers
+    /// that is, so a caller can show the fill climbing and leave a trail that survives the step that crashes the page.
+    /// Buffers start at the device's largest, which its default limits make 256 MiB, and halve on each refusal down
+    /// to [`WALK_RESOLUTION`].
+    ///
+    /// With `dirty`, each buffer is filled with non-compressible data rather than cleared to zeros, so the fill reaches
+    /// real memory on a system that compresses it; its buffers are capped at the storage-binding limit, since each is
+    /// bound to a compute pass.
+    ///
+    /// [`walk_memory`]: Self::walk_memory
+    pub async fn fill_memory<Step>(&self, cap: u64, dirty: bool, on_step: Step) -> Result<MemoryFill, NativeError>
+    where
+        Step: FnMut(u64, usize),
+    {
+        let limits = self.device.limits();
+        let largest = if dirty {
+            limits.max_buffer_size.min(limits.max_storage_buffer_binding_size)
+        } else {
+            limits.max_buffer_size
+        };
+        let pipeline = dirty.then(|| crate::memory::dirty_pipeline(&self.device));
         // Set once the device is lost. In a page wgpu still calls a lost device's work-done callback, and its error
         // scopes come back empty, so this is what tells an allocation after the loss that it holds nothing.
         let lost = Arc::new(AtomicBool::new(false));
         let losing = Arc::clone(&lost);
         self.device
             .set_device_lost_callback(move |_reason, _message| losing.store(true, Ordering::Relaxed));
-        let allocate = |size| crate::memory::allocate(&self.device, &self.queue, &lost, size);
-        walk_with(cap, largest, allocate).await
+        let allocate = |size| crate::memory::allocate(&self.device, &self.queue, &lost, size, pipeline.as_ref());
+        let (walk, held) = walk_holding(cap, largest, allocate, on_step).await?;
+        Ok(MemoryFill::new(walk, held))
     }
 
     /// The pass `build` makes, or the device's reason for refusing a texture, pipeline or upload it asked for.

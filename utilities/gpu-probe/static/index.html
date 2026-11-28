@@ -28,6 +28,36 @@
     #status {
       white-space: pre-line;
     }
+    #tabs {
+      display: flex;
+      gap: 0.4rem;
+      margin: 1rem 0 0;
+      border-bottom: 1px solid #8886;
+    }
+    .tab {
+      margin: 0;
+      border: 1px solid transparent;
+      border-bottom: none;
+      background: none;
+      border-radius: 0.4rem 0.4rem 0 0;
+      cursor: pointer;
+    }
+    .tab[aria-selected="true"] {
+      font-weight: 600;
+      border-color: #8886;
+      background: #8881;
+    }
+    #oom-status {
+      white-space: pre-line;
+      min-height: 1.5em;
+    }
+    .warning {
+      color: var(--bad);
+      font-weight: 600;
+      border: 1px solid var(--bad);
+      border-radius: 0.4rem;
+      padding: 0.5rem 0.8rem;
+    }
     </style>
   </head>
   <body>
@@ -59,103 +89,190 @@
       results are sent only when you choose to, though a probe server serving
       this page is told how the run went, its canvas results among it.
     </p>
-    <div id="progress" class="card">
-      <span id="spinner" class="spinner" aria-hidden="true"></span>
-      <p id="status" role="status">Loading the probes...</p>
-    </div>
-    <p id="memory" hidden></p>
-    <div id="verdict" class="card" hidden>
-      <h2 id="verdict-title"></h2>
-      <p id="verdict-detail"></p>
-      <ul id="verdict-devices"></ul>
-      <p id="verdict-welcome"></p>
-    </div>
-    <p>
-      <label for="device">Your device</label>
-      <input id="device" size="36" placeholder="its make and model">
-    </p>
-    <details id="row-details">
-      <summary>Where this was measured</summary>
-      <form id="seen">
-        <fieldset>
-          <legend>
-            The part of a registry row every GPU below shares
-          </legend>
-          <label for="browser">browser</label><input id="browser">
-          <label for="browser_version">browser_version</label><input
-            id="browser_version"
-          >
-          <label for="os">os</label><input id="os" list="os-names">
-          <datalist id="os-names">
-            <option>linux</option>
-            <option>macos</option>
-            <option>windows</option>
-            <option>android</option>
-            <option>ios</option>
-          </datalist>
-          <label for="os_version">os_version</label><input id="os_version">
-          <label for="cpu_arch">cpu_arch</label><input id="cpu_arch">
-          <label for="window">window</label><input
-            id="window"
-            list="window-names"
-            value="normal"
-          >
-          <datalist id="window-names">
-            <option>normal</option>
-            <option>private</option>
-          </datalist>
-          <label for="defence">defence</label><input id="defence" size="40">
-          <label for="environment">environment</label><input
-            id="environment"
-            size="40"
-          >
-        </fieldset>
-      </form>
-    </details>
-    <p>
-      <button id="submit-all" disabled hidden>Submit every probe set</button>
-    </p>
-    <div id="propose" hidden>
-      <h2>Send the results</h2>
-      <p id="judged"></p>
-      <details id="sightings" hidden>
-        <summary>Known signatures first seen here</summary>
-        <ul id="sightings-list"></ul>
+    <nav id="tabs" role="tablist">
+      <button id="tab-fingerprint" class="tab" role="tab" aria-selected="true">
+        Fingerprint
+      </button>
+      <button id="tab-memory" class="tab" role="tab" aria-selected="false">
+        Memory stress
+      </button>
+    </nav>
+    <div id="view-fingerprint" role="tabpanel">
+      <div id="progress" class="card">
+        <span id="spinner" class="spinner" aria-hidden="true"></span>
+        <p id="status" role="status">Loading the probes...</p>
+      </div>
+      <p id="memory" hidden></p>
+      <div id="verdict" class="card" hidden>
+        <h2 id="verdict-title"></h2>
+        <p id="verdict-detail"></p>
+        <ul id="verdict-devices"></ul>
+        <p id="verdict-welcome"></p>
+      </div>
+      <p>
+        <label for="device">Your device</label>
+        <input id="device" size="36" placeholder="its make and model">
+      </p>
+      <details id="row-details">
+        <summary>Where this was measured</summary>
+        <form id="seen">
+          <fieldset>
+            <legend>
+              The part of a registry row every GPU below shares
+            </legend>
+            <label for="browser">browser</label><input id="browser">
+            <label for="browser_version">browser_version</label><input
+              id="browser_version"
+            >
+            <label for="os">os</label><input id="os" list="os-names">
+            <datalist id="os-names">
+              <option>linux</option>
+              <option>macos</option>
+              <option>windows</option>
+              <option>android</option>
+              <option>ios</option>
+            </datalist>
+            <label for="os_version">os_version</label><input id="os_version">
+            <label for="cpu_arch">cpu_arch</label><input id="cpu_arch">
+            <label for="window">window</label><input
+              id="window"
+              list="window-names"
+              value="normal"
+            >
+            <datalist id="window-names">
+              <option>normal</option>
+              <option>private</option>
+            </datalist>
+            <label for="defence">defence</label><input id="defence" size="40">
+            <label for="environment">environment</label><input
+              id="environment"
+              size="40"
+            >
+          </fieldset>
+        </form>
       </details>
       <p>
-        <label><input type="checkbox" id="everything"> Also send the probe sets
-          the registry already records</label>
+        <button id="submit-all" disabled hidden>Submit every probe set</button>
       </p>
-      <ol id="proposals"></ol>
-      <p id="more" hidden class="note">
-        GitHub takes one file from a link, and a link only so long, so the GPUs
-        are split across files: each link opens a pull request of its own.
-      </p>
-      <details>
-        <summary>How sending works</summary>
+      <div id="propose" hidden>
+        <h2>Send the results</h2>
+        <p id="judged"></p>
+        <details id="sightings" hidden>
+          <summary>Known signatures first seen here</summary>
+          <ul id="sightings-list"></ul>
+        </details>
         <p>
-          Each link opens GitHub's page for adding a file to the registry, with
-          these results filled in, which needs a GitHub account. GitHub makes a
-          copy of the repository for you, and opens a pull request with the file
-          when you press "Propose changes".
+          <label><input type="checkbox" id="everything"> Also send the probe
+            sets the registry already records</label>
         </p>
-        <p>
-          Without a GitHub account, download each file instead and email it to
-          <a
-            href="mailto:john.vandenberg@curtin.edu.au?subject=GPU%20Probe%20results"
-          >john.vandenberg@curtin.edu.au</a>.
+        <ol id="proposals"></ol>
+        <p id="more" hidden class="note">
+          GitHub takes one file from a link, and a link only so long, so the
+          GPUs are split across files: each link opens a pull request of its
+          own.
         </p>
-        <p>
-          To submit more data than a browser can measure, read the
-          <a
-            href="https://github.com/edge-toolkit/core/blob/main/libs/gpu-probe/README.md"
-          >et-gpu-probe README</a>.
-        </p>
-      </details>
+        <details>
+          <summary>How sending works</summary>
+          <p>
+            Each link opens GitHub's page for adding a file to the registry,
+            with these results filled in, which needs a GitHub account. GitHub
+            makes a copy of the repository for you, and opens a pull request
+            with the file when you press "Propose changes".
+          </p>
+          <p>
+            Without a GitHub account, download each file instead and email it to
+            <a
+              href="mailto:john.vandenberg@curtin.edu.au?subject=GPU%20Probe%20results"
+            >john.vandenberg@curtin.edu.au</a>.
+          </p>
+          <p>
+            To submit more data than a browser can measure, read the
+            <a
+              href="https://github.com/edge-toolkit/core/blob/main/libs/gpu-probe/README.md"
+            >et-gpu-probe README</a>.
+          </p>
+        </details>
+      </div>
+      <h2 id="gpus-heading" hidden>What each GPU answered</h2>
+      <p id="missing" class="note" hidden></p>
+      <div id="gpus"></div>
     </div>
-    <h2 id="gpus-heading" hidden>What each GPU answered</h2>
-    <p id="missing" class="note" hidden></p>
-    <div id="gpus"></div>
+    <div id="view-memory" role="tabpanel" hidden>
+      <div class="card">
+        <h2>GPU memory stress test</h2>
+        <div id="oom-controls">
+          <p class="lede">
+            This fills the GPU's memory with WebGPU buffers and holds them, to
+            see how much the device gives before it refuses, and whether it
+            keeps working under the pressure. It runs only when you ask for it.
+            Close the tab or press Release to free the memory.
+          </p>
+          <p class="warning">
+            Warning: this will likely crash this browser or reload the tab, by
+            design -- it keeps allocating until the device gives out. Save your
+            work in other tabs first.
+          </p>
+          <p id="oom-last" class="note" hidden></p>
+          <p>
+            <label>
+              <input type="checkbox" id="oom-dirty"> Fill with random data --
+              non-compressible, so a browser that compresses memory (macOS)
+              reaches its real limit sooner instead of holding compressible
+              zeros
+            </label>
+          </p>
+          <p>
+            <button id="oom-exhaust">Attempt to exhaust GPU memory</button>
+          </p>
+          <p>
+            <label for="oom-limit">Or fill up to</label>
+            <input
+              id="oom-limit"
+              type="number"
+              min="16"
+              step="16"
+              value="1024"
+              size="8"
+            > MiB
+            <button id="oom-fill">Fill</button>
+          </p>
+          <p id="oom-status" role="status"></p>
+          <p id="oom-beat" hidden>
+            Page heartbeat: <span id="oom-beat-n">0</span> -- while a fill runs
+            this keeps counting and pinging the server; if it stops, the page
+            itself has frozen, as opposed to only WebGPU dying.
+          </p>
+          <p>
+            <button id="oom-release" hidden>Release the held memory</button>
+          </p>
+          <p class="note">
+            Per the <a href="https://gpuweb.github.io/gpuweb/explainer/"
+            >WebGPU Explainer</a>, a failed allocation must raise a <code
+            >GPUOutOfMemoryError</code> so a page can stop. Safari on macOS does
+            not: it accepts memory far past the device's and the tab crashes
+            instead (<a href="https://bugs.webkit.org/show_bug.cgi?id=333438"
+            >WebKit bug 333438</a>, likely fixed by
+            <a href="https://github.com/WebKit/WebKit/pull/40155"
+            >PR #40155</a>).
+          </p>
+        </div>
+        <div id="oom-unsupported" hidden>
+          <p>
+            This browser has no WebGPU, so there is no GPU memory for it to
+            stress. The fingerprint tab still works through WebGL.
+          </p>
+          <p>WebGPU, which this test needs, is in:</p>
+          <ul>
+            <li>Chrome or Edge 113 and later (on Android, 121 and later)</li>
+            <li>on Android, Chrome, Samsung Internet or Brave</li>
+            <li>Safari 18.2 and later, on iOS 18 or macOS Sequoia and later</li>
+            <li>
+              Firefox 141 and later on Windows, or Firefox Nightly elsewhere
+            </li>
+          </ul>
+        </div>
+      </div>
+    </div>
     <script>
     // This script starts the page's own and is written for any browser, so that it can say what went wrong where the
     // other cannot. A browser with ES modules, WebAssembly, and the optional chaining and `??` it is written with runs

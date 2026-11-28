@@ -255,6 +255,15 @@ signatures:
         backend: unknown
         device: "SM-G973F"
         window: normal
+      - browser: chromium
+        browser_version: "SamsungBrowser 31.0 (Chromium 148.0.0.47)"
+        os: android
+        os_version: "12.0.0"
+        cpu_arch: unknown
+        gpu: unknown
+        backend: unknown
+        device: "SM-G973F"
+        window: normal
     results:
       md5: "4c81aa73c8242612fb06a19569ae875a"
   - interface: canvas-browserleaks

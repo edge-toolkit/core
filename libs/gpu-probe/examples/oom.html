@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>WebGPU memory exhaustion</title>
+  </head>
+  <body style="font: 14px monospace; margin: 1rem">
+    <!--
+      Browser twin of examples/oom.rs: the uncapped WebGPU allocation walk, to see whether a page can exhaust a
+      machine's GPU memory, and on unified memory its system memory, until the machine becomes unusable. It keeps
+      creating STORAGE | COPY_DST buffers, clears and submits each so it is backed by real memory, halves the chunk
+      when the device refuses, and holds every buffer so the pressure stays applied. Must run headful: headless
+      Chromium exposes no navigator.gpu. Close the tab to release.
+
+      Findings (2026-11): no slowdown on an RTX A1000 Laptop GPU (its VRAM fills, but the compositor runs on the Intel
+      iGPU, which isolates the seat from it) or a GB10 (GPU memory is system RAM, but the NVIDIA driver caps the Vulkan
+      heap below the RAM present, leaving a reserve the walk cannot reach).
+    -->
+    <pre id="log">requesting adapter...</pre>
+    <script type="module">
+    const log = document.getElementById("log");
+    const say = (message) => {
+      log.textContent = message;
+    };
+    const MIB = 1024 * 1024;
+    const GIB = 1024 * MIB;
+    const RESOLUTION = 16 * MIB;
+
+    const run = async () => {
+      if (!navigator.gpu) {
+        say(
+          "no navigator.gpu -- needs a WebGPU-capable browser, running headful",
+        );
+        return;
+      }
+      const adapter = await navigator.gpu.requestAdapter({
+        powerPreference: "high-performance",
+      });
+      if (!adapter) {
+        say("no adapter");
+        return;
+      }
+      const device = await adapter.requestDevice({
+        requiredLimits: {
+          maxBufferSize: adapter.limits.maxBufferSize,
+          maxStorageBufferBindingSize: adapter
+            .limits
+            .maxStorageBufferBindingSize,
+        },
+      });
+
+      const held = [];
+      let bytes = 0;
+      let chunk = GIB;
+      const started = performance.now();
+
+      while (true) {
+        const size = chunk;
+        device.pushErrorScope("out-of-memory");
+        const buffer = device.createBuffer({
+          size,
+          usage: GPUBufferUsage.STORAGE | GPUBufferUsage.COPY_DST,
+        });
+        const encoder = device.createCommandEncoder();
+        encoder.clearBuffer(buffer);
+        device.queue.submit([encoder.finish()]);
+        await device.queue.onSubmittedWorkDone();
+        const error = await device.popErrorScope();
+        if (error) {
+          if (size <= RESOLUTION) {
+            break;
+          }
+          chunk = Math.max(Math.floor(size / 2), RESOLUTION);
+          continue;
+        }
+        held.push(buffer);
+        bytes += size;
+        const secs = ((performance.now() - started) / 1000).toFixed(1);
+        say(
+          `held ${held.length} buffers, ${
+            Math.floor(bytes / MIB)
+          } MiB (${secs}s)`,
+        );
+        // Yield so the page can paint and stay responsive while it fills.
+        await new Promise((resolve) => setTimeout(resolve, 0));
+      }
+
+      const total = Math.floor(bytes / MIB);
+      say(
+        `device refused past ${total} MiB in ${held.length} buffers; holding. Close the tab to release.`,
+      );
+    };
+
+    run();
+    </script>
+  </body>
+</html>

@@ -355,6 +355,17 @@
           "backend": "unknown",
           "device": "SM-G973F",
           "window": "normal"
+        },
+        {
+          "browser": "chromium",
+          "browser_version": "SamsungBrowser 31.0 (Chromium 148.0.0.47)",
+          "os": "android",
+          "os_version": "12.0.0",
+          "cpu_arch": "unknown",
+          "gpu": "unknown",
+          "backend": "unknown",
+          "device": "SM-G973F",
+          "window": "normal"
         }
       ],
       "results": {
@@ -1917,6 +1928,17 @@
         {
           "browser": "chrome",
           "browser_version": "158.0.8127.44",
+          "os": "android",
+          "os_version": "12.0.0",
+          "cpu_arch": "unknown",
+          "gpu": "unknown",
+          "backend": "unknown",
+          "device": "SM-G973F",
+          "window": "normal"
+        },
+        {
+          "browser": "chromium",
+          "browser_version": "SamsungBrowser 31.0 (Chromium 148.0.0.47)",
           "os": "android",
           "os_version": "12.0.0",
           "cpu_arch": "unknown",
@@ -5246,6 +5268,42 @@
       }
     },
     {
+      "interface": "webgl1-combined",
+      "label": "Mali-G76 through opengl-es on android, SM-G973F -- WebGL 1 on chromium",
+      "seen": [
+        {
+          "browser": "chromium",
+          "browser_version": "SamsungBrowser 31.0 (Chromium 148.0.0.47)",
+          "os": "android",
+          "os_version": "12.0.0",
+          "cpu_arch": "unknown",
+          "gpu": "arm",
+          "gpu_version": "Mali-G76",
+          "backend": "opengl-es",
+          "device": "SM-G973F",
+          "window": "normal"
+        }
+      ],
+      "results": {
+        "multiply_add": "33800000",
+        "fma": "????????",
+        "swamped_sum": "00000000",
+        "divide": "3eaaaaab",
+        "subnormal_product": "00ff0000",
+        "sqrt": "3fddb0d7",
+        "inverse_sqrt": "3f13cd3a",
+        "sin": "3dcc7576",
+        "cos": "3f7eb898",
+        "tan": "3dcd7c43",
+        "exp": "3f8d763e",
+        "log": "3f8d9f54",
+        "pow": "3f8edf20",
+        "atan2": "3d087b99",
+        "tanh": "????????",
+        "dot": "00000000"
+      }
+    },
+    {
       "interface": "webgl1-split",
       "label": "Apple M5 Pro, Metal, macOS 26.7.1 (Chrome 157, Edge 157, Brave 1.100, Firefox 160, Safari 27.0 and 27.2) and the iOS Simulator (Safari 26.4 and 27.2); and Apple A19 GPU on iOS, iPhone 17 (Chrome 158)",
       "seen": [
@@ -6584,6 +6642,42 @@
       }
     },
     {
+      "interface": "webgl1-split",
+      "label": "Mali-G76 through opengl-es on android, SM-G973F -- WebGL 1 on chromium",
+      "seen": [
+        {
+          "browser": "chromium",
+          "browser_version": "SamsungBrowser 31.0 (Chromium 148.0.0.47)",
+          "os": "android",
+          "os_version": "12.0.0",
+          "cpu_arch": "unknown",
+          "gpu": "arm",
+          "gpu_version": "Mali-G76",
+          "backend": "opengl-es",
+          "device": "SM-G973F",
+          "window": "normal"
+        }
+      ],
+      "results": {
+        "multiply_add": "33800000",
+        "fma": "????????",
+        "swamped_sum": "00000000",
+        "divide": "3eaaaaab",
+        "subnormal_product": "00ff0000",
+        "sqrt": "3fddb3d7",
+        "inverse_sqrt": "3f13cd3a",
+        "sin": "3dcc7576",
+        "cos": "3f7eb898",
+        "tan": "3dcd7c43",
+        "exp": "3f8d763e",
+        "log": "3f8c9f54",
+        "pow": "3f8edd20",
+        "atan2": "3d087b99",
+        "tanh": "????????",
+        "dot": "00000000"
+      }
+    },
+    {
       "interface": "webgl1",
       "label": "Firefox 160.0.0 on macOS",
       "seen": [
@@ -7081,6 +7175,18 @@
         {
           "browser": "chrome",
           "browser_version": "158.0.8127.44",
+          "os": "android",
+          "os_version": "12.0.0",
+          "cpu_arch": "unknown",
+          "gpu": "arm",
+          "gpu_version": "Mali-G76",
+          "backend": "opengl-es",
+          "device": "SM-G973F",
+          "window": "normal"
+        },
+        {
+          "browser": "chromium",
+          "browser_version": "SamsungBrowser 31.0 (Chromium 148.0.0.47)",
           "os": "android",
           "os_version": "12.0.0",
           "cpu_arch": "unknown",
@@ -8934,6 +9040,42 @@
       }
     },
     {
+      "interface": "webgl2-combined",
+      "label": "Mali-G76 through opengl-es on android, SM-G973F -- WebGL 2 on chromium",
+      "seen": [
+        {
+          "browser": "chromium",
+          "browser_version": "SamsungBrowser 31.0 (Chromium 148.0.0.47)",
+          "os": "android",
+          "os_version": "12.0.0",
+          "cpu_arch": "unknown",
+          "gpu": "arm",
+          "gpu_version": "Mali-G76",
+          "backend": "opengl-es",
+          "device": "SM-G973F",
+          "window": "normal"
+        }
+      ],
+      "results": {
+        "multiply_add": "33800000",
+        "fma": "????????",
+        "swamped_sum": "00000000",
+        "divide": "3eaaaaab",
+        "subnormal_product": "00400000",
+        "sqrt": "3fddb3d7",
+        "inverse_sqrt": "3f13cd3a",
+        "sin": "3dcc7576",
+        "cos": "3f7eb898",
+        "tan": "3dcd7c43",
+        "exp": "3f8d763e",
+        "log": "3f8c9f54",
+        "pow": "3f8ede20",
+        "atan2": "3d087b99",
+        "tanh": "3dcc1ebe",
+        "dot": "00000000"
+      }
+    },
+    {
       "interface": "webgl2-fixed-function",
       "label": "Intel Iris Xe (Alder Lake GT2) through OpenGL (ES) on Linux, Dell Precision 5570 -- WebGL 2, Brave 1.99",
       "seen": [
@@ -9898,6 +10040,35 @@
       }
     },
     {
+      "interface": "webgl2-fixed-function",
+      "label": "Mali-G76 through opengl-es on android, SM-G973F -- WebGL 2 on chromium",
+      "seen": [
+        {
+          "browser": "chromium",
+          "browser_version": "SamsungBrowser 31.0 (Chromium 148.0.0.47)",
+          "os": "android",
+          "os_version": "12.0.0",
+          "cpu_arch": "unknown",
+          "gpu": "arm",
+          "gpu_version": "Mali-G76",
+          "backend": "opengl-es",
+          "device": "SM-G973F",
+          "window": "normal"
+        }
+      ],
+      "results": {
+        "blend_multiply": "00000032",
+        "blend_half_float": "00003c01",
+        "blend_srgb": "000000e1",
+        "filter_third": "3eaa0000",
+        "filter_fine": "00000200",
+        "filter_srgb": "3ddd0dd1",
+        "raster_right_edge_fine": "00000007",
+        "raster_left_edge_fine": "000000f8",
+        "raster_right_edge_coarse": "0000000f"
+      }
+    },
+    {
       "interface": "webgl2-split",
       "label": "AMD Radeon Graphics (0x15E7) through Direct3D 11 on Windows, HP EliteBook -- WebGL 2 on Chrome",
       "seen": [
@@ -10642,6 +10813,18 @@
         {
           "browser": "chrome",
           "browser_version": "158.0.8127.44",
+          "os": "android",
+          "os_version": "12.0.0",
+          "cpu_arch": "unknown",
+          "gpu": "arm",
+          "gpu_version": "Mali-G76",
+          "backend": "opengl-es",
+          "device": "SM-G973F",
+          "window": "normal"
+        },
+        {
+          "browser": "chromium",
+          "browser_version": "SamsungBrowser 31.0 (Chromium 148.0.0.47)",
           "os": "android",
           "os_version": "12.0.0",
           "cpu_arch": "unknown",
@@ -12799,6 +12982,18 @@
           "backend": "vulkan",
           "device": "SM-G973F",
           "window": "normal"
+        },
+        {
+          "browser": "chromium",
+          "browser_version": "SamsungBrowser 31.0 (Chromium 148.0.0.47)",
+          "os": "android",
+          "os_version": "12.0.0",
+          "cpu_arch": "unknown",
+          "gpu": "arm",
+          "gpu_version": "bifrost",
+          "backend": "vulkan",
+          "device": "SM-G973F",
+          "window": "normal"
         }
       ],
       "results": {
@@ -13623,6 +13818,18 @@
         {
           "browser": "chrome",
           "browser_version": "158.0.8127.44",
+          "os": "android",
+          "os_version": "12.0.0",
+          "cpu_arch": "unknown",
+          "gpu": "arm",
+          "gpu_version": "bifrost",
+          "backend": "vulkan",
+          "device": "SM-G973F",
+          "window": "normal"
+        },
+        {
+          "browser": "chromium",
+          "browser_version": "SamsungBrowser 31.0 (Chromium 148.0.0.47)",
           "os": "android",
           "os_version": "12.0.0",
           "cpu_arch": "unknown",
@@ -17900,6 +18107,18 @@
           "backend": "vulkan",
           "device": "SM-G973F",
           "window": "normal"
+        },
+        {
+          "browser": "chromium",
+          "browser_version": "SamsungBrowser 31.0 (Chromium 148.0.0.47)",
+          "os": "android",
+          "os_version": "12.0.0",
+          "cpu_arch": "unknown",
+          "gpu": "arm",
+          "gpu_version": "bifrost",
+          "backend": "vulkan",
+          "device": "SM-G973F",
+          "window": "normal"
         }
       ],
       "results": {
@@ -20221,6 +20440,18 @@
         {
           "browser": "chrome",
           "browser_version": "158.0.8127.44",
+          "os": "android",
+          "os_version": "12.0.0",
+          "cpu_arch": "unknown",
+          "gpu": "arm",
+          "gpu_version": "bifrost",
+          "backend": "vulkan",
+          "device": "SM-G973F",
+          "window": "normal"
+        },
+        {
+          "browser": "chromium",
+          "browser_version": "SamsungBrowser 31.0 (Chromium 148.0.0.47)",
           "os": "android",
           "os_version": "12.0.0",
           "cpu_arch": "unknown",
@@ -22757,6 +22988,18 @@
           "backend": "vulkan",
           "device": "SM-G973F",
           "window": "normal"
+        },
+        {
+          "browser": "chromium",
+          "browser_version": "SamsungBrowser 31.0 (Chromium 148.0.0.47)",
+          "os": "android",
+          "os_version": "12.0.0",
+          "cpu_arch": "unknown",
+          "gpu": "arm",
+          "gpu_version": "bifrost",
+          "backend": "vulkan",
+          "device": "SM-G973F",
+          "window": "normal"
         }
       ],
       "results": {
@@ -23820,6 +24063,18 @@
         {
           "browser": "chrome",
           "browser_version": "158.0.8127.44",
+          "os": "android",
+          "os_version": "12.0.0",
+          "cpu_arch": "unknown",
+          "gpu": "arm",
+          "gpu_version": "bifrost",
+          "backend": "vulkan",
+          "device": "SM-G973F",
+          "window": "normal"
+        },
+        {
+          "browser": "chromium",
+          "browser_version": "SamsungBrowser 31.0 (Chromium 148.0.0.47)",
           "os": "android",
           "os_version": "12.0.0",
           "cpu_arch": "unknown",
@@ -26740,6 +26995,18 @@
           "backend": "vulkan",
           "device": "SM-G973F",
           "window": "normal"
+        },
+        {
+          "browser": "chromium",
+          "browser_version": "SamsungBrowser 31.0 (Chromium 148.0.0.47)",
+          "os": "android",
+          "os_version": "12.0.0",
+          "cpu_arch": "unknown",
+          "gpu": "arm",
+          "gpu_version": "bifrost",
+          "backend": "vulkan",
+          "device": "SM-G973F",
+          "window": "normal"
         }
       ],
       "results": {
@@ -27402,6 +27669,18 @@
           "backend": "metal",
           "device": "M5 Pro MacBook Pro",
           "reported": "metal-3",
+          "window": "normal"
+        },
+        {
+          "browser": "chromium",
+          "browser_version": "SamsungBrowser 31.0 (Chromium 148.0.0.47)",
+          "os": "android",
+          "os_version": "12.0.0",
+          "cpu_arch": "unknown",
+          "gpu": "arm",
+          "gpu_version": "bifrost",
+          "backend": "vulkan",
+          "device": "SM-G973F",
           "window": "normal"
         }
       ],
