@@ -24,6 +24,10 @@ const status = field("status");
 // the submissions are proposed on GitHub instead. It is settled as the run starts.
 let served = false;
 
+// True while the fingerprint run holds navigator.gpu.requestAdapter through its measuring wrapper.
+// A memory fill started then would have its adapter captured or forced to fallback, so the fill buttons stay off.
+let probing = true;
+
 // Tell a driver how a run went: in the console, one line per line of the status, each opening `gpu-probe: `, and to
 // the server, which logs them. A browser with no WebDriver is read from whichever of the two reaches it. A post the
 // server never takes, or does not answer within a few seconds, leaves the console lines standing, and is no failure of
@@ -1014,6 +1018,12 @@ const run = async () => {
     await fail(error);
   } finally {
     field("spinner").hidden = true;
+    // The fingerprint run no longer holds navigator.gpu, so a memory fill can safely request its own adapter now.
+    probing = false;
+    if (navigator.gpu) {
+      field("oom-exhaust").disabled = false;
+      field("oom-fill").disabled = false;
+    }
   }
 };
 
@@ -1023,7 +1033,11 @@ const run = async () => {
 const showView = (name) => {
   for (const view of ["fingerprint", "memory"]) {
     field(`view-${view}`).hidden = view !== name;
-    field(`tab-${view}`).setAttribute("aria-selected", String(view === name));
+    const tab = field(`tab-${view}`);
+    const selected = view === name;
+    tab.setAttribute("aria-selected", String(selected));
+    // Roving tabindex: only the selected tab is in the tab order, as the WAI-ARIA tabs pattern expects.
+    tab.tabIndex = selected ? 0 : -1;
   }
 };
 
@@ -1050,7 +1064,7 @@ let fillRecord = {};
 const saveFillRecord = () => {
   try {
     localStorage.setItem(lastFillKey, JSON.stringify(fillRecord));
-  } catch (_unavailable) {
+  } catch {
     // Remembering is best-effort; a browser that refuses storage simply shows no last-run line.
   }
 };
@@ -1069,7 +1083,7 @@ const showLastFill = () => {
   let last = null;
   try {
     last = JSON.parse(localStorage.getItem(lastFillKey) ?? "null");
-  } catch (_unavailable) {
+  } catch {
     last = null;
   }
   if (!last || typeof last.mib !== "number") {
@@ -1134,7 +1148,13 @@ const fillMemory = async (capMib, dirty, announce) => {
   for (const button of buttons) button.disabled = true;
   shown.textContent = `${announce} -- the page may freeze or the tab may crash.`;
   filling = true;
+  // Record the attempt before any allocation, so a tab that dies on the very first buffer still leaves a trail.
+  rememberFill("running", 0, 0);
   startHeartbeat();
+  // The high-water mark, tracked here rather than read off the hold, since a fill that errors (a lost device on a
+  // discrete GPU) throws before the hold is assigned, and the catch still needs to know how far it got.
+  let reachedMib = 0;
+  let reachedBuffers = 0;
   try {
     const ready = await probesReady();
     if (!navigator.gpu) {
@@ -1145,10 +1165,6 @@ const fillMemory = async (capMib, dirty, announce) => {
     const secs = () => ((performance.now() - started) / 1000).toFixed(1);
     await tell(`memory fill: starting -- ${announce}`);
     let posted = 0;
-    // The high-water mark, tracked here rather than read off the hold, since a fill that errors (a lost device on a
-    // discrete GPU) throws before the hold is assigned, and the catch still needs to know how far it got.
-    let reachedMib = 0;
-    let reachedBuffers = 0;
     // Called from the wasm fill after each buffer, with the mebibytes held so far and how many buffers that is.
     const onStep = (mib, buffers) => {
       reachedMib = mib;
@@ -1178,7 +1194,7 @@ const fillMemory = async (capMib, dirty, announce) => {
     // comes from the last step, not the hold -- which was never assigned. No out-of-memory error was raised: a lost
     // device leaves the error scopes empty, which is why this reads "the GPU was lost" and not a refusal.
     const reached = reachedMib ? ` after ${sizeText(reachedMib)}` : "";
-    const message = error && error.message ? error.message : String(error);
+    const message = error?.message ? error.message : String(error);
     shown.textContent = `Fill stopped${reached}: ${message}`;
     rememberFill("error", reachedMib, reachedBuffers);
     showLastFill();
@@ -1205,18 +1221,50 @@ const wireMemoryTab = () => {
   if (!navigator.gpu) {
     field("oom-controls").hidden = true;
     field("oom-unsupported").hidden = false;
+  } else {
+    // The fingerprint run, which starts on load, holds navigator.gpu while it probes, so keep fills off until it ends.
+    field("oom-exhaust").disabled = true;
+    field("oom-fill").disabled = true;
   }
   // Show how the last attempt in this browser ended, which is how a crash that killed the tab leaves its mark.
   showLastFill();
   addEventListener("error", (event) => logFillError(event.message || String(event.error ?? "error")));
   addEventListener("unhandledrejection", (event) => {
     const reason = event.reason;
-    logFillError(`unhandled rejection: ${reason && reason.message ? reason.message : reason}`);
+    logFillError(`unhandled rejection: ${reason?.message ? reason.message : reason}`);
   });
   field("tab-fingerprint").addEventListener("click", () => showView("fingerprint"));
   field("tab-memory").addEventListener("click", () => showView("memory"));
+  // Arrow, Home and End keys move between the tabs and focus the one they select, per the WAI-ARIA tabs pattern.
+  const order = ["fingerprint", "memory"];
+  const selectedTab = () => order.findIndex((view) => field(`tab-${view}`).getAttribute("aria-selected") === "true");
+  field("tabs").addEventListener("keydown", (event) => {
+    const last = order.length - 1;
+    const here = selectedTab();
+    let next = here;
+    switch (event.key) {
+      case "ArrowRight":
+        next = here === last ? 0 : here + 1;
+        break;
+      case "ArrowLeft":
+        next = here === 0 ? last : here - 1;
+        break;
+      case "Home":
+        next = 0;
+        break;
+      case "End":
+        next = last;
+        break;
+      default:
+        return;
+    }
+    event.preventDefault();
+    showView(order[next]);
+    field(`tab-${order[next]}`).focus();
+  });
   // Start a fill, in the mode the checkbox selects: dirty fills each buffer with random, non-compressible data.
   const startFill = (capMib, label) => {
+    if (probing) return;
     const dirty = field("oom-dirty").checked;
     void fillMemory(capMib, dirty, dirty ? `${label} with random data` : label);
   };

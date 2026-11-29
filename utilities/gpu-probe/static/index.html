@@ -90,10 +90,22 @@
       this page is told how the run went, its canvas results among it.
     </p>
     <nav id="tabs" role="tablist">
-      <button id="tab-fingerprint" class="tab" role="tab" aria-selected="true">
+      <button
+        id="tab-fingerprint"
+        class="tab"
+        role="tab"
+        aria-selected="true"
+        tabindex="0"
+      >
         Fingerprint
       </button>
-      <button id="tab-memory" class="tab" role="tab" aria-selected="false">
+      <button
+        id="tab-memory"
+        class="tab"
+        role="tab"
+        aria-selected="false"
+        tabindex="-1"
+      >
         Memory stress
       </button>
     </nav>
@@ -265,7 +277,7 @@
           <ul>
             <li>Chrome or Edge 113 and later (on Android, 121 and later)</li>
             <li>on Android, Chrome, Samsung Internet or Brave</li>
-            <li>Safari 18.2 and later, on iOS 18 or macOS Sequoia and later</li>
+            <li>Safari 26 and later, on iOS 26 or macOS Tahoe and later</li>
             <li>
               Firefox 141 and later on Windows, or Firefox Nightly elsewhere
             </li>

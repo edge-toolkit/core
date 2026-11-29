@@ -1623,6 +1623,22 @@ new deps there, not in individual crate `[dependencies]`.
 Before adding, changing or dropping an entry in `config/deny.toml`'s `[advisories] ignore` list, read the comments
 above that list and follow them -- they say which date an entry takes and when one may go.
 
+An unavoidable upstream yank or advisory gets a dated ignore entry here too -- it is not left red and never deferred
+as "not this PR's job". A PR does not merge with any red check except the known-allowed jobs (DeepSource test
+coverage, a red Codacy status), so a `dependencies` failure is the branch's to resolve like any other. First try the
+real fix: upgrade to a release that drops the problem (see the 7-day-cooldown path below for a fresh fixed release).
+Only when upstream genuinely cannot support it yet -- already on the newest release, no live version to pin back to,
+no downgrade that escapes it, and forking or patching a published crate barred -- does the dated ignore apply, just
+as the accepted advisories above it do.
+
+An advisory takes `{ id = "<RUSTSEC/GHSA/CVE>", reason = "expires <date>" }`; a yank, which carries no advisory id,
+takes the package-spec form `{ crate = "<name>@<version>", reason = "expires <date>" }`. Both carry the shared
+operator date every other entry uses and a comment naming the crate, the path that pulls it, the exact upstream
+blocker that makes it unavoidable, and when the entry can go. The `advisories` conftest policy date-checks both
+shapes, so a yank entry lapses on the milestone review exactly like an advisory. The worked example is `hipstr`
+0.6.0, yanked with no live `^0.6` release while the whole current Deno train pins `deno_semver = "=0.10.1"`, which
+requires it -- no upgrade or downgrade escapes it until Deno moves to `deno_semver` 0.10.2, which dropped `hipstr`.
+
 ## Taking a crate release younger than the 7-day publish age
 
 `.cargo/config.toml`'s `global-min-publish-age` holds every crate back for 7 days after it is published. When the

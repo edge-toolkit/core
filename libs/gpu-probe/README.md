@@ -261,8 +261,9 @@ machine. Four were tried:
   address space and the compressor stretch; non-compressible data measures the real memory, and both end in a kill.
 
 So an uncapped WebGPU allocation walk is a denial of service on a device whose GPU shares system memory with no driver
-cap and no second GPU to composite on -- a phone -- and harmless on one that has either. The `cap` exists so the probe
-is the harmless kind; the "Memory stress" tab drops it on purpose, and warns before it runs.
+cap and no second GPU to composite on -- a phone. The machines we measured that had either stayed usable through it,
+though a second GPU keeps the compositor responsive without bounding host memory. The `cap` exists so the probe is the
+harmless kind; the "Memory stress" tab drops it on purpose, and warns before it runs.
 
 ### A known gap, not a bug
 

@@ -547,6 +547,11 @@ impl Gpu {
     where
         Step: FnMut(u64, usize),
     {
+        // A dirty fill writes each buffer from a compute pass, so a device that runs no compute shaders cannot do one:
+        // say so rather than letting the pipeline it cannot build fail outside an error scope.
+        if dirty && let Err(no_compute) = &self.compute {
+            return Err(no_compute.clone().into());
+        }
         let limits = self.device.limits();
         let largest = if dirty {
             limits.max_buffer_size.min(limits.max_storage_buffer_binding_size)

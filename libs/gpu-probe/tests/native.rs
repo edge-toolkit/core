@@ -622,3 +622,15 @@ fn this_gpu_fills_with_non_compressible_data() {
     assert_eq!(fill.buffers(), steps.len());
     assert!(fill.buffers() >= 1);
 }
+
+#[test]
+fn a_dirty_fill_on_a_device_without_compute_shaders_says_so() {
+    // A device opened without compute shaders cannot run a dirty fill's compute pass.
+    // It refuses the dirty fill rather than failing as it builds a pipeline it cannot.
+    let gpu = block_on(Gpu::open_without_compute(noop_adapter())).unwrap();
+    let not_asked = NoCompute::NotAsked {
+        adapter: "noop wgpu backend".to_owned(),
+    };
+    let refused = block_on(gpu.fill_memory(256 * MIB, true, |_bytes, _count| {}));
+    assert!(matches!(refused, Err(NativeError::Compute(reason)) if reason == not_asked));
+}

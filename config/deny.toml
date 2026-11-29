@@ -314,6 +314,14 @@ ignore = [
   # No picomatch release fixes it yet. It costs time only, and only for a caller that matches an attacker's pattern;
   # the patterns here are the generator's and the template's own.
   { id = "GHSA-fc5q-39xc-vjpf", reason = "expires 2027-01-01" },
+  # hipstr 0.6.0 (yanked 2026-11-28; the only release satisfying ^0.6, so there is no live version to pin back to).
+  # Pulled only by deno_semver 0.10.1, which the whole current Deno train requires by equality -- deno_resolver
+  # 0.91.0 and deno_runtime 0.268.0 (both newest) pin deno_semver =0.10.1, and 0.9.0/0.10.0/0.10.1 all require
+  # hipstr ^0.6. deno_semver 0.10.2 dropped hipstr but no released Deno crate consumes it yet, so neither an upgrade
+  # (already latest) nor a downgrade escapes the yank and `cargo update -p hipstr` cannot move it. deno_semver uses it
+  # at run time in its StackString; this is a maintenance yank, not a vulnerability. Drop when the Deno stack moves to
+  # deno_semver 0.10.2, or hipstr un-yanks 0.6.0.
+  { crate = "hipstr@0.6.0", reason = "expires 2027-01-01" },
 ]
 
 [licenses]

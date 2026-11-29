@@ -50,9 +50,18 @@
         },
       });
 
+      // A lost device still resolves its work and reports no error, so a fill must watch device.lost.
+      // Otherwise it counts buffers that never landed and climbs forever. Stop and say so when the device is lost.
+      let lost = false;
+      device.lost.then(() => {
+        lost = true;
+      });
+
       const held = [];
+      // Keep the buffers reachable for the page's lifetime, so nothing is freed and the memory stays held.
+      window.memoryHold = held;
       let bytes = 0;
-      let chunk = GIB;
+      let chunk = Math.min(GIB, device.limits.maxBufferSize);
       const started = performance.now();
 
       while (true) {
@@ -67,6 +76,14 @@
         device.queue.submit([encoder.finish()]);
         await device.queue.onSubmittedWorkDone();
         const error = await device.popErrorScope();
+        if (lost) {
+          say(
+            `device lost past ${
+              Math.floor(bytes / MIB)
+            } MiB in ${held.length} buffers`,
+          );
+          break;
+        }
         if (error) {
           if (size <= RESOLUTION) {
             break;
