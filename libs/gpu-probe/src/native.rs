@@ -529,6 +529,28 @@ impl Gpu {
         Ok(self.fill_memory(cap, false, |_bytes, _count| {}).await?.walk())
     }
 
+    /// The largest buffer a fill may ask for and the pipeline a dirty one writes through, decided from `dirty`.
+    ///
+    /// Held apart from the generic [`fill_memory`] so its `dirty` branches are compiled and counted once, rather
+    /// than once per closure type `fill_memory` is instantiated with, where no one instantiation takes both sides.
+    ///
+    /// [`fill_memory`]: Self::fill_memory
+    fn fill_plan(&self, dirty: bool) -> Result<(u64, Option<wgpu::ComputePipeline>), NativeError> {
+        // A dirty fill writes each buffer from a compute pass, so a device that runs no compute shaders cannot do one:
+        // say so rather than letting the pipeline it cannot build fail outside an error scope.
+        if dirty && let Err(no_compute) = &self.compute {
+            return Err(no_compute.clone().into());
+        }
+        let limits = self.device.limits();
+        let largest = if dirty {
+            limits.max_buffer_size.min(limits.max_storage_buffer_binding_size)
+        } else {
+            limits.max_buffer_size
+        };
+        let pipeline = dirty.then(|| crate::memory::dirty_pipeline(&self.device));
+        Ok((largest, pipeline))
+    }
+
     /// Fills the device's memory and holds it, allocating at most `cap` bytes, until the fill is dropped.
     ///
     /// The returned [`MemoryFill`] holds every buffer, so the memory stays taken until it is dropped, which is
@@ -547,18 +569,7 @@ impl Gpu {
     where
         Step: FnMut(u64, usize),
     {
-        // A dirty fill writes each buffer from a compute pass, so a device that runs no compute shaders cannot do one:
-        // say so rather than letting the pipeline it cannot build fail outside an error scope.
-        if dirty && let Err(no_compute) = &self.compute {
-            return Err(no_compute.clone().into());
-        }
-        let limits = self.device.limits();
-        let largest = if dirty {
-            limits.max_buffer_size.min(limits.max_storage_buffer_binding_size)
-        } else {
-            limits.max_buffer_size
-        };
-        let pipeline = dirty.then(|| crate::memory::dirty_pipeline(&self.device));
+        let (largest, pipeline) = self.fill_plan(dirty)?;
         // Set once the device is lost. In a page wgpu still calls a lost device's work-done callback, and its error
         // scopes come back empty, so this is what tells an allocation after the loss that it holds nothing.
         let lost = Arc::new(AtomicBool::new(false));
