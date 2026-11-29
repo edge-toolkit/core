@@ -235,8 +235,9 @@ mark is on record even when the tab crashes.
 
 ### What the walk measures, and when it is a denial of service
 
-A GPU has no per-origin memory limit. WebGPU caps the size of a single buffer -- `maxBufferSize` is 256 MiB by default
-and 4 GiB at most -- but nothing caps how much a page may hold in all, so a page that keeps allocating climbs until
+A GPU has no per-origin memory limit. WebGPU caps the size of a single buffer -- `maxBufferSize` defaults to 256 MiB and
+an adapter may report a higher ceiling (read `adapter.limits.maxBufferSize` for the value on a given system) -- but
+nothing caps how much a page may hold in all, so a page that keeps allocating climbs until
 something outside WebGPU stops it. The walk's `cap` is a courtesy a well-behaved caller keeps to; what actually bounds
 the damage is the driver, the hardware, or the operating system's out-of-memory killer, and that differs sharply by
 machine. Four were tried:
@@ -287,8 +288,9 @@ runs.
 
 This is not a defect with a fix pending; it is a design point the WebGPU working group has
 [discussed](https://github.com/gpuweb/gpuweb/wiki/Minutes-2023-03-15). WebGPU's limits cap the size of a single resource
--- [`maxBufferSize`](https://developer.mozilla.org/en-US/docs/Web/API/GPUSupportedLimits) is 256 MiB by default and 4
-GiB at most -- but nothing caps the total a page may hold, which is left to the implementation, and out-of-memory is
+-- [`maxBufferSize`](https://developer.mozilla.org/en-US/docs/Web/API/GPUSupportedLimits) defaults to 256 MiB and an
+adapter may report a higher ceiling -- but nothing caps the total a page may hold, which is left to the implementation,
+and out-of-memory is
 reported, through [`GPUOutOfMemoryError`](https://developer.mozilla.org/en-US/docs/Web/API/GPUOutOfMemoryError) and
 device loss, only once it is hit. No browser exposes a per-origin memory cap, and Chrome has no user setting for one.
 Its only levers are not meant for this: GPU-process command-line switches slated for removal

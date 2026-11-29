@@ -7,6 +7,7 @@
 // Playwright is a dev-only tool installed into the webprobe env, so it is reached by its absolute module path through
 // `createRequire` rather than imported: an ESM `import` resolves against this file's own directory, which has no
 // node_modules, while `createRequire` follows the CommonJS algorithm from the base the task passes.
+// skipcq: JS-0833 -- committed ES module; the analyzer's script-mode parse is a false positive
 import { createRequire } from "node:module";
 
 const require = createRequire(process.env.GPU_PROBE_PLAYWRIGHT_BASE);
@@ -34,7 +35,7 @@ const fill = async (page) => {
   }
 
   // The fingerprint run holds the adapter until it ends, which is when the fill buttons enable.
-  await page.waitForFunction(() => !document.getElementById("oom-fill").disabled, { timeout: 60000 });
+  await page.waitForFunction(() => !document.getElementById("oom-fill").disabled, undefined, { timeout: 60000 });
   await page.click("#tab-memory");
   if (capMib > 0) {
     say(`filling up to ${capMib} MiB`);
@@ -47,11 +48,9 @@ const fill = async (page) => {
 
   const settled = /Held|Fill stopped|ran out of memory|no WebGPU/;
   await page
-    .waitForFunction(
-      (re) => new RegExp(re).test(document.getElementById("oom-status").textContent),
-      settled.source,
-      { timeout: 180000 },
-    )
+    .waitForFunction((re) => new RegExp(re).test(document.getElementById("oom-status").textContent), settled.source, {
+      timeout: 180000,
+    })
     .catch((error) => say(`stopped waiting on a status: ${error.message}`));
 
   const read = (id) =>
@@ -66,11 +65,9 @@ const fill = async (page) => {
 const fingerprint = async (page) => {
   const settled = /Probed|Recognised|not recognised|new|withheld|Submit|refused|could not/i;
   await page
-    .waitForFunction(
-      (re) => new RegExp(re, "i").test(document.getElementById("status").textContent),
-      settled.source,
-      { timeout: 60000 },
-    )
+    .waitForFunction((re) => new RegExp(re, "i").test(document.getElementById("status").textContent), settled.source, {
+      timeout: 60000,
+    })
     .catch((error) => say(`stopped waiting on the fingerprint: ${error.message}`));
   // Let the per-adapter rows and verdict finish rendering after the status settles.
   await page.waitForTimeout(2500);
@@ -91,7 +88,7 @@ const teeWebgpu = () => {
     const device = await open.apply(this, args);
     let buffers = 0;
     let last = "none";
-    device.lost.then((info) => {
+    void device.lost.then((info) => {
       console.log(`webgpu-lost: reason=${info.reason} message=${JSON.stringify(info.message)}; last op ${last}`);
     });
     device.addEventListener("uncapturederror", (event) => {
@@ -118,16 +115,21 @@ const teeWebgpu = () => {
 // Playwright WebKit, and each label names it in place of the bare browser.
 const submit = async (page) => {
   await page
-    .waitForFunction(() => {
-      const button = document.getElementById("submit-all");
-      return button && !button.hidden && !button.disabled;
-    }, { timeout: 60000 })
+    .waitForFunction(
+      () => {
+        const button = document.getElementById("submit-all");
+        return button && !button.hidden && !button.disabled;
+      },
+      undefined,
+      { timeout: 60000 },
+    )
     .catch((error) => say(`submit button never readied: ${error.message}`));
-  const labelled = await page.evaluate(() => {
+  const labelled = await page.evaluate((isHeadless) => {
     const value = (id) => document.getElementById(id)?.value ?? "";
     const browser = value("browser");
     const version = value("browser_version");
-    const device = `Playwright WebKit ${version} (headless)`.replace(/\s+/g, " ").trim();
+    const suffix = isHeadless ? " (headless)" : "";
+    const device = `Playwright WebKit ${version}${suffix}`.replace(/\s+/g, " ").trim();
     const field = document.getElementById("device");
     if (field) field.value = device;
     const was = [browser, version].filter(Boolean).join(" ");
@@ -139,12 +141,12 @@ const submit = async (page) => {
       input.value = text;
     }
     return { device, labels: labels.map((input) => input.value) };
-  });
+  }, headless);
   say(`device row: ${labelled.device}`);
   for (const label of labelled.labels) say(`label: ${label}`);
   await page.click("#submit-all");
   await page
-    .waitForFunction(() => /Submitted|Not submitted/.test(document.getElementById("status").textContent), {
+    .waitForFunction(() => /Submitted|Not submitted/.test(document.getElementById("status").textContent), undefined, {
       timeout: 120000,
     })
     .catch((error) => say(`submit wait ended: ${error.message}`));

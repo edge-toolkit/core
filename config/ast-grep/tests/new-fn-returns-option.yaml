@@ -1,0 +1,28 @@
+id: new-fn-returns-option
+valid:
+  # An allowlisted name returning Option is left alone; `reason` is exempt because its absence is a legitimate value.
+  - |
+    fn reason(&self) -> Option<&str> {
+        self.reason.as_deref()
+    }
+  # Another allowlisted name, confirming the list is read rather than only its first entry.
+  - |
+    fn workspace_dir() -> Option<PathBuf> {
+        None
+    }
+  # Returning Result is the shape this rule steers toward, so it never fires.
+  - |
+    fn reason_or_error() -> Result<String, Error> {
+        Ok(String::new())
+    }
+invalid:
+  # A name beside an exempt one is not exempt: anchored `^(workspace_dir|reason)$` does not match `reason_extra`.
+  - |
+    fn reason_extra(&self) -> Option<String> {
+        None
+    }
+  # A plainly non-exempt function returning Option still flags.
+  - |
+    fn find_thing() -> Option<u32> {
+        None
+    }

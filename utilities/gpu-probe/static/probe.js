@@ -1166,6 +1166,10 @@ const earlySteps = 4;
 // until one happens.
 let webgpuLoss = null;
 
+// Which fill a device belongs to: bumped at the start of each fill, captured when a device opens, and checked in that
+// device's loss handlers so a delayed event from an earlier fill's device cannot overwrite the current fill's loss.
+let fillAttempt = 0;
+
 // Tee every WebGPU device the page opens so its loss is described in WebGPU's own words. Patched once at the prototype,
 // before any probe or fill opens a device, since wgpu opens the device itself through the page's `navigator.gpu`. The
 // fill's error then carries the GPUDevice.lost reason ("destroyed" when WebKit tears the device down under pressure) or
@@ -1175,10 +1179,14 @@ const teeWebgpuDevices = () => {
   const open = GPUAdapter.prototype.requestDevice;
   GPUAdapter.prototype.requestDevice = async function requestDevice(...args) {
     const device = await open.apply(this, args);
-    device.lost.then((info) => {
+    // Tie this device to the fill in flight when it opened, so its loss is ignored once a later fill has begun.
+    const attempt = fillAttempt;
+    void device.lost.then((info) => {
+      if (attempt !== fillAttempt) return;
       webgpuLoss = `GPUDevice.lost: ${info.reason}${info.message ? ` -- ${info.message}` : ""}`;
     });
     device.addEventListener("uncapturederror", (event) => {
+      if (attempt !== fillAttempt) return;
       const error = event.error;
       webgpuLoss = `${error?.constructor?.name ?? "GPUError"}: ${error?.message ?? ""}`;
     });
@@ -1212,6 +1220,11 @@ const fillMemory = async (capMib, dirty, announce) => {
   for (const button of buttons) button.disabled = true;
   shown.textContent = `${announce} -- the page may freeze or the tab may crash.`;
   filling = true;
+  // Start a fresh attempt: a new fill id (so an earlier device's delayed loss is ignored), no carried-over WebGPU loss,
+  // and an empty record so the previous attempt's heartbeat fields cannot show stale beats or a negative elapsed time.
+  fillAttempt += 1;
+  webgpuLoss = null;
+  fillRecord = {};
   // Record the attempt before any allocation, so a tab that dies on the very first buffer still leaves a trail.
   rememberFill("running", 0, 0);
   startHeartbeat();
@@ -1277,15 +1290,16 @@ const fillMemory = async (capMib, dirty, announce) => {
     // same device loss, in no fixed order.
     await new Promise((resolve) => setTimeout(resolve, 0));
     const reached = reachedMib ? ` after ${sizeText(reachedMib)}` : "";
-    const message = error?.message ? error.message : String(error);
+    const message = error?.message ? String(error.message) : String(error);
     // Name an out-of-memory outright, so a refusal that reaches the page as a thrown GPUOutOfMemoryError (rather than
     // the handled refusal the walk usually returns) is said plainly instead of reading as some unexplained failure.
-    const oom = isOutOfMemory(error, webgpuLoss ?? "");
+    // Read the captured loss into a const string: webgpuLoss is a `let` the device callbacks assign, so its type
+    // evolves and cannot stand in a template; "" stands for no loss, as before.
+    const loss = webgpuLoss ? String(webgpuLoss) : "";
+    const oom = isOutOfMemory(error, loss);
     // Carry WebGPU's own word for the loss where it gave one, so the page says GPUDevice.lost: destroyed rather than
     // only the wrapper's "the GPU was lost".
-    const named = oom
-      ? "the GPU ran out of memory (GPUOutOfMemoryError)"
-      : `${message}${webgpuLoss ? ` (${webgpuLoss})` : ""}`;
+    const named = oom ? "the GPU ran out of memory (GPUOutOfMemoryError)" : `${message}${loss ? ` (${loss})` : ""}`;
     shown.textContent = `Fill stopped${reached}: ${named}.`;
     rememberFill("error", reachedMib, reachedBuffers, named);
     showLastFill();

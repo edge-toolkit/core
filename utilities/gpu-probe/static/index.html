@@ -230,6 +230,16 @@
             which on some devices crashes the webpage, the browser, or the
             device. Save all work on the device before running this.
           </p>
+          <p class="note">
+            To see whether the pressure reaches past this page, open the
+            <a
+              href="https://webgpu.github.io/webgpu-samples/?sample=instancedCube"
+            >instancedCube WebGPU sample</a> in another tab first, then run
+            this. On Windows and Linux (Chrome) that tab's own WebGPU device was
+            lost (reason "unknown") once this test exhausted memory, so the
+            exhaustion is not contained to the page that caused it. On Safari
+            (macOS) the other tab kept running.
+          </p>
           <p id="oom-last" class="note" hidden></p>
           <p>
             <label>
