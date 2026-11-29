@@ -994,6 +994,22 @@ const fail = async (error) => {
   status.after(button, outcome);
 };
 
+// The tab an arrow, Home or End key moves to from `here`, or null for a key that does not move between the tabs.
+const tabForKey = (key, here, last) => {
+  switch (key) {
+    case "ArrowRight":
+      return here === last ? 0 : here + 1;
+    case "ArrowLeft":
+      return here === 0 ? last : here - 1;
+    case "Home":
+      return 0;
+    case "End":
+      return last;
+    default:
+      return null;
+  }
+};
+
 // The run, in a function rather than at the module's top level: the legacy build bundles this module into a classic
 // script, which cannot await at its top level.
 const run = async () => {
@@ -1239,25 +1255,8 @@ const wireMemoryTab = () => {
   const order = ["fingerprint", "memory"];
   const selectedTab = () => order.findIndex((view) => field(`tab-${view}`).getAttribute("aria-selected") === "true");
   field("tabs").addEventListener("keydown", (event) => {
-    const last = order.length - 1;
-    const here = selectedTab();
-    let next = here;
-    switch (event.key) {
-      case "ArrowRight":
-        next = here === last ? 0 : here + 1;
-        break;
-      case "ArrowLeft":
-        next = here === 0 ? last : here - 1;
-        break;
-      case "Home":
-        next = 0;
-        break;
-      case "End":
-        next = last;
-        break;
-      default:
-        return;
-    }
+    const next = tabForKey(event.key, selectedTab(), order.length - 1);
+    if (next === null) return;
     event.preventDefault();
     showView(order[next]);
     field(`tab-${order[next]}`).focus();
