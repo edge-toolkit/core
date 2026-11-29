@@ -459,6 +459,15 @@ signatures:
         backend: vulkan
         device: "SM-G973F"
         window: normal
+      - browser: chrome
+        browser_version: "156.0.8078.73"
+        os: macos
+        os_version: "26.5.2"
+        cpu_arch: aarch64
+        gpu: apple
+        gpu_version: "Apple M1 GPU"
+        backend: metal
+        window: normal
     results:
       c1_16_quarter_ulps: "????????"
       c1_8_quarter_ulps: "????????"

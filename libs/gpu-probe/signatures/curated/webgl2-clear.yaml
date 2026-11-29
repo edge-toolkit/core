@@ -785,3 +785,26 @@ signatures:
       half_rounding: "00003c01"
       half_subnormal: "00000010"
       half_overflow: "00007c00"
+  - interface: webgl2-clear
+    label: "ANGLE Metal Renderer: Apple M1 through metal on macos -- WebGL 2 on chrome"
+    seen:
+      - browser: chrome
+        browser_version: "156.0.8078.73"
+        os: macos
+        os_version: "26.5.2"
+        cpu_arch: aarch64
+        gpu: apple
+        gpu_version: "ANGLE Metal Renderer: Apple M1"
+        backend: metal
+        window: normal
+    results:
+      unorm8_quarter: "0000000a"
+      unorm8_half: "0000000b"
+      unorm8_three_quarters: "0000000b"
+      unorm10_three_quarters: "00000065"
+      srgb8_mid: "000000bc"
+      srgb8_dark: "00000006"
+      ufloat11_rounding: "000003c1"
+      half_rounding: "00003c01"
+      half_subnormal: "00000010"
+      half_overflow: "00007c00"

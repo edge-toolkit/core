@@ -76,6 +76,14 @@ signatures:
         gpu: unknown
         backend: unknown
         window: normal
+      - browser: chrome
+        browser_version: "156.0.8078.73"
+        os: macos
+        os_version: "26.5.2"
+        cpu_arch: aarch64
+        gpu: unknown
+        backend: unknown
+        window: normal
     results:
       md5: "1dc44a8e2846f0a156399977bf5ca67d"
   - interface: canvas-browserleaks

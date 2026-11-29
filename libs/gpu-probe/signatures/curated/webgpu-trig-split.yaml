@@ -683,3 +683,32 @@ signatures:
       cos_9_36: "bf7f768c"
       cos_10_47: "bf007010"
       cos_11_21: "3e59e465"
+  - interface: webgpu-trig-split
+    label: "Apple M1 through metal on macos -- WebGPU on chrome"
+    seen:
+      - browser: chrome
+        browser_version: "156.0.8078.73"
+        os: macos
+        os_version: "26.5.2"
+        cpu_arch: aarch64
+        gpu: apple
+        gpu_version: "Apple M1 GPU"
+        backend: metal
+        window: normal
+    results:
+      sin_4_55: "bf7ca1cb"
+      sin_5_66: "bf156871"
+      sin_6_40: "3deeb15d"
+      sin_7_14: "3f417981"
+      sin_7_88: "3f7fe9cf"
+      sin_9_36: "3d8492d4"
+      sin_10_47: "bf5d7300"
+      sin_11_21: "bf7a2324"
+      cos_4_55: "be258e6b"
+      cos_5_66: "3f4fe0c2"
+      cos_6_40: "3f7e415b"
+      cos_7_14: "3f27a423"
+      cos_7_88: "bcd51e97"
+      cos_9_36: "bf7f768a"
+      cos_10_47: "bf00700d"
+      cos_11_21: "3e59e469"

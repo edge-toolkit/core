@@ -1344,6 +1344,15 @@ signatures:
         window: none
         date: "2026-11-23"
         source: "https://github.com/edge-toolkit/core/actions/runs/45225204449"
+      - browser: chrome
+        browser_version: "156.0.8078.73"
+        os: macos
+        os_version: "26.5.2"
+        cpu_arch: aarch64
+        gpu: apple
+        gpu_version: "Apple M1 GPU"
+        backend: metal
+        window: normal
     results:
       unorm8_quarter: "0000000a"
       unorm8_half: "0000000b"

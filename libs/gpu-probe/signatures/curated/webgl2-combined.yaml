@@ -1179,3 +1179,32 @@ signatures:
       atan2: "3d087b99"
       tanh: "3dcc1ebe"
       dot: "00000000"
+  - interface: webgl2-combined
+    label: "ANGLE Metal Renderer: Apple M1 through metal on macos -- WebGL 2 on chrome"
+    seen:
+      - browser: chrome
+        browser_version: "156.0.8078.73"
+        os: macos
+        os_version: "26.5.2"
+        cpu_arch: aarch64
+        gpu: apple
+        gpu_version: "ANGLE Metal Renderer: Apple M1"
+        backend: metal
+        window: normal
+    results:
+      multiply_add: "33800000"
+      fma: "????????"
+      swamped_sum: "40800000"
+      divide: "3eaaaaab"
+      subnormal_product: "00000000"
+      sqrt: "3fddb3d7"
+      inverse_sqrt: "3f13cd3a"
+      sin: "3dcc7576"
+      cos: "3f7eb896"
+      tan: "3dcd7c46"
+      exp: "3f8d763d"
+      log: "3f8c9f53"
+      pow: "3f8edd1f"
+      atan2: "3d087b99"
+      tanh: "3dcc1ebc"
+      dot: "00000000"

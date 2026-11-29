@@ -10,6 +10,14 @@ signatures:
         gpu_version: "Apple M5 Pro GPU"
         backend: unknown
         window: both
+      - browser: chrome
+        browser_version: "156.0.8078.73"
+        os: macos
+        os_version: "26.5.2"
+        cpu_arch: aarch64
+        gpu: unknown
+        backend: unknown
+        window: normal
     results:
       lane0: "4e31fa9b"
       lane1: "76b62595"
