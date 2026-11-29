@@ -229,8 +229,9 @@ The crate also measures a GPU's memory. `Gpu::api_memory` reads what the graphic
 Vulkan's heaps, Metal's recommended working set, or DXGI's dedicated video memory -- and `Gpu::walk_memory` measures how
 far allocating goes before the device refuses, by filling it with buffers under a cap and freeing them when the walk
 ends. The walk is WebGPU calls alone, so it runs in a page too, where nothing beneath WebGPU can be read: the probe
-page's "Memory stress" tab fills the GPU from the browser and holds it, showing how far it reached and posting each step
-to the server, so the high-water mark is on record even when the tab crashes.
+page's "Memory stress" tab fills the GPU from the browser and holds it, showing how far it reached and recording each
+step in the browser's local storage -- and, where a server serves the page, posting it there too -- so the high-water
+mark is on record even when the tab crashes.
 
 ### What the walk measures, and when it is a denial of service
 
@@ -262,8 +263,10 @@ machine. Four were tried:
 
 So an uncapped WebGPU allocation walk is a denial of service on a device whose GPU shares system memory with no driver
 cap and no second GPU to composite on -- a phone. The machines we measured that had either stayed usable through it,
-though a second GPU keeps the compositor responsive without bounding host memory. The `cap` exists so the probe is the
-harmless kind; the "Memory stress" tab drops it on purpose, and warns before it runs.
+though a second GPU keeps the compositor responsive without bounding host memory. The `cap` keeps a well-behaved walk
+short, but does not make one safe: a cap above a device's kill point -- 4608 MiB on the S10 -- still reaches it, so a
+caller picks a cap conservative for its device. The "Memory stress" tab drops the cap on purpose, and warns before it
+runs.
 
 ### A known gap, not a bug
 

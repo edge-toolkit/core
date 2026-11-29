@@ -82,7 +82,7 @@
               Math.floor(bytes / MIB)
             } MiB in ${held.length} buffers`,
           );
-          break;
+          return;
         }
         if (error) {
           if (size <= RESOLUTION) {
