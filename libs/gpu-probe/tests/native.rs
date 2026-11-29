@@ -634,3 +634,13 @@ fn a_dirty_fill_on_a_device_without_compute_shaders_says_so() {
     let refused = block_on(gpu.fill_memory(256 * MIB, true, |_bytes, _count| {}));
     assert!(matches!(refused, Err(NativeError::Compute(reason)) if reason == not_asked));
 }
+
+#[test]
+fn a_dirty_fill_on_the_noop_backend_runs_its_compute_pass() {
+    // The no-op backend runs compute shaders, so a dirty fill compiles and runs its compute pass rather than being
+    // refused. It is on every platform, so this exercises the compute side of a dirty fill where a runner has no
+    // GPU of its own; the no-op device refuses nothing, so the fill holds the whole cap.
+    let gpu = block_on(Gpu::open_adapter(noop_adapter())).unwrap();
+    let fill = block_on(gpu.fill_memory(256 * MIB, true, |_bytes, _count| {})).unwrap();
+    assert_eq!((fill.bytes(), fill.refused()), (256 * MIB, false));
+}
