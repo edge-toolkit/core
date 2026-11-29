@@ -49,6 +49,15 @@ signatures:
         device: "M5 Pro MacBook Pro"
         reported: "metal-3"
         window: normal
+      - browser: safari
+        browser_version: "27.2"
+        os: macos
+        cpu_arch: unknown
+        gpu: apple
+        gpu_version: "apple"
+        backend: metal
+        device: "Playwright WebKit 27.2 (headless)"
+        window: normal
     results:
       sin_4_55: "bf7ca1ce"
       sin_5_66: "bf15686f"

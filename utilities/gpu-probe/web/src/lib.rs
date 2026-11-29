@@ -157,6 +157,13 @@ impl MemoryHold {
     pub fn buffers(&self) -> usize {
         self.fill.buffers()
     }
+
+    /// The device's reason for refusing more, where the browser refused; absent where the hold reached its bound.
+    #[wasm_bindgen(getter)]
+    #[must_use]
+    pub fn reason(&self) -> Option<String> {
+        self.fill.reason().map(str::to_owned)
+    }
 }
 
 /// Fill the WebGPU adapter's memory and hold it, to stress the device, telling `on_step` how far it has climbed.

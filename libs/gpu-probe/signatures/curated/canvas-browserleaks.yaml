@@ -227,6 +227,14 @@ signatures:
         backend: unknown
         device: "M5 Pro MacBook Pro"
         window: normal
+      - browser: safari
+        browser_version: "27.2"
+        os: macos
+        cpu_arch: unknown
+        gpu: unknown
+        backend: unknown
+        device: "Playwright WebKit 27.2 (headless)"
+        window: normal
     results:
       md5: "f7696c533f8c043a6bbdb2eebb1ddad1"
   - interface: canvas-browserleaks

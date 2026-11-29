@@ -577,8 +577,8 @@ impl Gpu {
         self.device
             .set_device_lost_callback(move |_reason, _message| losing.store(true, Ordering::Relaxed));
         let allocate = |size| crate::memory::allocate(&self.device, &self.queue, &lost, size, pipeline.as_ref());
-        let (walk, held) = walk_holding(cap, largest, allocate, on_step).await?;
-        Ok(MemoryFill::new(walk, held))
+        let (walk, held, reason) = walk_holding(cap, largest, allocate, on_step).await?;
+        Ok(MemoryFill::new(walk, held, reason))
     }
 
     /// The pass `build` makes, or the device's reason for refusing a texture, pipeline or upload it asked for.

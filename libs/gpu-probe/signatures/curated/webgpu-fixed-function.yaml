@@ -1094,6 +1094,15 @@ signatures:
         gpu_version: "Apple M1 GPU"
         backend: metal
         window: normal
+      - browser: safari
+        browser_version: "27.2"
+        os: macos
+        cpu_arch: unknown
+        gpu: apple
+        gpu_version: "apple"
+        backend: metal
+        device: "Playwright WebKit 27.2 (headless)"
+        window: normal
     results:
       blend_multiply: "00000033"
       blend_half_float: "00003c00"

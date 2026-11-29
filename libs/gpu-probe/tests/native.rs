@@ -497,7 +497,7 @@ fn held_walk_over(cap: u64, available: u64, fail_at: u64) -> Result<HeldWalk, &'
         std::future::ready(outcome)
     };
     let mut steps = Vec::new();
-    let (walk, sizes) = block_on(walk_holding(cap, 256 * MIB, allocate, |bytes, count| {
+    let (walk, sizes, _reason) = block_on(walk_holding(cap, 256 * MIB, allocate, |bytes, count| {
         steps.push((bytes, count));
     }))?;
     Ok((walk, sizes, steps))
@@ -561,6 +561,23 @@ fn walk_with_runs_the_walk_and_keeps_nothing() {
 }
 
 #[test]
+fn a_refused_walk_carries_the_devices_reason_for_refusing() {
+    // The reason the stopping refusal carried is handed back beside the walk, so a caller can show why it stopped
+    // rather than only that it did. A walk that stops at its cap carries none.
+    let refuse = |size: u64| {
+        let outcome: Result<Result<u64, &str>, &str> = Ok(if size <= WALK_RESOLUTION {
+            Err("out of memory")
+        } else {
+            Ok(size)
+        });
+        std::future::ready(outcome)
+    };
+    let (walk, _held, reason) = block_on(walk_holding(u64::MAX, WALK_RESOLUTION, refuse, |_bytes, _count| {})).unwrap();
+    assert!(walk.refused);
+    assert_eq!(reason.as_deref(), Some("out of memory"));
+}
+
+#[test]
 fn this_gpus_api_says_how_much_memory_it_has() {
     let memory = GPU.api_memory();
     println!("api memory: {memory:?}");
@@ -602,6 +619,8 @@ fn this_gpu_holds_what_a_fill_allocates_and_reports_each_step() {
     .unwrap();
     // The fill holds what it allocated and says so three ways: its walk, and its byte and buffer counts.
     assert_eq!((fill.bytes(), fill.refused()), (512 * MIB, false));
+    // A fill that reaches its cap was not refused, so it carries no reason for refusing.
+    assert_eq!(fill.reason(), None);
     let walk = fill.walk();
     assert_eq!((walk.bytes, walk.refused), (512 * MIB, false));
     // One step is reported per buffer held, the last of them the whole fill.

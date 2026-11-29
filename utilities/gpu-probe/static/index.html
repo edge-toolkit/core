@@ -177,6 +177,12 @@
           <label><input type="checkbox" id="everything"> Also send the probe
             sets the registry already records</label>
         </p>
+        <p id="iphone-note" hidden class="note bad">
+          On an iPhone or iPad with the GitHub app installed, these links open
+          in the app, which drops the filled-in results and leaves the file
+          empty. Long-press a link and choose "Open in Safari", or download the
+          file below and email it.
+        </p>
         <ol id="proposals"></ol>
         <p id="more" hidden class="note">
           GitHub takes one file from a link, and a link only so long, so the
@@ -220,9 +226,9 @@
             Close the tab or press Release to free the memory.
           </p>
           <p class="warning">
-            Warning: this will likely crash this browser or reload the tab, by
-            design -- it keeps allocating until the device gives out. Save your
-            work in other tabs first.
+            Warning: this allocates as much GPU memory as the browser allows,
+            which on some devices crashes the webpage, the browser, or the
+            device. Save all work on the device before running this.
           </p>
           <p id="oom-last" class="note" hidden></p>
           <p>

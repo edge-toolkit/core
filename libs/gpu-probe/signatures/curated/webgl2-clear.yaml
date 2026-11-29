@@ -355,6 +355,15 @@ signatures:
         backend: metal
         device: "M4 MacBook Air"
         window: normal
+      - browser: safari
+        browser_version: "27.2"
+        os: macos
+        cpu_arch: unknown
+        gpu: unknown
+        gpu_version: "Apple GPU"
+        backend: unknown
+        device: "Playwright WebKit 27.2 (headless)"
+        window: normal
     results:
       unorm8_quarter: "0000000a"
       unorm8_half: "0000000b"

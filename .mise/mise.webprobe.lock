@@ -76,3 +76,9 @@ version = "0.28.2"
 aube = { path = "locks/mise.webprobe/npm-esbuild/0.28.2", digest = "sha256:48c047b501bcf7f51ed4029d8d8b27c434971b09da913b3fb439c7652a5c2e31" }
 backend = "npm:esbuild"
 specifiers = ["latest"]
+
+[[tools."npm:playwright"]]
+version = "1.65.1"
+aube = { path = "locks/mise.webprobe/npm-playwright/1.65.1", digest = "sha256:f87d3323cec54802bd1cae015bbcbb00af6f4192ffe35c191a6ccdad4cd955e0" }
+backend = "npm:playwright"
+specifiers = ["latest"]

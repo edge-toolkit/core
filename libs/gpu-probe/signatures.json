@@ -316,6 +316,16 @@
           "backend": "unknown",
           "device": "M5 Pro MacBook Pro",
           "window": "normal"
+        },
+        {
+          "browser": "safari",
+          "browser_version": "27.2",
+          "os": "macos",
+          "cpu_arch": "unknown",
+          "gpu": "unknown",
+          "backend": "unknown",
+          "device": "Playwright WebKit 27.2 (headless)",
+          "window": "normal"
         }
       ],
       "results": {
@@ -2304,6 +2314,16 @@
           "backend": "unknown",
           "device": "M5 Pro MacBook Pro",
           "window": "normal"
+        },
+        {
+          "browser": "safari",
+          "browser_version": "27.2",
+          "os": "macos",
+          "cpu_arch": "unknown",
+          "gpu": "unknown",
+          "backend": "unknown",
+          "device": "Playwright WebKit 27.2 (headless)",
+          "window": "normal"
         }
       ],
       "results": {
@@ -4167,6 +4187,17 @@
           "backend": "metal",
           "device": "M4 MacBook Air",
           "window": "normal"
+        },
+        {
+          "browser": "safari",
+          "browser_version": "27.2",
+          "os": "macos",
+          "cpu_arch": "unknown",
+          "gpu": "unknown",
+          "gpu_version": "Apple GPU",
+          "backend": "unknown",
+          "device": "Playwright WebKit 27.2 (headless)",
+          "window": "normal"
         }
       ],
       "results": {
@@ -5551,6 +5582,17 @@
           "gpu_version": "ANGLE Metal Renderer: Apple M4",
           "backend": "metal",
           "device": "M4 MacBook Air",
+          "window": "normal"
+        },
+        {
+          "browser": "safari",
+          "browser_version": "27.2",
+          "os": "macos",
+          "cpu_arch": "unknown",
+          "gpu": "unknown",
+          "gpu_version": "Apple GPU",
+          "backend": "unknown",
+          "device": "Playwright WebKit 27.2 (headless)",
           "window": "normal"
         }
       ],
@@ -7231,6 +7273,17 @@
           "backend": "metal",
           "device": "M4 MacBook Air",
           "window": "normal"
+        },
+        {
+          "browser": "safari",
+          "browser_version": "27.2",
+          "os": "macos",
+          "cpu_arch": "unknown",
+          "gpu": "unknown",
+          "gpu_version": "Apple GPU",
+          "backend": "unknown",
+          "device": "Playwright WebKit 27.2 (headless)",
+          "window": "normal"
         }
       ],
       "results": {
@@ -8258,6 +8311,17 @@
           "gpu_version": "ANGLE Metal Renderer: Apple M4",
           "backend": "metal",
           "device": "M4 MacBook Air",
+          "window": "normal"
+        },
+        {
+          "browser": "safari",
+          "browser_version": "27.2",
+          "os": "macos",
+          "cpu_arch": "unknown",
+          "gpu": "unknown",
+          "gpu_version": "Apple GPU",
+          "backend": "unknown",
+          "device": "Playwright WebKit 27.2 (headless)",
           "window": "normal"
         }
       ],
@@ -9594,6 +9658,17 @@
           "gpu_version": "ANGLE Metal Renderer: Apple M1",
           "backend": "metal",
           "window": "normal"
+        },
+        {
+          "browser": "safari",
+          "browser_version": "27.2",
+          "os": "macos",
+          "cpu_arch": "unknown",
+          "gpu": "unknown",
+          "gpu_version": "Apple GPU",
+          "backend": "unknown",
+          "device": "Playwright WebKit 27.2 (headless)",
+          "window": "normal"
         }
       ],
       "results": {
@@ -10662,6 +10737,17 @@
           "gpu_version": "ANGLE Metal Renderer: Apple M4",
           "backend": "metal",
           "device": "M4 MacBook Air",
+          "window": "normal"
+        },
+        {
+          "browser": "safari",
+          "browser_version": "27.2",
+          "os": "macos",
+          "cpu_arch": "unknown",
+          "gpu": "unknown",
+          "gpu_version": "Apple GPU",
+          "backend": "unknown",
+          "device": "Playwright WebKit 27.2 (headless)",
           "window": "normal"
         }
       ],
@@ -12908,6 +12994,17 @@
           "backend": "metal",
           "device": "M4 MacBook Air",
           "reported": "metal-3",
+          "window": "normal"
+        },
+        {
+          "browser": "safari",
+          "browser_version": "27.2",
+          "os": "macos",
+          "cpu_arch": "unknown",
+          "gpu": "apple",
+          "gpu_version": "apple",
+          "backend": "metal",
+          "device": "Playwright WebKit 27.2 (headless)",
           "window": "normal"
         }
       ],
@@ -16776,6 +16873,41 @@
       }
     },
     {
+      "interface": "webgpu-combined",
+      "label": "apple through metal on macos -- WebGPU on Playwright WebKit 27.2 (headless)",
+      "seen": [
+        {
+          "browser": "safari",
+          "browser_version": "27.2",
+          "os": "macos",
+          "cpu_arch": "unknown",
+          "gpu": "apple",
+          "gpu_version": "apple",
+          "backend": "metal",
+          "device": "Playwright WebKit 27.2 (headless)",
+          "window": "normal"
+        }
+      ],
+      "results": {
+        "multiply_add": "33800000",
+        "fma": "33800000",
+        "swamped_sum": "40800000",
+        "divide": "3eaaaaab",
+        "subnormal_product": "00000000",
+        "sqrt": "3fddb3d7",
+        "inverse_sqrt": "3f13cd3a",
+        "sin": "3dcc7576",
+        "cos": "3f7eb899",
+        "tan": "3dcd7c43",
+        "exp": "3f8d763e",
+        "log": "3f8c9f54",
+        "pow": "3f8edd1f",
+        "atan2": "3d087b99",
+        "tanh": "3dcc1ebd",
+        "dot": "40000000"
+      }
+    },
+    {
       "interface": "webgpu-f16-combined",
       "label": "NVIDIA RTX A1000 Laptop GPU and NVIDIA GB10 through Vulkan on Linux x86_64 and arm64 -- wgpu alone and WebGPU on Deno",
       "seen": [
@@ -19152,6 +19284,41 @@
       }
     },
     {
+      "interface": "webgpu-f16-combined",
+      "label": "apple through metal on macos -- WebGPU on Playwright WebKit 27.2 (headless)",
+      "seen": [
+        {
+          "browser": "safari",
+          "browser_version": "27.2",
+          "os": "macos",
+          "cpu_arch": "unknown",
+          "gpu": "apple",
+          "gpu_version": "apple",
+          "backend": "metal",
+          "device": "Playwright WebKit 27.2 (headless)",
+          "window": "normal"
+        }
+      ],
+      "results": {
+        "multiply_add": "00001000",
+        "fma": "00001000",
+        "swamped_sum": "00004400",
+        "divide": "00003555",
+        "subnormal_product": "00000200",
+        "sqrt": "00003eee",
+        "inverse_sqrt": "0000389e",
+        "sin": "00002e63",
+        "cos": "00003bf6",
+        "tan": "00002e6b",
+        "exp": "00003c6c",
+        "log": "00003c65",
+        "pow": "00003c77",
+        "atan2": "00002843",
+        "tanh": "00002e61",
+        "dot": "00004000"
+      }
+    },
+    {
       "interface": "webgpu-f16-split",
       "label": "NVIDIA RTX A1000 Laptop GPU and NVIDIA GB10 through Vulkan on Linux x86_64 and arm64 -- wgpu alone and WebGPU on Deno",
       "seen": [
@@ -21528,6 +21695,41 @@
       }
     },
     {
+      "interface": "webgpu-f16-split",
+      "label": "apple through metal on macos -- WebGPU on Playwright WebKit 27.2 (headless)",
+      "seen": [
+        {
+          "browser": "safari",
+          "browser_version": "27.2",
+          "os": "macos",
+          "cpu_arch": "unknown",
+          "gpu": "apple",
+          "gpu_version": "apple",
+          "backend": "metal",
+          "device": "Playwright WebKit 27.2 (headless)",
+          "window": "normal"
+        }
+      ],
+      "results": {
+        "multiply_add": "00001000",
+        "fma": "00001000",
+        "swamped_sum": "00004400",
+        "divide": "00003555",
+        "subnormal_product": "00000200",
+        "sqrt": "00003eee",
+        "inverse_sqrt": "0000389e",
+        "sin": "00002e63",
+        "cos": "00003bf6",
+        "tan": "00002e6b",
+        "exp": "00003c6c",
+        "log": "00003c65",
+        "pow": "00003c77",
+        "atan2": "00002843",
+        "tanh": "00002e61",
+        "dot": "00004000"
+      }
+    },
+    {
       "interface": "webgpu-fixed-function",
       "label": "Intel Iris Xe Graphics (ADL GT2) and UHD Graphics 630, and the Apple Paravirtual device, through Vulkan and Metal on Linux and macOS -- wgpu alone and WebGPU on Chrome, Chromium, Brave and Deno",
       "seen": [
@@ -22781,6 +22983,17 @@
           "gpu": "apple",
           "gpu_version": "Apple M1 GPU",
           "backend": "metal",
+          "window": "normal"
+        },
+        {
+          "browser": "safari",
+          "browser_version": "27.2",
+          "os": "macos",
+          "cpu_arch": "unknown",
+          "gpu": "apple",
+          "gpu_version": "apple",
+          "backend": "metal",
+          "device": "Playwright WebKit 27.2 (headless)",
           "window": "normal"
         }
       ],
@@ -26631,6 +26844,41 @@
       }
     },
     {
+      "interface": "webgpu-split",
+      "label": "apple through metal on macos -- WebGPU on Playwright WebKit 27.2 (headless)",
+      "seen": [
+        {
+          "browser": "safari",
+          "browser_version": "27.2",
+          "os": "macos",
+          "cpu_arch": "unknown",
+          "gpu": "apple",
+          "gpu_version": "apple",
+          "backend": "metal",
+          "device": "Playwright WebKit 27.2 (headless)",
+          "window": "normal"
+        }
+      ],
+      "results": {
+        "multiply_add": "33800000",
+        "fma": "33800000",
+        "swamped_sum": "40800000",
+        "divide": "3eaaaaab",
+        "subnormal_product": "00000000",
+        "sqrt": "3fddb3d7",
+        "inverse_sqrt": "3f13cd3a",
+        "sin": "3dcc7576",
+        "cos": "3f7eb899",
+        "tan": "3dcd7c43",
+        "exp": "3f8d763e",
+        "log": "3f8c9f54",
+        "pow": "3f8edd1f",
+        "atan2": "3d087b99",
+        "tanh": "3dcc1ebd",
+        "dot": "40000000"
+      }
+    },
+    {
       "interface": "webgpu-trig-split",
       "label": "Apple M5 Pro and M4 GPUs through Metal on macOS arm64, MacBook Pro (M5 Pro, 2026), M5 Pro MacBook Pro and M4 MacBook Air, and an iPhone 17's Apple GPU on iOS -- wgpu alone, and WebGPU on Chrome and Chromium, and on Chrome 158 on the iPhone 17",
       "seen": [
@@ -26685,6 +26933,17 @@
           "backend": "metal",
           "device": "M5 Pro MacBook Pro",
           "reported": "metal-3",
+          "window": "normal"
+        },
+        {
+          "browser": "safari",
+          "browser_version": "27.2",
+          "os": "macos",
+          "cpu_arch": "unknown",
+          "gpu": "apple",
+          "gpu_version": "apple",
+          "backend": "metal",
+          "device": "Playwright WebKit 27.2 (headless)",
           "window": "normal"
         }
       ],
@@ -28089,6 +28348,17 @@
           "gpu": "apple",
           "gpu_version": "Apple M1 GPU",
           "backend": "metal",
+          "window": "normal"
+        },
+        {
+          "browser": "safari",
+          "browser_version": "27.2",
+          "os": "macos",
+          "cpu_arch": "unknown",
+          "gpu": "apple",
+          "gpu_version": "apple",
+          "backend": "metal",
+          "device": "Playwright WebKit 27.2 (headless)",
           "window": "normal"
         }
       ],

@@ -660,8 +660,14 @@ const probeMemory = async () => {
   shown.hidden = false;
   shown.textContent = `Walking up to ${cap} MiB of GPU memory...`;
   const started = performance.now();
-  const walk = () => probes.probe_memory("high-performance", false, cap);
-  const { answer, adapter } = await measured(false, walk);
+  // Try each power preference in turn, as the fingerprint does, so a browser that gives no adapter for one still
+  // walks where any is to be had; the first that opens one is used, else the last attempt's problem is reported.
+  let result = null;
+  for (const { power, fallback } of adapterChoices) {
+    result = await measured(fallback, () => probes.probe_memory(power, fallback, cap));
+    if (!result.answer.problems.length) break;
+  }
+  const { answer, adapter } = result;
   const seconds = ((performance.now() - started) / 1000).toFixed(1);
   const mib = Math.round(answer.bytes / 2 ** 20);
   const stopped = answer.refused ? "the browser refused more" : "the walk reached its cap";
@@ -886,6 +892,8 @@ const submissionsOf = (submitters) => submitters.map((shown) => JSON.parse(shown
 const propose = async (submitters) => {
   const known = await readRegistry();
   field("propose").hidden = false;
+  // GitHub's iOS app claims these links and drops the filled-in file, so warn where that is where they will open.
+  if (isIos(navigator.userAgent)) field("iphone-note").hidden = false;
   let edits = 0;
   let title = "";
   const fill = async () => {
@@ -1061,6 +1069,9 @@ const showView = (name) => {
 let hold = null;
 // True while a fill is running, so the global handlers below log only the errors a fill raises, not unrelated ones.
 let filling = false;
+// The last successful fill's held-size summary, so Release can report the memory freed without erasing how far the
+// fill reached.
+let heldSummary = "";
 const releaseHold = () => {
   if (hold) {
     hold.free();
@@ -1086,14 +1097,16 @@ const saveFillRecord = () => {
 };
 
 // Record how far the fill reached and in what state, dated by `step` so a later heartbeat can show the page
-// outlived the fill even when the state is left at "running".
-const rememberFill = (state, mib, buffers) => {
-  fillRecord = { ...fillRecord, state, mib, buffers, step: Date.now() };
+// outlived the fill even when the state is left at "running". `reason` is the device's reason for a refusal, or the
+// error where the fill failed, kept so the last-attempt line can report it.
+const rememberFill = (state, mib, buffers, reason) => {
+  fillRecord = { ...fillRecord, state, mib, buffers, reason, step: Date.now() };
   saveFillRecord();
 };
 
-// Show the remembered last fill, if any. A fill left in "running" never reached its own end; the heartbeat then tells
-// whether the page kept living after that last step (WebGPU died, page lived) or stopped with it (the tab was killed).
+// Show the remembered last fill as the data recorded for it, not a verdict read off it: its state, how far it reached,
+// its heartbeat count, and how long the page's heartbeat ran past the last fill step (so a page that outlived a lost
+// GPU is told apart from one whose tab was killed by the number, not a guess), and the reason where one was recorded.
 const showLastFill = () => {
   const line = field("oom-last");
   let last = null;
@@ -1106,18 +1119,13 @@ const showLastFill = () => {
     line.hidden = true;
     return;
   }
-  let how = "and the fill finished without bringing the browser down";
-  if (last.state === "error") {
-    how = "then the fill errored, but the page kept running";
-  } else if (last.state === "running") {
-    const keptBeating = typeof last.beat === "number" && typeof last.step === "number" && last.beat - last.step > 2500;
-    if (keptBeating) {
-      how = "then WebGPU stopped but the page kept beating -- it was left waiting on a lost GPU, or you reloaded";
-    } else {
-      how = "then the page stopped beating too -- the browser was most likely killed";
-    }
+  const facts = [`state ${last.state}`, `reached ${sizeText(last.mib)} in ${last.buffers} buffers`];
+  if (typeof last.beats === "number") facts.push(`${last.beats} heartbeats`);
+  if (typeof last.beat === "number" && typeof last.step === "number") {
+    facts.push(`page beat ${((last.beat - last.step) / 1000).toFixed(1)}s past its last fill step`);
   }
-  line.textContent = `Last attempt in this browser reached ${sizeText(last.mib)} in ${last.buffers} buffers, ${how}.`;
+  if (last.reason) facts.push(`reason: ${last.reason}`);
+  line.textContent = `Last attempt in this browser -- ${facts.join("; ")}.`;
   line.hidden = false;
 };
 
@@ -1152,6 +1160,46 @@ const fillStep = 512;
 // The first few steps are each posted whatever the threshold, so a browser that dies within the first gibibyte still
 // leaves a trail of how far it got.
 const earlySteps = 4;
+
+// WebGPU's own account of a lost device, which the wasm fill does not surface: wgpu's lost callback keeps only that the
+// device went, not why. The last GPUDevice.lost reason and message, and the last uncaptured GPUError, caught here; null
+// until one happens.
+let webgpuLoss = null;
+
+// Tee every WebGPU device the page opens so its loss is described in WebGPU's own words. Patched once at the prototype,
+// before any probe or fill opens a device, since wgpu opens the device itself through the page's `navigator.gpu`. The
+// fill's error then carries the GPUDevice.lost reason ("destroyed" when WebKit tears the device down under pressure) or
+// the uncaptured GPUOutOfMemoryError, rather than only the wrapper's "the GPU was lost".
+const teeWebgpuDevices = () => {
+  if (!navigator.gpu || typeof GPUAdapter === "undefined") return;
+  const open = GPUAdapter.prototype.requestDevice;
+  GPUAdapter.prototype.requestDevice = async function requestDevice(...args) {
+    const device = await open.apply(this, args);
+    device.lost.then((info) => {
+      webgpuLoss = `GPUDevice.lost: ${info.reason}${info.message ? ` -- ${info.message}` : ""}`;
+    });
+    device.addEventListener("uncapturederror", (event) => {
+      const error = event.error;
+      webgpuLoss = `${error?.constructor?.name ?? "GPUError"}: ${error?.message ?? ""}`;
+    });
+    return device;
+  };
+};
+
+// Whether something a fill surfaced is the browser's out-of-memory error: by its type where the browser names that
+// type, and by its text otherwise (a thrown GPUOutOfMemoryError, a wasm panic naming it, a window error's message).
+// It lets the page say an out-of-memory was what stopped a fill rather than leave it reading as an unexplained stop.
+const isOutOfMemory = (error, detail = "") =>
+  (typeof GPUOutOfMemoryError !== "undefined" && error instanceof GPUOutOfMemoryError) ||
+  /GPUOutOfMemoryError|out of memory|out-of-memory/i.test(`${error?.message ?? ""} ${String(error ?? "")} ${detail}`);
+
+// Name a device's refusal reason, which the fill reports as the GPUError's own text (wgpu says "Out of Memory"). The
+// out-of-memory one is the GPUOutOfMemoryError the WebGPU OutOfMemory error scope catches, so say that outright; any
+// other reason, such as a validation error, is shown as the device gave it.
+const namedRefusal = (reason) => {
+  if (!reason) return "the device gave no reason";
+  return isOutOfMemory(null, reason) ? `GPUOutOfMemoryError (${reason})` : reason;
+};
 
 // Fill up to `capMib` mebibytes, or everything the browser gives where `capMib` is 0, and hold it. The wasm fill
 // reports each step to `onStep`, which shows the running total and posts it to the server, so how far it reached stays
@@ -1196,25 +1244,52 @@ const fillMemory = async (capMib, dirty, announce) => {
         void tell(`memory fill: ${mib} MiB in ${buffers} buffers after ${secs()}s`);
       }
     };
-    hold = await ready.exhaust_memory("high-performance", false, capMib, dirty, onStep);
-    const stopped = hold.refused ? "the browser refused more" : "it reached the limit you set";
-    shown.textContent = `Held ${sizeText(hold.mib)} in ${hold.buffers} buffers (${secs()}s) -- ${stopped}.`;
-    shown.textContent += " The device is still responding. Press Release to free it.";
+    // Open the best adapter the browser will give, trying each power preference in turn as the fingerprint does: a
+    // browser that gives no adapter for one preference (the iOS Simulator gives none for any) still fills where any is
+    // to be had. A preference that opens no adapter throws before the first buffer, so an attempt that has held nothing
+    // is retried with the next; one that has begun holding is the real fill, and its error stands.
+    let openError = null;
+    for (const { power, fallback } of adapterChoices) {
+      try {
+        hold = await ready.exhaust_memory(power, fallback, capMib, dirty, onStep);
+        break;
+      } catch (error) {
+        if (reachedBuffers > 0) throw error;
+        openError = error;
+      }
+    }
+    if (!hold) throw openError ?? new Error("WebGPU gave no adapter for any power preference");
+    // When the device refused, say so with its own reason named: an out-of-memory refusal is a GPUOutOfMemoryError.
+    const named = hold.refused ? namedRefusal(hold.reason) : undefined;
+    const stopped = hold.refused ? `the device refused more: ${named}` : "it reached the limit you set";
+    heldSummary = `Held ${sizeText(hold.mib)} in ${hold.buffers} buffers (${secs()}s) -- ${stopped}.`;
+    shown.textContent = `${heldSummary} Press Release to free it.`;
     field("oom-release").hidden = false;
     // The fill reached its own end, so mark it done: a reload will show it did not bring the browser down.
-    rememberFill("done", hold.mib, hold.buffers);
+    rememberFill("done", hold.mib, hold.buffers, named);
     showLastFill();
     await tell(`memory fill: held ${hold.mib} MiB in ${hold.buffers} buffers -- ${stopped}`);
   } catch (error) {
     // The fill errored (often a lost device on a discrete GPU) rather than returning a hold, so the high-water mark
     // comes from the last step, not the hold -- which was never assigned. No out-of-memory error was raised: a lost
     // device leaves the error scopes empty, which is why this reads "the GPU was lost" and not a refusal.
+    // Let the device's lost handler, teed above, run before the reason is read: it and this throw both fall out of the
+    // same device loss, in no fixed order.
+    await new Promise((resolve) => setTimeout(resolve, 0));
     const reached = reachedMib ? ` after ${sizeText(reachedMib)}` : "";
     const message = error?.message ? error.message : String(error);
-    shown.textContent = `Fill stopped${reached}: ${message}`;
-    rememberFill("error", reachedMib, reachedBuffers);
+    // Name an out-of-memory outright, so a refusal that reaches the page as a thrown GPUOutOfMemoryError (rather than
+    // the handled refusal the walk usually returns) is said plainly instead of reading as some unexplained failure.
+    const oom = isOutOfMemory(error, webgpuLoss ?? "");
+    // Carry WebGPU's own word for the loss where it gave one, so the page says GPUDevice.lost: destroyed rather than
+    // only the wrapper's "the GPU was lost".
+    const named = oom
+      ? "the GPU ran out of memory (GPUOutOfMemoryError)"
+      : `${message}${webgpuLoss ? ` (${webgpuLoss})` : ""}`;
+    shown.textContent = `Fill stopped${reached}: ${named}.`;
+    rememberFill("error", reachedMib, reachedBuffers, named);
     showLastFill();
-    await tell(`memory fill error:${reached} ${message}`);
+    await tell(`memory fill error:${reached} ${named}`);
   } finally {
     stopHeartbeat();
     filling = false;
@@ -1225,10 +1300,13 @@ const fillMemory = async (capMib, dirty, announce) => {
 // An error a fill raises -- a lost GPU, an out-of-memory the browser throws rather than returns, a crash in the GPU
 // process -- may surface as a window error or an unhandled rejection rather than from the fill call, which the fill's
 // own catch never sees. Logged to the server here too, so the attempt leaves a reason behind even when it ends badly.
-const logFillError = (detail) => {
-  if (!filling) return;
-  field("oom-status").textContent = `Fill error: ${detail}`;
-  void tell(`memory fill error: ${detail}`);
+const logFillError = (detail, error) => {
+  // An out-of-memory error is the fill's even when it arrives after the fill call has returned, so it is always
+  // surfaced; without this it would be swallowed here and the page would read as if the fill simply stopped.
+  const oom = isOutOfMemory(error, detail);
+  if (!filling && !oom) return;
+  field("oom-status").textContent = oom ? "The GPU ran out of memory (GPUOutOfMemoryError)." : `Fill error: ${detail}`;
+  void tell(`memory fill error: ${oom ? "GPUOutOfMemoryError" : detail}`);
 };
 
 const wireMemoryTab = () => {
@@ -1244,10 +1322,10 @@ const wireMemoryTab = () => {
   }
   // Show how the last attempt in this browser ended, which is how a crash that killed the tab leaves its mark.
   showLastFill();
-  addEventListener("error", (event) => logFillError(event.message || String(event.error ?? "error")));
+  addEventListener("error", (event) => logFillError(event.message || String(event.error ?? "error"), event.error));
   addEventListener("unhandledrejection", (event) => {
     const reason = event.reason;
-    logFillError(`unhandled rejection: ${reason?.message ? reason.message : reason}`);
+    logFillError(`unhandled rejection: ${reason?.message ? reason.message : reason}`, reason);
   });
   field("tab-fingerprint").addEventListener("click", () => showView("fingerprint"));
   field("tab-memory").addEventListener("click", () => showView("memory"));
@@ -1275,9 +1353,12 @@ const wireMemoryTab = () => {
   });
   field("oom-release").addEventListener("click", () => {
     releaseHold();
-    field("oom-status").textContent = "Released the held memory.";
+    // Append to the fill's summary rather than replace it, so how far the fill reached stays on the page once freed.
+    const freed = "Released the held memory.";
+    field("oom-status").textContent = heldSummary ? `${heldSummary} ${freed}` : freed;
   });
 };
 
+teeWebgpuDevices();
 wireMemoryTab();
 void run();

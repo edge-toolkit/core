@@ -251,15 +251,30 @@ machine. Four were tried:
 - **NVIDIA DGX Spark (GB10, 121 GiB unified) -- not brought down.** The GPU's memory is the system's own, but NVIDIA's
   driver caps the Vulkan heap at 93456 MiB of the 121 GiB present, and allocating stops at 93296 MiB, leaving a RAM
   reserve the walk cannot reach.
+- **Windows (WebGPU browsers) -- refused, not brought down.** The browser raises `GPUOutOfMemoryError` rather than
+  crash, so the page catches the refusal and stops. Firefox returns it well below the memory available; Opera and
+  Chrome keep allocating until the memory is exhausted, but return it there rather than bringing anything down.
 - **Samsung Galaxy S10 (Mali-G76, 8 GB shared) -- brought down.** With no driver cap and memory shared with the system,
-  an unbounded fill from a page reached 4608 MiB held in 18 buffers before the next allocation killed the browser --
-  the same point, reproducibly, in both Chrome and Samsung Internet, which Android's out-of-memory killer takes.
+  an unbounded fill from a page reached 4608 MiB held in 18 buffers before the next allocation took down more than the
+  browser: the screen fell to the bare wallpaper, then the home icons returned, as Android's out-of-memory killer took
+  the foreground app with it. Reproducible at the same point in Chrome, Samsung Internet, and Opera.
+- **Oppo (CPH2727, Adreno 610) -- brought down.** A second Android phone, on a different GPU, went the same way: an
+  unbounded fill from a page in Chrome crashed it, which marks the takedown as the Android pattern above rather than one
+  device's quirk.
 - **Apple silicon Mac, Safari -- brought down.** Rather than refuse, it accepts allocations far past memory: an
   unbounded fill climbed past 148 GiB in 594 buffers before Safari reloaded the tab with "using significant memory".
   What catches it is WebKit's own process watchdog, not WebGPU -- see below. Most of those 148 GiB are macOS compressing
   the cleared (zero) buffers to almost nothing: filling each buffer with non-compressible data instead, the same fill on
   a 24 GiB Mac stops at 18 GiB -- near real memory -- and the tab still dies with no error. So zeros measure how far the
   address space and the compressor stretch; non-compressible data measures the real memory, and both end in a kill.
+- **Apple silicon Mac, WebKit through Playwright -- not brought down.** The gpu-probe-webkit task's headless WebKit
+  climbs to ~340 GiB in ~26s (~1370 buffers of 256 MiB, zeros, compressed). Then, on the next
+  `GPUDevice.createBuffer` of a 256 MiB `STORAGE | COPY_DST` buffer, WebKit **destroys the device**: `GPUDevice.lost`
+  resolves with reason `"destroyed"` and an empty message, and the page's other WebGPU devices are lost with it. No
+  `GPUOutOfMemoryError` is raised, no `uncapturederror` fires, and `createBuffer` does not throw -- the device is lost,
+  not refused, which the page catches (`the GPU was lost before it finished its work`) with the machine left fine. The
+  same engine as Safari above, yet it destroys the device where Safari reloads the tab -- the answer turns on the
+  embedding, not the engine alone.
 
 So an uncapped WebGPU allocation walk is a denial of service on a device whose GPU shares system memory with no driver
 cap and no second GPU to composite on -- a phone. The machines we measured that had either stayed usable through it,

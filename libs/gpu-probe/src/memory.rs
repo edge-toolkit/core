@@ -204,12 +204,22 @@ pub struct MemoryFill {
     walk: Walk,
     /// Every buffer the fill is holding, destroyed as the fill is dropped.
     held: Vec<WalkBuffer>,
+    /// The device's reason for refusing more, where the walk ended refused; none where it stopped at its cap.
+    reason: Option<String>,
 }
 
 impl MemoryFill {
     /// A fill holding `held`, which a walk ending at `walk` allocated.
-    pub(crate) const fn new(walk: Walk, held: Vec<WalkBuffer>) -> Self {
-        Self { walk, held }
+    ///
+    /// `reason` is the device's reason for refusing more, where it refused, and none where it stopped at its cap.
+    pub(crate) const fn new(walk: Walk, held: Vec<WalkBuffer>, reason: Option<String>) -> Self {
+        Self { walk, held, reason }
+    }
+
+    /// The device's reason for refusing more, where the fill ended refused; none where it stopped at its cap.
+    #[must_use]
+    pub fn reason(&self) -> Option<&str> {
+        self.reason.as_deref()
     }
 
     /// How far the fill reached: the bytes held, and whether the device refused more.
@@ -249,8 +259,9 @@ pub async fn walk_with<Allocate, Pending, Held, Refusal, Failure>(
 where
     Allocate: Fn(u64) -> Pending,
     Pending: Future<Output = Result<Result<Held, Refusal>, Failure>>,
+    Refusal: core::fmt::Display,
 {
-    let (walk, _held) = walk_holding(cap, largest, allocate, |_bytes, _count| {}).await?;
+    let (walk, _held, _reason) = walk_holding(cap, largest, allocate, |_bytes, _count| {}).await?;
     Ok(walk)
 }
 
@@ -261,17 +272,18 @@ where
 /// swap. `allocate` answers with what it holds, its refusal, or a failure that ends the walk. After each buffer it
 /// holds, `on_step` is told the bytes held so far and how many buffers that is, so a caller can show the walk climbing
 /// and leave a trail that survives the step that ends it. The held buffers are returned beside the [`Walk`]: holding
-/// them keeps the memory taken, and dropping them frees it. [`walk_with`] is this with the buffers dropped and the
-/// steps ignored.
+/// them keeps the memory taken, and dropping them frees it. The device's reason for the refusal that stopped the walk
+/// is returned too, where it refused. [`walk_with`] is this with the buffers and reason dropped and the steps ignored.
 pub async fn walk_holding<Allocate, Pending, Held, Refusal, Failure, Step>(
     cap: u64,
     largest: u64,
     allocate: Allocate,
     mut on_step: Step,
-) -> Result<(Walk, Vec<Held>), Failure>
+) -> Result<(Walk, Vec<Held>, Option<String>), Failure>
 where
     Allocate: Fn(u64) -> Pending,
     Pending: Future<Output = Result<Result<Held, Refusal>, Failure>>,
+    Refusal: core::fmt::Display,
     Step: FnMut(u64, usize),
 {
     // Each buffer held, beside its size: the walk holds every one until it ends, which is what makes the next refuse.
@@ -282,7 +294,7 @@ where
         // The walk asks only for whole multiples of its resolution, which every buffer size it tries is.
         let room = cap.saturating_sub(bytes) & !(WALK_RESOLUTION - 1);
         if room == 0 {
-            return Ok((Walk { bytes, refused: false }, strip_sizes(held)));
+            return Ok((Walk { bytes, refused: false }, strip_sizes(held), None));
         }
         let size = chunk.min(room);
         match allocate(size).await? {
@@ -290,7 +302,15 @@ where
                 held.push((buffer, size));
                 on_step(bytes.saturating_add(size), held.len());
             }
-            Err(_refused) if size <= WALK_RESOLUTION => return Ok((Walk { bytes, refused: true }, strip_sizes(held))),
+            // The refusal that stops the walk carries the device's reason for it, kept so a caller can show why the
+            // walk stopped and not only that it did.
+            Err(refused) if size <= WALK_RESOLUTION => {
+                return Ok((
+                    Walk { bytes, refused: true },
+                    strip_sizes(held),
+                    Some(refused.to_string()),
+                ));
+            }
             Err(_refused) => chunk = (size >> 1_u32).max(WALK_RESOLUTION),
         }
     }
