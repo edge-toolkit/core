@@ -19,7 +19,7 @@ use std::fmt;
 use std::path::{Path, PathBuf};
 use std::sync::Mutex;
 
-use et_gpu_probe::{RowError, Sighting, Signature};
+use et_gpu_probe::{CANVAS_BROWSERLEAKS, CANVAS_BROWSERLEAKS_RESULTS, RowError, Sighting, Signature};
 use serde::Deserialize;
 use serde_json::Value;
 
@@ -98,7 +98,19 @@ pub(crate) const ROW_ORDER: [&str; 20] = [
 ];
 
 /// The field of a row holding the browser's version, which a sighting is matched by its major version alone.
+///
+/// It names one release, or a range of them as the first and last joined by [`RANGE`]: `157.0.8103.78 to
+/// 158.0.8127.36`. A range is what a row becomes when another release of the browser gives the same answers on the same
+/// machine, and it takes in every major version from its first to its last.
 const BROWSER_VERSION: &str = "browser_version";
+
+/// What joins the first and last release of a range of browser versions.
+const RANGE: &str = " to ";
+
+/// What an embedding browser's version names the Chromium it is built on after.
+///
+/// `Claude 6.28899.6 (Chromium 156.0.8078.100)` is one: the release its answers are Chromium's of is that Chromium's.
+const CHROMIUM: &str = "Chromium ";
 
 /// The fields of a row saying when and by which run it was first seen, which no sighting is matched by.
 ///
@@ -315,6 +327,14 @@ pub enum Outcome {
     Sighted(String),
     /// The entry with this label already held the same row, so nothing changed.
     Present(String),
+    /// A row of the entry with this label now takes in the submission's release, widened to the range given.
+    ///
+    /// The row was the same sighting in all but the browser's version.
+    Widened(String, String),
+    /// Another entry withholding the interface for the same reason was merged into the entry now with this label.
+    Merged(String),
+    /// A row the entry with this label already recorded in another of its rows was dropped.
+    Deduplicated(String),
 }
 
 impl fmt::Display for Outcome {
@@ -323,12 +343,17 @@ impl fmt::Display for Outcome {
             Self::Added(entries) => write!(f, "added as entry {entries} of its interface"),
             Self::Sighted(label) => write!(f, "added a sighting to: {label}"),
             Self::Present(label) => write!(f, "already present: {label}"),
+            Self::Widened(label, versions) => {
+                write!(f, "widened a sighting to browser versions {versions} of: {label}")
+            }
+            Self::Merged(label) => write!(f, "merged an entry withheld for the same reason into: {label}"),
+            Self::Deduplicated(label) => write!(f, "dropped a row another row records from: {label}"),
         }
     }
 }
 
 /// A file of entries, as far as matching a submission needs to read it.
-#[derive(Default, Deserialize)]
+#[derive(Clone, Default, Deserialize, PartialEq)]
 struct File {
     /// Every entry, in file order.
     #[serde(default)]
@@ -336,7 +361,7 @@ struct File {
 }
 
 /// One entry of the registry, as far as matching a submission needs to read it.
-#[derive(Deserialize, PartialEq)]
+#[derive(Clone, Deserialize, PartialEq)]
 struct Entry {
     /// The interface it was measured through.
     interface: String,
@@ -348,21 +373,63 @@ struct Entry {
     /// Whether it records a withheld interface.
     #[serde(default)]
     blocked: bool,
+    /// Why the interface was withheld; empty for a signature.
+    #[serde(default)]
+    reason: String,
     /// Every place it was seen.
     #[serde(default)]
     seen: Vec<BTreeMap<String, String>>,
 }
 
 impl Entry {
-    /// Whether `submission` is a sighting of this entry: the same signature, or the same withheld interface.
+    /// Whether `submission` is a sighting of this entry: the same signature, or the same interface withheld.
+    ///
+    /// A withheld interface is matched by its reason, which is the answer a withheld interface gives, as its results
+    /// are a signature's; its label only describes where it has been seen, and changes with what a submission names.
     fn holds(&self, submission: &Submission) -> bool {
         self.interface == submission.interface
             && self.blocked == submission.blocked
             && if submission.blocked {
-                self.label == submission.label
+                self.reason == submission.reason
             } else {
-                self.results == submission.results.by_name()
+                let given = submission.results.by_name();
+                self.results == given || self.drawn_alike(&given, submission)
             }
+    }
+
+    /// Whether `given`, the results of `submission`, are this entry's drawing encoded otherwise.
+    ///
+    /// A canvas read as a PNG records the PNG's hash and the hash of its pixels. A browser can encode the same pixels
+    /// as other PNG bytes from one session to the next, so results that differ only in that encoding, giving the same
+    /// pixels, are one answer -- where this entry records that browser already, since another browser's encoding
+    /// differing is an answer of its own. An entry recorded before the pixels were is matched by its encoding alone.
+    /// Only that interface's results are a PNG and its pixels, so no other interface's are taken as alike.
+    fn drawn_alike(&self, given: &BTreeMap<String, String>, submission: &Submission) -> bool {
+        let [encoding, pixels] = CANVAS_BROWSERLEAKS_RESULTS;
+        if self.interface != CANVAS_BROWSERLEAKS {
+            return false;
+        }
+        let without = |results: &BTreeMap<String, String>, left_out: &str| -> BTreeMap<String, String> {
+            results
+                .iter()
+                .filter(|(name, _)| name.as_str() != left_out)
+                .map(|(name, value)| (name.clone(), value.clone()))
+                .collect()
+        };
+        if !given.contains_key(pixels) {
+            return false;
+        }
+        if !self.results.contains_key(pixels) {
+            return self.results == without(given, pixels);
+        }
+        let browser = submission.seen.get("browser");
+        without(&self.results, encoding) == without(given, encoding)
+            && self.seen.iter().any(|row| row.get("browser") == browser)
+    }
+
+    /// Whether `other` withholds the same interface for the same reason, so the two are one answer recorded twice.
+    fn withheld_alike(&self, other: &Self) -> bool {
+        self.blocked && other.blocked && self.interface == other.interface && self.reason == other.reason
     }
 }
 
@@ -415,46 +482,119 @@ impl Registry {
     /// and another process -- a `gpu-probe` run beside a running server -- through a lock file beside the registry,
     /// which is left in place for the next writer to lock. An update that would not read back as the registry with just
     /// this one sighting added is refused, and the registry left as it was.
+    ///
+    /// Where more than one entry holds the submission, as an encoding of the same drawing can, one already recording
+    /// the sighting is taken before the first of them. A range another entry through the interface records across the
+    /// submission's release, and alike it but for the version, is then split into a row for each of its two ends: the
+    /// measured release answering otherwise outweighs the range's claim about it, and the two rows are what filing the
+    /// sightings in the other order leaves, so one release has one answer whichever is filed first.
     pub fn register(&self, submission: &Submission) -> Result<Outcome, RegisterError> {
         let others = validate(submission)?;
         let _held = self.lock.lock()?;
+        let _lock_file = self.lock_file()?;
+        let (text, file) = self.read()?;
+        let row = row_text(&submission.seen, &others);
+        let holding: Vec<(usize, &Entry)> = file
+            .signatures
+            .iter()
+            .enumerate()
+            .filter(|(_, entry)| entry.holds(submission))
+            .collect();
+        if let Some((_, entry)) = holding
+            .iter()
+            .find(|(_, entry)| entry.seen.iter().any(|row| covers(row, &submission.seen)))
+        {
+            return Ok(Outcome::Present(entry.label.clone()));
+        }
+        let (updated, outcome, index) = if let Some((index, _)) = holding.first() {
+            let (updated, outcome) = sighting(&text, &file, *index, &submission.seen, &row)?;
+            (updated, outcome, *index)
+        } else {
+            let added = Outcome::Added(file.signatures.len().saturating_add(1));
+            let updated = append_entry(&text, submission, &row);
+            reads_back(&updated, &file, file.signatures.len())?;
+            (updated, added, file.signatures.len())
+        };
+        let updated = split_ranges(updated, index, &submission.interface, &submission.seen)?;
+        self.replace(updated)?;
+        Ok(outcome)
+    }
+
+    /// Record each answer once in the file, and each place it was seen once.
+    ///
+    /// Three changes are made, each under the same lock as [`Self::register`] and checked to read back as just that
+    /// change, until none is left to make:
+    ///
+    /// - Entries withholding the same interface for the same reason are merged into the first, which takes the others'
+    ///   rows and a label naming every browser and system its rows record.
+    /// - A row another row of its entry records, as [`Self::register`] would find it already present, is dropped.
+    /// - Two rows of an entry that differ only in the browser's release are merged into one with a range, as
+    ///   [`Self::register`] widens a row for a sighting, with the same checks: the two versions written the same way,
+    ///   and no other entry recording a release inside the range answering otherwise. The row first in the entry is
+    ///   kept, with its first day and run.
+    ///
+    /// What each change made is given in the order made; one whose text cannot be rewritten is left as it was.
+    pub fn compact(&self) -> Result<Vec<Outcome>, RegisterError> {
+        let _held = self.lock.lock()?;
+        let _lock_file = self.lock_file()?;
+        let (mut text, mut file) = self.read()?;
+        let mut outcomes = Vec::new();
+        // Each change removes an entry or a row, and the changes are found again from the text it leaves, so the loop
+        // ends.
+        'merging: loop {
+            for change in changes(&file) {
+                if let Ok((updated, after, outcome)) = change.apply(&text, &file) {
+                    outcomes.push(outcome);
+                    text = updated;
+                    file = after;
+                    continue 'merging;
+                }
+            }
+            break;
+        }
+        if !outcomes.is_empty() {
+            self.replace(text)?;
+        }
+        Ok(outcomes)
+    }
+
+    /// The lock file every writer of the file locks, locked, which holds it until it is dropped.
+    fn lock_file(&self) -> Result<fs_err::File, RegisterError> {
         let lock_file = fs_err::OpenOptions::new()
             .create(true)
             .write(true)
             .truncate(false)
             .open(&self.lock_file)?;
         lock_file.file().lock()?;
-        let (text, file) = match fs_err::read_to_string(&self.path) {
+        Ok(lock_file)
+    }
+
+    /// The file's text and what it reads as: a file with no entries where there is no file yet.
+    fn read(&self) -> Result<(String, File), RegisterError> {
+        match fs_err::read_to_string(&self.path) {
             Ok(text) => {
                 let file: File = serde_saphyr::from_str(&text)?;
-                (text, file)
+                Ok((text, file))
             }
-            Err(error) if error.kind() == std::io::ErrorKind::NotFound => (ENTRIES_START.to_owned(), File::default()),
-            Err(error) => return Err(error.into()),
-        };
-        let row = row_text(&submission.seen, &others);
-        let held = file.signatures.iter().position(|entry| entry.holds(submission));
-        let (updated, outcome, index) = if let Some(index) = held {
-            let entry = file.signatures.get(index).ok_or(RegisterError::Layout(index))?;
-            if entry.seen.iter().any(|row| covers(row, &submission.seen)) {
-                return Ok(Outcome::Present(entry.label.clone()));
+            Err(error) if error.kind() == std::io::ErrorKind::NotFound => {
+                Ok((ENTRIES_START.to_owned(), File::default()))
             }
-            let sighted = Outcome::Sighted(entry.label.clone());
-            (insert_row(&text, index, &row)?, sighted, index)
-        } else {
-            let added = Outcome::Added(file.signatures.len().saturating_add(1));
-            (append_entry(&text, submission, &row), added, file.signatures.len())
-        };
-        reads_back(&updated, &file, index)?;
-        // The update is written beside the registry and renamed over it, so the registry is never seen half written. A
-        // staged file the rename did not take is removed; that removal is best effort, as a write that failed may have
-        // left nothing to remove.
+            Err(error) => Err(error.into()),
+        }
+    }
+
+    /// Write `updated` as the file.
+    ///
+    /// It is written beside the registry and renamed over it, so the registry is never seen half written. A staged file
+    /// the rename did not take is removed; that removal is best effort, as a write that failed may have left nothing
+    /// to remove.
+    fn replace(&self, updated: String) -> Result<(), RegisterError> {
         let replaced = fs_err::write(&self.staged, updated).and_then(|()| fs_err::rename(&self.staged, &self.path));
         if replaced.is_err() {
             let _removed: Result<(), std::io::Error> = fs_err::remove_file(&self.staged);
         }
         replaced?;
-        Ok(outcome)
+        Ok(())
     }
 }
 
@@ -517,14 +657,38 @@ impl RegistryTree {
     pub fn register(&self, submission: &Submission) -> Result<Outcome, RegisterError> {
         // The interface is checked to be a name before it is made into a path, so it cannot name a file elsewhere.
         let _others: Vec<&str> = validate(submission)?;
-        let file = format!("{}.yaml", submission.interface);
-        // Only the working directory is made, so a registry directory that does not exist is an error, not created.
+        self.entries(&format!("{}.yaml", submission.interface))?
+            .register(submission)
+    }
+
+    /// Merge the rows of every file of entries that differ only in the browser's release.
+    ///
+    /// Each file is compacted as [`Registry::compact`] does, and what became of each that changed is given beside it.
+    pub fn compact(&self) -> Result<Vec<(PathBuf, Vec<Outcome>)>, FileError> {
+        let mut compacted = Vec::new();
+        for path in self.files(CURATED, ENTRIES_EXTENSION)? {
+            let name = path.file_name().and_then(std::ffi::OsStr::to_str).unwrap_or_default();
+            let outcomes = in_file(&path, self.entries(name).and_then(|entries| entries.compact()))?;
+            if !outcomes.is_empty() {
+                compacted.push((path, outcomes));
+            }
+        }
+        Ok(compacted)
+    }
+
+    /// The file of entries named `file`, which writes its lock file and staged copy in the working directory.
+    ///
+    /// Only the working directory is made, so a registry directory that does not exist is an error, not created.
+    fn entries(&self, file: &str) -> Result<Registry, RegisterError> {
         let writing = self.dir.join(WRITING);
         match fs_err::create_dir(&writing) {
             Err(error) if error.kind() != std::io::ErrorKind::AlreadyExists => return Err(error.into()),
             Ok(()) | Err(_) => {}
         }
-        Registry::working_at(self.dir.join(CURATED).join(&file), &writing.join(file)).register(submission)
+        Ok(Registry::working_at(
+            self.dir.join(CURATED).join(file),
+            &writing.join(file),
+        ))
     }
 
     /// The registry as one YAML document: the header, then every entry, their files taken in name order.
@@ -572,8 +736,9 @@ impl RegistryTree {
     /// File every waiting submission with [`Self::register`], removing each submitted file once all of it is filed.
     ///
     /// What became of each submission is given beside the file it came from. A submission refused stops the filing,
-    /// and its file stays where it was; those before it in the file are filed already, and are found present when it is
-    /// filed again.
+    /// and its file stays where it was; those before it in the file are filed already, and are found present when it
+    /// is filed again. Every file of entries is then compacted with [`Self::compact`], and each merge given beside the
+    /// file it was made in.
     pub fn fold(&self) -> Result<Vec<(PathBuf, Vec<Outcome>)>, FileError> {
         let mut folded = Vec::new();
         for path in self.files(SUBMITTED, SUBMITTED_EXTENSION)? {
@@ -585,6 +750,7 @@ impl RegistryTree {
             in_file(&path, fs_err::remove_file(&path))?;
             folded.push((path, outcomes));
         }
+        folded.extend(self.compact()?);
         Ok(folded)
     }
 
@@ -662,8 +828,9 @@ fn reads_back(updated: &str, before: &File, index: usize) -> Result<(), Register
 ///
 /// A row written by hand often carries more than a submission can know -- the machine's name, the OS release -- and
 /// a submission that tells it nothing new is a sighting already on record, not one to add beside it. Only the entry
-/// holding the same signature is asked, so a browser's version is compared by its major version alone: a point release
-/// that answers the same is the sighting already on record, and one that answers differently is another entry.
+/// holding the same signature is asked, so a browser's version is compared by its major version alone, and a row
+/// recording a range of them takes in every one from its first to its last: a point release that answers the same is
+/// the sighting already on record, and one that answers differently is another entry.
 ///
 /// The driver settings are the exception to a held row knowing more: a driver run with no setting is not one run with
 /// `INTEL_DEBUG=nofc`, so both rows must give the same `environment`, or neither give one.
@@ -673,17 +840,632 @@ fn covers(row: &BTreeMap<String, String>, seen: &BTreeMap<String, String>) -> bo
             .iter()
             .filter(|(field, _)| !FIRST_SEEN.contains(&field.as_str()))
             .all(|(field, value)| {
-                row.get(field)
-                    .is_some_and(|held| comparable(field, held) == comparable(field, value))
+                row.get(field).is_some_and(|held| {
+                    if field == BROWSER_VERSION {
+                        takes_in(held, value)
+                    } else {
+                        held == value
+                    }
+                })
             })
 }
 
-/// The part of `value`, the value of `field`, that two rows are compared by: a browser's major version, or all of it.
-fn comparable<'value>(field: &str, value: &'value str) -> &'value str {
-    if field == BROWSER_VERSION {
-        return value.split_once('.').map_or(value, |(major, _rest)| major);
+/// The first and last release `version` names: the two ends of a range, or the one release twice.
+fn ends(version: &str) -> [&str; 2] {
+    version.split_once(RANGE).map_or([version, version], <[&str; 2]>::from)
+}
+
+/// The numbers of one release's version, in order, which releases of one browser sort by.
+///
+/// They are those of the Chromium an embedding browser names, or else every number in the version.
+fn release(version: &str) -> Vec<u64> {
+    let numbered = version
+        .split_once(CHROMIUM)
+        .map_or(version, |(_embedder, chromium)| chromium);
+    numbered
+        .split(|character: char| !character.is_ascii_digit())
+        .filter(|run| !run.is_empty())
+        .map(|run| run.parse().unwrap_or(u64::MAX))
+        .collect()
+}
+
+/// The major versions of the first and last release `version` names, or fewer where an end names no number.
+fn majors(version: &str) -> Vec<u64> {
+    ends(version)
+        .iter()
+        .filter_map(|end| release(end).first().copied())
+        .collect()
+}
+
+/// Whether every major version `given` names is one `held` takes in; a version naming no number takes in only itself.
+fn takes_in(held: &str, given: &str) -> bool {
+    match (majors(held).as_slice(), majors(given).as_slice()) {
+        ([low, high], [start, end]) => low <= start && end <= high,
+        _ => held == given,
     }
-    value
+}
+
+/// Whether `one` and `other` name any major version in common; a version naming no number shares only with itself.
+fn overlaps(one: &str, other: &str) -> bool {
+    match (majors(one).as_slice(), majors(other).as_slice()) {
+        ([low, high], [start, end]) => low <= end && start <= high,
+        _ => one == other,
+    }
+}
+
+/// The text before the first digit of `version`, which two versions of one browser written the same way share.
+fn spelling(version: &str) -> &str {
+    version
+        .split(|character: char| character.is_ascii_digit())
+        .next()
+        .unwrap_or_default()
+}
+
+/// Whether `held` and `seen` are the same sighting in all but the browser's version and when it was first seen.
+fn same_but_version(held: &BTreeMap<String, String>, seen: &BTreeMap<String, String>) -> bool {
+    let rest = |row: &BTreeMap<String, String>| -> BTreeMap<String, String> {
+        row.iter()
+            .filter(|(field, _)| *field != BROWSER_VERSION && !FIRST_SEEN.contains(&field.as_str()))
+            .map(|(field, value)| (field.clone(), value.clone()))
+            .collect()
+    };
+    rest(held) == rest(seen)
+}
+
+/// Whether the row `held` can be widened to take in the release `seen` was measured in.
+///
+/// It can where the two are the same sighting but for the browser's version, and both versions are numbered and written
+/// the same way, so a range from one to the other reads as one; else `seen` is a row of its own.
+fn widens(held: &BTreeMap<String, String>, seen: &BTreeMap<String, String>) -> bool {
+    let (Some(held_version), Some(given)) = (held.get(BROWSER_VERSION), seen.get(BROWSER_VERSION)) else {
+        return false;
+    };
+    let numbered = majors(held_version).len() == 2 && majors(given).len() == 2;
+    let spelled = ends(held_version)
+        .iter()
+        .chain(&ends(given))
+        .all(|end| spelling(end) == spelling(given));
+    numbered && spelled && same_but_version(held, seen)
+}
+
+/// The range a row recording `held` records once it also takes in `given`: from the earliest of them to the latest.
+///
+/// Either may be one release or a range of them.
+fn widened(held: &str, given: &str) -> String {
+    let releases: Vec<&str> = ends(held).into_iter().chain(ends(given)).collect();
+    let earliest = releases.iter().min_by_key(|end| release(end)).unwrap_or(&given);
+    let latest = releases.iter().max_by_key(|end| release(end)).unwrap_or(&given);
+    [*earliest, RANGE, *latest].concat()
+}
+
+/// Two rows of one entry that can be merged into one recording a range of browser releases.
+struct Merge {
+    /// The entry, by its place in the file.
+    index: usize,
+    /// The row kept, which records the range, by its place in the entry.
+    kept: usize,
+    /// The row removed, later in the entry than the one kept.
+    dropped: usize,
+    /// The range the kept row records.
+    versions: String,
+}
+
+/// Every pair of rows in `file` that [`Registry::compact`] may merge, entry by entry, the earliest rows first.
+///
+/// A pair may be merged where the later row is one the earlier could be widened to take in, as a sighting would widen
+/// it, and no other entry records a release inside the range they make answering otherwise.
+fn merges(file: &File) -> Vec<Merge> {
+    let mut found = Vec::new();
+    for (index, entry) in file.signatures.iter().enumerate() {
+        for (kept, held) in entry.seen.iter().enumerate() {
+            for (dropped, seen) in entry.seen.iter().enumerate().skip(kept.saturating_add(1)) {
+                if !widens(held, seen) {
+                    continue;
+                }
+                let version = |row: &BTreeMap<String, String>| row.get(BROWSER_VERSION).cloned().unwrap_or_default();
+                let versions = widened(&version(held), &version(seen));
+                if !contradicted(&file.signatures, index, &entry.interface, seen, &versions) {
+                    found.push(Merge {
+                        index,
+                        kept,
+                        dropped,
+                        versions,
+                    });
+                }
+            }
+        }
+    }
+    found
+}
+
+/// One change [`Registry::compact`] makes to a file of entries.
+enum Change {
+    /// Entry `from` is merged into entry `into`, earlier in the file, which takes its rows and is labelled `label`.
+    Entries {
+        /// The entry kept, by its place in the file.
+        into: usize,
+        /// The entry merged into it and removed.
+        from: usize,
+        /// The label the kept entry takes.
+        label: String,
+    },
+    /// Row `dropped` of entry `index` is removed, as another of its rows records it.
+    Duplicate {
+        /// The entry, by its place in the file.
+        index: usize,
+        /// The row removed, by its place in the entry.
+        dropped: usize,
+    },
+    /// Two rows are merged into one recording a range of browser releases.
+    Range(Merge),
+}
+
+impl Change {
+    /// `text`, the file `file` reads as, with this change made; what it then reads as; and what the change was.
+    fn apply(&self, text: &str, file: &File) -> Result<(String, File, Outcome), RegisterError> {
+        let label = |index: usize| file.signatures.get(index).map_or_default(|entry| entry.label.clone());
+        match self {
+            Self::Entries {
+                into,
+                from,
+                label: merged,
+            } => {
+                let (updated, after) = merge_entries(text, file, *into, *from, merged)?;
+                Ok((updated, after, Outcome::Merged(merged.clone())))
+            }
+            Self::Duplicate { index, dropped } => {
+                let (updated, after) = drop_row(text, file, *index, *dropped)?;
+                Ok((updated, after, Outcome::Deduplicated(label(*index))))
+            }
+            Self::Range(merge) => {
+                let (updated, after) = merge_rows(text, file, merge)?;
+                Ok((
+                    updated,
+                    after,
+                    Outcome::Widened(label(merge.index), merge.versions.clone()),
+                ))
+            }
+        }
+    }
+}
+
+/// Every change [`Registry::compact`] may make to `file`, in the order it tries them.
+///
+/// Entries withheld alike come first, so their rows are then deduplicated and widened as one entry's.
+fn changes(file: &File) -> Vec<Change> {
+    let mut found = Vec::new();
+    for (into, kept) in file.signatures.iter().enumerate() {
+        for (from, other) in file.signatures.iter().enumerate().skip(into.saturating_add(1)) {
+            if kept.withheld_alike(other) {
+                let rows: Vec<&BTreeMap<String, String>> = kept.seen.iter().chain(&other.seen).collect();
+                let label = withheld_label(&kept.interface, &rows);
+                found.push(Change::Entries { into, from, label });
+            }
+        }
+    }
+    for (index, entry) in file.signatures.iter().enumerate() {
+        for (dropped, row) in entry.seen.iter().enumerate() {
+            let recorded =
+                entry.seen.iter().enumerate().any(|(other, held)| {
+                    other != dropped && covers(held, row) && (!covers(row, held) || other < dropped)
+                });
+            if recorded {
+                found.push(Change::Duplicate { index, dropped });
+            }
+        }
+    }
+    found.extend(merges(file).into_iter().map(Change::Range));
+    found
+}
+
+/// The label of an entry withholding `interface` that `rows` record: every browser and system they name.
+fn withheld_label(interface: &str, rows: &[&BTreeMap<String, String>]) -> String {
+    let named = |field: &str| -> Vec<String> {
+        let names: std::collections::BTreeSet<&str> = rows
+            .iter()
+            .filter_map(|row| row.get(field).map(String::as_str))
+            .collect();
+        names.into_iter().map(str::to_owned).collect()
+    };
+    let browsers = listed(&named("browser"));
+    let systems = listed(&named("os"));
+    format!("{interface} withheld by {browsers} on {systems}")
+}
+
+/// `names` as a sentence lists them: `a`, `a and b`, `a, b and c`.
+fn listed(names: &[String]) -> String {
+    match names.split_last() {
+        Some((last, rest)) if !rest.is_empty() => format!("{} and {last}", rest.join(", ")),
+        Some((last, _)) => last.clone(),
+        None => String::default(),
+    }
+}
+
+/// Each line of entry `index` in `text`, beside the offset it starts at: its `- interface:` line to the next entry's.
+fn entry_lines(text: &str, index: usize) -> Result<Vec<(usize, &str)>, RegisterError> {
+    let mut offset = 0_usize;
+    let mut entries = 0_usize;
+    let mut lines = Vec::new();
+    for line in text.split_inclusive('\n') {
+        if line.starts_with(ENTRY_START) {
+            entries = entries.saturating_add(1);
+        }
+        if entries == index.saturating_add(1) {
+            lines.push((offset, line));
+        }
+        offset = offset.saturating_add(line.len());
+    }
+    if lines.is_empty() {
+        return Err(RegisterError::Layout(index));
+    }
+    Ok(lines)
+}
+
+/// The offset `lines` start at, and the one past their end.
+fn span_of(lines: &[(usize, &str)]) -> (usize, usize) {
+    let start = lines.first().map_or(0, |(offset, _)| *offset);
+    let end = lines
+        .last()
+        .map_or(start, |(offset, line)| offset.saturating_add(line.len()));
+    (start, end)
+}
+
+/// `text` with the bytes from `start` to `end` replaced by `with`.
+fn spliced(text: &str, start: usize, end: usize, with: &str) -> String {
+    let (before, rest) = text.split_at(start.min(text.len()));
+    let after = rest.get(end.saturating_sub(start)..).unwrap_or_default();
+    [before, with, after].concat()
+}
+
+/// `text` with entry `from` merged into entry `into`, labelled `label`, and what the file `file` then reads as.
+///
+/// The merged entry's rows are moved, as written, to the end of the kept one's, and the merged entry removed.
+fn merge_entries(
+    text: &str,
+    file: &File,
+    into: usize,
+    from: usize,
+    label: &str,
+) -> Result<(String, File), RegisterError> {
+    let lines = entry_lines(text, from)?;
+    let rows: String = lines
+        .iter()
+        .skip_while(|(_, line)| !line.starts_with("      - "))
+        .take_while(|(_, line)| !line.starts_with("    results:") && !line.starts_with("    blocked:"))
+        .map(|(_, line)| *line)
+        .collect();
+    let (start, end) = span_of(&lines);
+    let removed = spliced(text, start, end, "");
+    let updated = rewrite_label(&insert_row(&removed, into, &rows)?, into, label)?;
+    let mut expected = file.clone();
+    if from >= expected.signatures.len() {
+        return Err(RegisterError::Unwritable(from));
+    }
+    let merged = expected.signatures.remove(from);
+    let kept = expected
+        .signatures
+        .get_mut(into)
+        .ok_or(RegisterError::Unwritable(into))?;
+    kept.seen.extend(merged.seen);
+    label.clone_into(&mut kept.label);
+    reads_back_as(&updated, &expected, into)?;
+    Ok((updated, expected))
+}
+
+/// `text` with the label of entry `index` written as `label`.
+fn rewrite_label(text: &str, index: usize, label: &str) -> Result<String, RegisterError> {
+    let lines = entry_lines(text, index)?;
+    let first = lines
+        .iter()
+        .position(|(_, line)| line.starts_with("    label:"))
+        .ok_or(RegisterError::Layout(index))?;
+    let carried = lines
+        .iter()
+        .skip(first.saturating_add(1))
+        .take_while(|(_, line)| line.starts_with(CONTINUED) && !line.starts_with("      - "))
+        .count();
+    let (start, end) = span_of(lines.get(first..=first.saturating_add(carried)).unwrap_or_default());
+    Ok(spliced(
+        text,
+        start,
+        end,
+        &folded("    label: ", &quoted(label), CONTINUED),
+    ))
+}
+
+/// `text`, the file `file` reads as, with row `dropped` of entry `index` removed, and what it then reads as.
+fn drop_row(text: &str, file: &File, index: usize, dropped: usize) -> Result<(String, File), RegisterError> {
+    let (start, end) = row_span(text, index, dropped)?;
+    let updated = spliced(text, start, end, "");
+    let mut expected = file.clone();
+    let entry = expected
+        .signatures
+        .get_mut(index)
+        .ok_or(RegisterError::Unwritable(index))?;
+    if dropped >= entry.seen.len() {
+        return Err(RegisterError::Unwritable(index));
+    }
+    let _dropped: BTreeMap<String, String> = entry.seen.remove(dropped);
+    reads_back_as(&updated, &expected, index)?;
+    Ok((updated, expected))
+}
+
+/// `text`, the file `file` reads as, with the rows `merge` names made one, and what it then reads as.
+///
+/// The later row is removed and the earlier one's browser version written as the range. It is refused where either
+/// row's text is not laid out as this server writes one, or the update would not read back as just that change.
+fn merge_rows(text: &str, file: &File, merge: &Merge) -> Result<(String, File), RegisterError> {
+    let (start, end) = row_span(text, merge.index, merge.dropped)?;
+    let (before, rest) = text.split_at(start);
+    let after = rest.get(end.saturating_sub(start)..).unwrap_or_default();
+    let removed = [before, after].concat();
+    let updated = rewrite_version(&removed, merge.index, merge.kept, &merge.versions)?;
+    let mut expected = file.clone();
+    let entry = expected
+        .signatures
+        .get_mut(merge.index)
+        .ok_or(RegisterError::Unwritable(merge.index))?;
+    if merge.dropped >= entry.seen.len() {
+        return Err(RegisterError::Unwritable(merge.index));
+    }
+    let _dropped: BTreeMap<String, String> = entry.seen.remove(merge.dropped);
+    let row = entry
+        .seen
+        .get_mut(merge.kept)
+        .ok_or(RegisterError::Unwritable(merge.index))?;
+    let _was: Option<String> = row.insert(BROWSER_VERSION.to_owned(), merge.versions.clone());
+    reads_back_as(&updated, &expected, merge.index)?;
+    Ok((updated, expected))
+}
+
+/// Where row `position` of entry `index` is in `text`: the offset its first line starts at, and the one past its last.
+fn row_span(text: &str, index: usize, position: usize) -> Result<(usize, usize), RegisterError> {
+    let mut offset = 0_usize;
+    let mut entries = 0_usize;
+    let mut rows = 0_usize;
+    let mut start = None;
+    for line in text.split_inclusive('\n') {
+        let starts_entry = line.starts_with(ENTRY_START);
+        if starts_entry {
+            entries = entries.saturating_add(1);
+            rows = 0;
+        }
+        let starts_row = !starts_entry && line.starts_with("      - ");
+        if starts_row {
+            rows = rows.saturating_add(1);
+        }
+        let in_row = entries == index.saturating_add(1) && rows == position.saturating_add(1);
+        // A row's later lines are its fields, deeper than the `results:` or `blocked:` line that ends the list.
+        if let Some(first) = start
+            && !(in_row && line.starts_with("        "))
+        {
+            return Ok((first, offset));
+        }
+        if start.is_none() && in_row && starts_row {
+            start = Some(offset);
+        }
+        offset = offset.saturating_add(line.len());
+    }
+    start.map(|first| (first, offset)).ok_or(RegisterError::Layout(index))
+}
+
+/// Whether `held` and `seen` may be one place in all but the browser's version.
+///
+/// Every field both give agrees, but for the version and when it was first seen, and the driver settings are the same.
+/// A row naming more than the other -- the device, say -- tells of the same place in more detail, so its answer bears
+/// on the other's releases; one differing in a field both give, the OS say, is a place of its own.
+fn alike_but_version(held: &BTreeMap<String, String>, seen: &BTreeMap<String, String>) -> bool {
+    held.get(ENVIRONMENT) == seen.get(ENVIRONMENT)
+        && seen
+            .iter()
+            .filter(|(field, _)| *field != BROWSER_VERSION && !FIRST_SEEN.contains(&field.as_str()))
+            .all(|(field, value)| held.get(field).is_none_or(|other| other == value))
+}
+
+/// Whether another entry through `interface` than number `index` records `seen` from a release `versions` takes in.
+///
+/// The row must be alike `seen` in all but the browser's version. That release answered otherwise, so a range across it
+/// would claim it did not. An entry through another interface answers another question, so it says nothing either way.
+fn contradicted(
+    entries: &[Entry],
+    index: usize,
+    interface: &str,
+    seen: &BTreeMap<String, String>,
+    versions: &str,
+) -> bool {
+    entries
+        .iter()
+        .enumerate()
+        .filter(|(position, entry)| *position != index && entry.interface == interface)
+        .flat_map(|(_, entry)| &entry.seen)
+        .any(|row| {
+            alike_but_version(row, seen) && row.get(BROWSER_VERSION).is_some_and(|held| overlaps(held, versions))
+        })
+}
+
+/// `text` with every row of an entry through `interface` other than number `index` that records a range of releases
+/// taking in `seen`'s, and is alike `seen` but for the version, split into a row for each end of the range.
+///
+/// `seen`, just filed under entry `index`, is a release measured answering otherwise, and a range only the claim that
+/// the releases between its ends answered as they did, so the claim gives way. The two rows are what filing the
+/// sightings in the other order leaves, as [`contradicted`] then keeps the range from being made, so one release has
+/// one answer whichever is filed first. Both rows keep the range's other fields, its first day and run among them.
+fn split_ranges(
+    mut text: String,
+    index: usize,
+    interface: &str,
+    seen: &BTreeMap<String, String>,
+) -> Result<String, RegisterError> {
+    let Some(given) = seen.get(BROWSER_VERSION) else {
+        return Ok(text);
+    };
+    let across = |row: &BTreeMap<String, String>| {
+        alike_but_version(row, seen)
+            && row
+                .get(BROWSER_VERSION)
+                .is_some_and(|held| held.contains(RANGE) && takes_in(held, given))
+    };
+    // Each split leaves two rows naming one release each, which no later pass splits again, so the loop ends.
+    loop {
+        let Ok(file) = serde_saphyr::from_str::<File>(&text) else {
+            return Err(RegisterError::Unwritable(index));
+        };
+        let found = file
+            .signatures
+            .iter()
+            .enumerate()
+            .filter(|(other, entry)| *other != index && entry.interface == interface)
+            .find_map(|(other, entry)| entry.seen.iter().position(across).map(|position| (other, position)));
+        let Some((other, position)) = found else {
+            return Ok(text);
+        };
+        text = split_row(&text, &file, other, position)?;
+    }
+}
+
+/// `text`, the file `file` reads as, with row `position` of entry `index`, recording a range, made two rows: the first
+/// naming the range's first release, and a copy after it naming its last.
+///
+/// It is refused where the row's text is not laid out as this server writes one, or the update would not read back as
+/// just that change.
+fn split_row(text: &str, file: &File, index: usize, position: usize) -> Result<String, RegisterError> {
+    let row = file
+        .signatures
+        .get(index)
+        .and_then(|entry| entry.seen.get(position))
+        .ok_or(RegisterError::Unwritable(index))?;
+    let [first, last] = ends(row.get(BROWSER_VERSION).map_or("", String::as_str)).map(str::to_owned);
+    let (start, end) = row_span(text, index, position)?;
+    let lines = text.get(start..end).ok_or(RegisterError::Layout(index))?;
+    let doubled = spliced(text, end, end, lines);
+    let later = position.saturating_add(1);
+    let updated = rewrite_version(
+        &rewrite_version(&doubled, index, position, &first)?,
+        index,
+        later,
+        &last,
+    )?;
+    let mut copy = row.clone();
+    let _range: Option<String> = copy.insert(BROWSER_VERSION.to_owned(), last);
+    let mut expected = file.clone();
+    let rows = &mut expected
+        .signatures
+        .get_mut(index)
+        .ok_or(RegisterError::Unwritable(index))?
+        .seen;
+    let kept = rows.get_mut(position).ok_or(RegisterError::Unwritable(index))?;
+    let _was: Option<String> = kept.insert(BROWSER_VERSION.to_owned(), first);
+    rows.insert(later, copy);
+    reads_back_as(&updated, &expected, index)?;
+    Ok(updated)
+}
+
+/// `text`, the file `file` reads as, with `seen` recorded as a sighting of its entry numbered `index`.
+///
+/// A row of the entry the same but for the browser's version is widened to a range taking in `seen`'s release, where
+/// no other entry records a release inside that range answering otherwise; else, or where the file's layout around that
+/// row is not one this can rewrite, `row`, the lines of `seen`, is added to the entry.
+fn sighting(
+    text: &str,
+    file: &File,
+    index: usize,
+    seen: &BTreeMap<String, String>,
+    row: &str,
+) -> Result<(String, Outcome), RegisterError> {
+    let entry = file.signatures.get(index).ok_or(RegisterError::Layout(index))?;
+    let given = seen.get(BROWSER_VERSION).map_or("", String::as_str);
+    let widening = entry
+        .seen
+        .iter()
+        .enumerate()
+        .filter(|(_, held)| widens(held, seen))
+        .map(|(position, held)| {
+            let versions = widened(held.get(BROWSER_VERSION).map_or("", String::as_str), given);
+            (position, versions)
+        })
+        .find(|(_, versions)| !contradicted(&file.signatures, index, &entry.interface, seen, versions));
+    if let Some((position, versions)) = widening
+        && let Ok(updated) = widen_row(text, file, index, position, &versions)
+    {
+        return Ok((updated, Outcome::Widened(entry.label.clone(), versions)));
+    }
+    let updated = insert_row(text, index, row)?;
+    reads_back(&updated, file, index)?;
+    Ok((updated, Outcome::Sighted(entry.label.clone())))
+}
+
+/// `text`, the file `file` reads as, with the browser version of row `position` of entry `index` written as `versions`.
+///
+/// It is refused where the row's `browser_version` line is not where this server writes one, or the update would not
+/// read back as the file with only that one value changed.
+fn widen_row(text: &str, file: &File, index: usize, position: usize, versions: &str) -> Result<String, RegisterError> {
+    let updated = rewrite_version(text, index, position, versions)?;
+    let mut expected = file.clone();
+    let row = expected
+        .signatures
+        .get_mut(index)
+        .and_then(|entry| entry.seen.get_mut(position))
+        .ok_or(RegisterError::Unwritable(index))?;
+    let _was: Option<String> = row.insert(BROWSER_VERSION.to_owned(), versions.to_owned());
+    reads_back_as(&updated, &expected, index)?;
+    Ok(updated)
+}
+
+/// `text` with the browser version of row `position` of entry `index` written as `versions`.
+fn rewrite_version(text: &str, index: usize, position: usize, versions: &str) -> Result<String, RegisterError> {
+    let (start, end, lead) = version_lines(text, index, position)?;
+    let (before, rest) = text.split_at(start);
+    let after = rest.get(end.saturating_sub(start)..).unwrap_or_default();
+    let value = folded(&[lead, "browser_version: "].concat(), &quoted(versions), ROW_CONTINUED);
+    Ok([before, &value, after].concat())
+}
+
+/// Check `updated` reads back as `expected`, the change made to entry `index`.
+fn reads_back_as(updated: &str, expected: &File, index: usize) -> Result<(), RegisterError> {
+    match serde_saphyr::from_str::<File>(updated) {
+        Ok(after) if after == *expected => Ok(()),
+        _ => Err(RegisterError::Unwritable(index)),
+    }
+}
+
+/// Where the `browser_version` field of row `position` of entry `index` is in `text`.
+///
+/// That is the offset its first line starts at, the offset just past its last, and what its first line leads with, the
+/// row's own lead or a field's.
+fn version_lines(text: &str, index: usize, position: usize) -> Result<(usize, usize, &'static str), RegisterError> {
+    let mut offset = 0_usize;
+    let mut entries = 0_usize;
+    let mut rows = 0_usize;
+    let mut found: Option<(usize, &'static str)> = None;
+    for line in text.split_inclusive('\n') {
+        let starts_entry = line.starts_with(ENTRY_START);
+        if starts_entry {
+            entries = entries.saturating_add(1);
+            rows = 0;
+        }
+        if !starts_entry && line.starts_with("      - ") {
+            rows = rows.saturating_add(1);
+        }
+        let in_row = entries == index.saturating_add(1) && rows == position.saturating_add(1);
+        if let Some((start, lead)) = found
+            && !(in_row && line.starts_with(ROW_CONTINUED))
+        {
+            return Ok((start, offset, lead));
+        }
+        if found.is_none() && in_row {
+            found = ["      - ", "        "]
+                .into_iter()
+                .find(|lead| {
+                    line.strip_prefix(lead)
+                        .is_some_and(|field| field.starts_with("browser_version:"))
+                })
+                .map(|lead| (offset, lead));
+        }
+        offset = offset.saturating_add(line.len());
+    }
+    found
+        .map(|(start, lead)| (start, offset, lead))
+        .ok_or(RegisterError::Layout(index))
 }
 
 /// Check every field of `submission` is one the registry can hold, as the layout the text is written in needs.

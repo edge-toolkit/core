@@ -41,14 +41,6 @@ signatures:
         gpu: unknown
         backend: unknown
         device: "Dell Precision 5570"
-        window: normal
-      - browser: firefox
-        browser_version: "160.0"
-        os: linux
-        cpu_arch: unknown
-        gpu: unknown
-        backend: unknown
-        device: "Dell Precision 5570"
         defence: "privacy.fingerprintingProtection on"
         window: normal
       - browser: firefox
@@ -179,7 +171,7 @@ signatures:
       lane2: "25aa14b4"
       lane3: "453e64a3"
   - interface: canvas
-    label: "Tor Browser (reports itself as Firefox 153.0.0) on macOS, Apple M5 Pro"
+    label: "canvas withheld by arora, chrome, librewolf, mullvad-browser and tor-browser on android, linux and macos"
     seen:
       - browser: tor-browser
         browser_version: "reports itself as Firefox 153.0.0"
@@ -190,6 +182,105 @@ signatures:
         gpu_version: "Apple M5 Pro GPU"
         backend: unknown
         defence: "canvas reads carry per-read noise"
+        window: normal
+      - browser: librewolf
+        browser_version: "reports itself as Firefox 160.0.0"
+        os: macos
+        cpu_arch: aarch64
+        cpu_version: "Apple M5 Pro"
+        gpu: apple
+        gpu_version: "Apple M5 Pro GPU"
+        backend: unknown
+        window: normal
+      - browser: tor-browser
+        browser_version: "16.0.1"
+        os: macos
+        cpu_arch: unknown
+        gpu: unknown
+        backend: unknown
+        defence: "privacy.resistFingerprinting, on as Tor Browser ships"
+        window: private
+      - browser: librewolf
+        browser_version: "160.0"
+        os: macos
+        cpu_arch: unknown
+        gpu: unknown
+        backend: unknown
+        device: "M5 Pro MacBook Pro"
+        defence: "privacy.resistFingerprinting, on as LibreWolf ships"
+        window: normal
+      - browser: tor-browser
+        browser_version: "16.0.1"
+        os: macos
+        cpu_arch: unknown
+        gpu: unknown
+        backend: unknown
+        device: "M5 Pro MacBook Pro"
+        defence: "privacy.resistFingerprinting, on as Tor Browser ships, NoScript left out"
+        window: private
+      - browser: librewolf
+        browser_version: "160.0.1"
+        os: macos
+        os_version: "26.7.3"
+        cpu_arch: unknown
+        gpu: unknown
+        backend: unknown
+        device: "MacBook Pro (16-inch, 2019)"
+        defence: "privacy.resistFingerprinting, on as LibreWolf ships"
+        window: normal
+      - browser: mullvad-browser
+        browser_version: "16.0.2"
+        os: macos
+        os_version: "26.7.3"
+        cpu_arch: unknown
+        gpu: unknown
+        backend: unknown
+        device: "MacBook Pro (16-inch, 2019)"
+        defence: "privacy.resistFingerprinting, on as Mullvad Browser ships, NoScript left out"
+        window: private
+      - browser: librewolf
+        browser_version: "160.0-1"
+        os: linux
+        cpu_arch: unknown
+        gpu: unknown
+        backend: unknown
+        device: "Dell Precision 5570"
+        defence: "privacy.resistFingerprinting, on as LibreWolf ships"
+        window: normal
+      - browser: mullvad-browser
+        browser_version: "16.0.1"
+        os: linux
+        cpu_arch: unknown
+        gpu: unknown
+        backend: unknown
+        device: "Dell Precision 5570"
+        defence: "privacy.resistFingerprinting, on as Mullvad Browser ships, NoScript left out"
+        window: private
+      - browser: tor-browser
+        browser_version: "16.0.1"
+        os: linux
+        cpu_arch: unknown
+        gpu: unknown
+        backend: unknown
+        device: "Dell Precision 5570"
+        defence: "privacy.resistFingerprinting, on as Tor Browser ships, NoScript left out"
+        window: private
+      - browser: chrome
+        browser_version: "95.0.4638.74"
+        os: android
+        os_version: "5.0.0"
+        cpu_arch: unknown
+        gpu: unknown
+        backend: unknown
+        device: "SM-N9005"
+        window: normal
+      - browser: "arora"
+        browser_version: "0.11.0"
+        os: linux
+        cpu_arch: i686
+        gpu: unknown
+        backend: unknown
+        device: "Dell Latitude 2120"
         window: normal
     blocked: true
     reason: "randomised: two reads of the same scene differed (per-read noise)"
@@ -217,7 +308,7 @@ signatures:
         device: "Samsung Galaxy S10"
         window: normal
       - browser: chrome
-        browser_version: "157.0.8103.80"
+        browser_version: "157.0.8103.80 to 158.0.8127.44"
         os: android
         os_version: "12.0.0"
         cpu_arch: unknown
@@ -225,17 +316,8 @@ signatures:
         backend: unknown
         device: "SM-G973F"
         window: normal
-      - browser: chrome
-        browser_version: "158.0.8127.44"
-        os: android
-        os_version: "12.0.0"
-        cpu_arch: unknown
-        gpu: unknown
-        backend: unknown
-        device: "SM-G973F"
-        window: normal
-      - browser: chromium
-        browser_version: "SamsungBrowser 31.0 (Chromium 148.0.0.47)"
+      - browser: samsung-internet
+        browser_version: "31"
         os: android
         os_version: "12.0.0"
         cpu_arch: unknown
@@ -354,20 +436,6 @@ signatures:
       lane2: "956014b5"
       lane3: "1b2515f8"
   - interface: canvas
-    label: "LibreWolf (reports itself as Firefox 160.0.0) on macOS, Apple M5 Pro"
-    seen:
-      - browser: librewolf
-        browser_version: "reports itself as Firefox 160.0.0"
-        os: macos
-        cpu_arch: aarch64
-        cpu_version: "Apple M5 Pro"
-        gpu: apple
-        gpu_version: "Apple M5 Pro GPU"
-        backend: unknown
-        window: normal
-    blocked: true
-    reason: "randomised: two reads of the same scene differed (per-read noise)"
-  - interface: canvas
     label: "Firefox 155.0.0 on Windows, HP EliteBook (HSN-I6IC)"
     seen:
       - browser: firefox
@@ -383,13 +451,6 @@ signatures:
   - interface: canvas
     label: "Chrome 157.0.8103.79 and Edge 157.0.4341.60 on macOS -- canvas 2D"
     seen:
-      - browser: chrome
-        browser_version: "157.0.8103.79"
-        os: macos
-        cpu_arch: aarch64
-        gpu: unknown
-        backend: unknown
-        window: normal
       - browser: edge
         browser_version: "157.0.4341.60"
         os: macos
@@ -425,13 +486,22 @@ signatures:
         backend: unknown
         device: "M4 MacBook Air"
         window: normal
+      - browser: chromium
+        browser_version: "Claude 6.28899.6 (Chromium 156.0.8078.100)"
+        os: macos
+        os_version: "27.2.1"
+        cpu_arch: aarch64
+        gpu: unknown
+        backend: unknown
+        device: "M5 Pro MacBook Pro"
+        window: normal
     results:
       lane0: "95560b85"
       lane1: "d14328eb"
       lane2: "f5f9a4fa"
       lane3: "d814a28a"
   - interface: canvas
-    label: "Brave (Chromium 157) on macOS -- canvas 2D"
+    label: "canvas withheld by brave on linux and macos"
     seen:
       - browser: brave
         browser_version: "157.0.0.0"
@@ -439,6 +509,26 @@ signatures:
         cpu_arch: aarch64
         gpu: unknown
         backend: unknown
+        defence: "Shields farbling, on as Brave ships"
+        window: normal
+      - browser: brave
+        browser_version: "157.0.0.0"
+        os: linux
+        cpu_arch: x86_64
+        gpu: unknown
+        backend: unknown
+        device: "Dell Precision 5570"
+        defence: "Shields farbling, on as Brave ships"
+        window: normal
+      - browser: brave
+        browser_version: "158.0.0.0"
+        os: macos
+        os_version: "27.2.1"
+        cpu_arch: aarch64
+        cpu_version: "Apple M5 Pro"
+        gpu: unknown
+        backend: unknown
+        device: "M5 Pro MacBook Pro"
         defence: "Shields farbling, on as Brave ships"
         window: normal
     blocked: true
@@ -452,11 +542,14 @@ signatures:
         cpu_arch: unknown
         gpu: unknown
         backend: unknown
+        device: "M5 Pro MacBook Pro"
         window: normal
       - browser: firefox
-        browser_version: "160.0"
+        browser_version: "161.0"
         os: macos
-        cpu_arch: unknown
+        os_version: "27.2.1"
+        cpu_arch: aarch64
+        cpu_version: "Apple M5 Pro"
         gpu: unknown
         backend: unknown
         device: "M5 Pro MacBook Pro"
@@ -467,28 +560,8 @@ signatures:
       lane2: "226c8fce"
       lane3: "841e1edc"
   - interface: canvas
-    label: "LibreWolf 160.0 on macOS -- canvas 2D"
-    seen:
-      - browser: librewolf
-        browser_version: "160.0"
-        os: macos
-        cpu_arch: unknown
-        gpu: unknown
-        backend: unknown
-        defence: "privacy.resistFingerprinting, on as LibreWolf ships"
-        window: normal
-    blocked: true
-    reason: "randomised: two reads of the same scene differed (per-read noise)"
-  - interface: canvas
     label: "Safari 27.2 on macOS -- canvas 2D"
     seen:
-      - browser: safari
-        browser_version: "27.2"
-        os: macos
-        cpu_arch: unknown
-        gpu: unknown
-        backend: unknown
-        window: normal
       - browser: safari
         browser_version: "27.2"
         os: macos
@@ -511,62 +584,6 @@ signatures:
       lane2: "57198761"
       lane3: "477f29b6"
   - interface: canvas
-    label: "Tor Browser 16.0.1 on macOS -- canvas 2D"
-    seen:
-      - browser: tor-browser
-        browser_version: "16.0.1"
-        os: macos
-        cpu_arch: unknown
-        gpu: unknown
-        backend: unknown
-        defence: "privacy.resistFingerprinting, on as Tor Browser ships"
-        window: private
-    blocked: true
-    reason: "randomised: two reads of the same scene differed (per-read noise)"
-  - interface: canvas
-    label: "LibreWolf 160.0 on macOS, M5 Pro MacBook Pro -- canvas 2D"
-    seen:
-      - browser: librewolf
-        browser_version: "160.0"
-        os: macos
-        cpu_arch: unknown
-        gpu: unknown
-        backend: unknown
-        device: "M5 Pro MacBook Pro"
-        defence: "privacy.resistFingerprinting, on as LibreWolf ships"
-        window: normal
-    blocked: true
-    reason: "randomised: two reads of the same scene differed (per-read noise)"
-  - interface: canvas
-    label: "Brave 1.100.58 on macOS, M5 Pro MacBook Pro -- canvas 2D"
-    seen:
-      - browser: brave
-        browser_version: "158.0.0.0"
-        os: macos
-        os_version: "27.2.1"
-        cpu_arch: aarch64
-        gpu: unknown
-        backend: unknown
-        device: "M5 Pro MacBook Pro"
-        defence: "Shields farbling, on as Brave ships"
-        window: normal
-    blocked: true
-    reason: "randomised: getImageData altered a scene whose every value is known (noise added to reads)"
-  - interface: canvas
-    label: "Tor Browser 16.0.1 on macOS, M5 Pro MacBook Pro -- canvas 2D"
-    seen:
-      - browser: tor-browser
-        browser_version: "16.0.1"
-        os: macos
-        cpu_arch: unknown
-        gpu: unknown
-        backend: unknown
-        device: "M5 Pro MacBook Pro"
-        defence: "privacy.resistFingerprinting, on as Tor Browser ships, NoScript left out"
-        window: private
-    blocked: true
-    reason: "randomised: two reads of the same scene differed (per-read noise)"
-  - interface: canvas
     label: "Safari 27.2 on the iOS Simulator -- canvas 2D"
     seen:
       - browser: safari
@@ -583,7 +600,7 @@ signatures:
       lane2: "84bb7f19"
       lane3: "1831b9ec"
   - interface: canvas
-    label: "Safari 26.4 on the iOS Simulator -- canvas 2D"
+    label: "Safari 26.4 on the iOS Simulator, and Safari 26.6 and Chrome 149 on an iPhone 17 -- canvas 2D"
     seen:
       - browser: safari
         browser_version: "26.4"
@@ -592,6 +609,22 @@ signatures:
         gpu: unknown
         backend: unknown
         device: "iOS Simulator on M5 Pro MacBook Pro"
+        window: normal
+      - browser: safari
+        browser_version: "26.6"
+        os: ios
+        cpu_arch: unknown
+        gpu: unknown
+        backend: unknown
+        device: "iPhone 17"
+        window: normal
+      - browser: chrome
+        browser_version: "149.0.7827.137"
+        os: ios
+        cpu_arch: unknown
+        gpu: unknown
+        backend: unknown
+        device: "iPhone 17"
         window: normal
     results:
       lane0: "cb6c7f51"
@@ -632,21 +665,6 @@ signatures:
       lane2: "ce9eb375"
       lane3: "41b414cd"
   - interface: canvas
-    label: "LibreWolf 160.0.1 on macOS, MacBook Pro (16-inch, 2019) -- canvas 2D"
-    seen:
-      - browser: librewolf
-        browser_version: "160.0.1"
-        os: macos
-        os_version: "26.7.3"
-        cpu_arch: unknown
-        gpu: unknown
-        backend: unknown
-        device: "MacBook Pro (16-inch, 2019)"
-        defence: "privacy.resistFingerprinting, on as LibreWolf ships"
-        window: normal
-    blocked: true
-    reason: "randomised: two reads of the same scene differed (per-read noise)"
-  - interface: canvas
     label: "Firefox 160.0 on macOS, MacBook Pro (16-inch, 2019) -- canvas 2D"
     seen:
       - browser: firefox
@@ -663,21 +681,6 @@ signatures:
       lane1: "50f5117c"
       lane2: "46992d81"
       lane3: "91bf6b07"
-  - interface: canvas
-    label: "Mullvad Browser 16.0.2 on macOS, MacBook Pro (16-inch, 2019) -- canvas 2D"
-    seen:
-      - browser: mullvad-browser
-        browser_version: "16.0.2"
-        os: macos
-        os_version: "26.7.3"
-        cpu_arch: unknown
-        gpu: unknown
-        backend: unknown
-        device: "MacBook Pro (16-inch, 2019)"
-        defence: "privacy.resistFingerprinting, on as Mullvad Browser ships, NoScript left out"
-        window: private
-    blocked: true
-    reason: "randomised: two reads of the same scene differed (per-read noise)"
   - interface: canvas
     label: "Chrome 157.0.8103.78 on Linux, Dell Precision 5570 -- canvas 2D"
     seen:
@@ -731,62 +734,6 @@ signatures:
       lane2: "065688f9"
       lane3: "bed96749"
   - interface: canvas
-    label: "LibreWolf 160.0-1 on Linux, Dell Precision 5570 -- canvas 2D"
-    seen:
-      - browser: librewolf
-        browser_version: "160.0-1"
-        os: linux
-        cpu_arch: unknown
-        gpu: unknown
-        backend: unknown
-        device: "Dell Precision 5570"
-        defence: "privacy.resistFingerprinting, on as LibreWolf ships"
-        window: normal
-    blocked: true
-    reason: "randomised: two reads of the same scene differed (per-read noise)"
-  - interface: canvas
-    label: "Mullvad Browser 16.0.1 on Linux, Dell Precision 5570 -- canvas 2D"
-    seen:
-      - browser: mullvad-browser
-        browser_version: "16.0.1"
-        os: linux
-        cpu_arch: unknown
-        gpu: unknown
-        backend: unknown
-        device: "Dell Precision 5570"
-        defence: "privacy.resistFingerprinting, on as Mullvad Browser ships, NoScript left out"
-        window: private
-    blocked: true
-    reason: "randomised: two reads of the same scene differed (per-read noise)"
-  - interface: canvas
-    label: "Tor Browser 16.0.1 on Linux, Dell Precision 5570 -- canvas 2D"
-    seen:
-      - browser: tor-browser
-        browser_version: "16.0.1"
-        os: linux
-        cpu_arch: unknown
-        gpu: unknown
-        backend: unknown
-        device: "Dell Precision 5570"
-        defence: "privacy.resistFingerprinting, on as Tor Browser ships, NoScript left out"
-        window: private
-    blocked: true
-    reason: "randomised: two reads of the same scene differed (per-read noise)"
-  - interface: canvas
-    label: "Brave 1.99.57 on Linux, Dell Precision 5570 -- canvas 2D"
-    seen:
-      - browser: brave
-        browser_version: "157.0.0.0"
-        os: linux
-        cpu_arch: x86_64
-        gpu: unknown
-        backend: unknown
-        device: "Dell Precision 5570"
-        defence: "Shields farbling, on as Brave ships"
-        window: normal
-    blocked: true
-    reason: "randomised: getImageData altered a scene whose every value is known (noise added to reads)"
-  - interface: canvas
     label: "Chromium 157.0.8103.78 on Linux, Dell Precision 5570 -- canvas 2D"
     seen:
       - browser: chromium
@@ -825,6 +772,16 @@ signatures:
         browser_version: "Claude 5.11492.0 (Chromium 156.0.8078.75)"
         os: linux
         cpu_arch: x86_64
+        gpu: unknown
+        backend: unknown
+        device: "Dell Precision 5570"
+        window: normal
+      - browser: chrome
+        browser_version: "157.0.8103.78"
+        os: linux
+        os_version: "Pop!_OS 24.04"
+        cpu_arch: x86_64
+        cpu_version: "12th Gen Intel(R) Core(TM) i7-12800H"
         gpu: unknown
         backend: unknown
         device: "Dell Precision 5570"
@@ -922,20 +879,6 @@ signatures:
       lane2: "101c7254"
       lane3: "3aa81160"
   - interface: canvas
-    label: "Chrome 95.0.4638.74 on Android, Samsung Galaxy Note 3 (SM-N9005) -- canvas 2D"
-    seen:
-      - browser: chrome
-        browser_version: "95.0.4638.74"
-        os: android
-        os_version: "5.0.0"
-        cpu_arch: unknown
-        gpu: unknown
-        backend: unknown
-        device: "SM-N9005"
-        window: normal
-    blocked: true
-    reason: "randomised: two reads of the same scene differed (per-read noise)"
-  - interface: canvas
     label: "Chrome 158.0.8127.35 on iOS, iPhone 17 -- canvas 2D"
     seen:
       - browser: chrome
@@ -996,6 +939,15 @@ signatures:
         backend: unknown
         device: "CPH2727"
         window: normal
+      - browser: chrome
+        browser_version: "158.0.8127.42"
+        os: android
+        os_version: "16.0.0"
+        cpu_arch: unknown
+        gpu: unknown
+        backend: unknown
+        device: "CPH2727"
+        window: normal
     results:
       lane0: "b8e96c14"
       lane1: "06806082"
@@ -1044,19 +996,6 @@ signatures:
       lane2: "632ec135"
       lane3: "2c5eda0b"
   - interface: canvas
-    label: "Arora 0.11.0 (QtWebKit 538.1) on 32-bit Linux, Dell Latitude 2120 -- canvas 2D"
-    seen:
-      - browser: "arora"
-        browser_version: "0.11.0"
-        os: linux
-        cpu_arch: i686
-        gpu: unknown
-        backend: unknown
-        device: "Dell Latitude 2120"
-        window: normal
-    blocked: true
-    reason: "randomised: two reads of the same scene differed (per-read noise)"
-  - interface: canvas
     label: "Safari 9.0 on iOS, iPad (3rd generation) MD369B/A -- canvas 2D"
     seen:
       - browser: safari
@@ -1072,3 +1011,91 @@ signatures:
       lane1: "0908535f"
       lane2: "8b4735bf"
       lane3: "ccb3cf6a"
+  - interface: canvas
+    label: "Chrome 152.0.7977.54 on Android, Pixel 11, Pixel 10, Pixel 8, Galaxy S24 (SM-S921B) and OnePlus 13R
+      (CPH2691) -- canvas 2D"
+    seen:
+      - browser: chrome
+        browser_version: "152.0.7977.54"
+        os: android
+        os_version: "17.0.0"
+        cpu_arch: unknown
+        gpu: unknown
+        backend: unknown
+        device: "Pixel 11"
+        window: normal
+      - browser: chrome
+        browser_version: "152.0.7977.54"
+        os: android
+        os_version: "16.0.0"
+        cpu_arch: unknown
+        gpu: unknown
+        backend: unknown
+        device: "SM-S921B"
+        window: normal
+      - browser: chrome
+        browser_version: "152.0.7977.54"
+        os: android
+        os_version: "15.0.0"
+        cpu_arch: unknown
+        gpu: unknown
+        backend: unknown
+        device: "CPH2691"
+        window: normal
+      - browser: chrome
+        browser_version: "152.0.7977.54"
+        os: android
+        os_version: "14.0.0"
+        cpu_arch: unknown
+        gpu: unknown
+        backend: unknown
+        device: "Pixel 8"
+        window: normal
+      - browser: chrome
+        browser_version: "152.0.7977.54"
+        os: android
+        os_version: "16.0.0"
+        cpu_arch: unknown
+        gpu: unknown
+        backend: unknown
+        device: "Pixel 10"
+        window: normal
+    results:
+      lane0: "9a0698e8"
+      lane1: "c715477e"
+      lane2: "c6d8f6e5"
+      lane3: "7f88368c"
+  - interface: canvas
+    label: "Chrome 152.0.7977.54 on Android, SM-X826B -- canvas 2D"
+    seen:
+      - browser: chrome
+        browser_version: "152.0.7977.54"
+        os: android
+        os_version: "15.0.0"
+        cpu_arch: unknown
+        gpu: unknown
+        backend: unknown
+        device: "SM-X826B"
+        window: normal
+    results:
+      lane0: "bb8aa854"
+      lane1: "be66c732"
+      lane2: "f3ca09c8"
+      lane3: "b57032f0"
+  - interface: canvas
+    label: "Chrome 152.0.7977.54 on Android, SM-M326B -- canvas 2D"
+    seen:
+      - browser: chrome
+        browser_version: "152.0.7977.54"
+        os: android
+        os_version: "11.0.0"
+        cpu_arch: unknown
+        gpu: unknown
+        backend: unknown
+        device: "SM-M326B"
+        window: normal
+    results:
+      lane0: "3ddf796c"
+      lane1: "7d5a21ea"
+      lane2: "4b183823"
+      lane3: "a465de5c"

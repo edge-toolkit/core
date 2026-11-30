@@ -32,7 +32,9 @@ web-sys = { workspace = true, features = [
   "Document",
   "Element",
   "HtmlCanvasElement",
+  "Location",
   "Navigator",
+  "UrlSearchParams",
   "Window",
   "console",
 ] }

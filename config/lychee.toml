@@ -61,6 +61,10 @@ exclude = [
   '^https://cdn\.jsdelivr\.net/npm/?$',
   # Kubernetes API address; reachable only from inside the cluster.
   '^https://kubernetes\.default\.svc/?$',
+  # BrowserStack Local's name for this machine, which answers only through a tunnel a gpu-probe-browserstack task opens.
+  '^https://bs-local\.com/',
+  # BrowserStack's WebDriver hub, which answers only commands under /session; the base alone is a 404.
+  '^https://hub-cloud\.browserstack\.com/wd/hub$',
   # The README's OSS Insight activity panel, which sometimes answers 500.
   # It is drawn on each request and serves the image on the next one, but no lychee release yet retries a 5xx, so the
   # check reported

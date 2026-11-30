@@ -16,7 +16,7 @@ async fn main() -> Result<(), Box<dyn std::error::Error + Send + Sync>> {
     let coverage = config.et_test_coverage;
     #[cfg(not(feature = "coverage"))]
     let coverage = false;
-    let run = run_module(module, ws_url, coverage);
+    let run = run_module(module, ws_url, &config.location_search, coverage);
     let result = if let Some(timeout) = config.runner.timeout {
         info!("et-ws-web-runner: module={module} server={ws_url} timeout={timeout:?}");
         match tokio::time::timeout(timeout, run).await {
@@ -35,9 +35,8 @@ async fn main() -> Result<(), Box<dyn std::error::Error + Send + Sync>> {
 
 /// Inject `V8_FLAGS` before any `JsRuntime` touches V8.
 ///
-/// The ordering is load-bearing: `set_flags_from_string` is a no-op once V8 has initialised. Used to bisect
-/// the gnullvm WASM crash in dotnet-data1 by selecting the WASM compile tier (e.g. `--no-liftoff`,
-/// `--liftoff-only`, `--jitless`).
+/// The ordering is load-bearing: `set_flags_from_string` is a no-op once V8 has initialised. Used to bisect the gnullvm
+/// WASM crash in dotnet-data1 by selecting the WASM compile tier (e.g. `--no-liftoff`, `--liftoff-only`, `--jitless`).
 #[expect(
     clippy::single_call_fn,
     reason = "a distinct step that must run before the runtime starts; named so its ordering is legible"

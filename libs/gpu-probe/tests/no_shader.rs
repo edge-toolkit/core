@@ -26,13 +26,9 @@ const CLEAR_CODES: [u32; CLEAR_COUNT] = [10, 10, 11, 101, 188, 7, 0x3c1, 0x3c01,
 const FIXED_FUNCTION_ANSWERS: [u32; FIXED_FUNCTION_COUNT] =
     [50, 0x3c01, 225, 0x3eaa_aaac, 0x3a83_1200, 0x3ddd_0a89, 0x0f, 0xf0, 0x0f];
 
-/// The first Chrome version a Galaxy S10 gave its rows through.
+/// The Chrome versions a Galaxy S10 gave the same answers through, the first and the last, as one row records them.
 #[cfg(feature = "registry")]
-const CHROME_157: &str = "157.0.8103.80";
-
-/// The later Chrome version a Galaxy S10 gave the same answers through.
-#[cfg(feature = "registry")]
-const CHROME_158: &str = "158.0.8127.44";
+const CHROME_157_TO_158: &str = "157.0.8103.80 to 158.0.8127.44";
 
 /// A signature through `interface` answering every probe with `answers`.
 fn answered(interface: &'static str, answers: &[u32]) -> Signature {
@@ -403,16 +399,21 @@ fn galaxy_s10_row(chrome: &str, gpu_version: &str, backend: &str) -> serde_json:
 )]
 fn the_registry_holds_the_exact_clear_answers_only_in_the_entries_reviewed() {
     // Mesa's Intel Vulkan driver packs a fast clear's colour on the CPU, correctly rounded, so the UHD 630 gives the
-    // exact clear answers through it, as the Galaxy S10's Mali-G76 does. Every entry and row holding them is listed in
-    // full: one that joins them, or a field that changes, fails here until it has been looked at and added.
+    // exact clear answers through it, as Arm's Mali GPUs on the Android phones and tablet do. Every entry and row
+    // holding them is listed in full: one that joins them, or a field that changes, fails here until it has been looked
+    // at and added.
     let through_webgpu = answered(WEBGPU_CLEAR, &CLEAR_CODES).identify();
     let bifrost = concat!(
-        "ARM Mali-G76 (bifrost) on a Galaxy S10 and Intel UHD Graphics 630 on Linux, through Vulkan -- ",
-        "wgpu alone and WebGPU on Chrome and Chromium",
+        "ARM Mali-G76 (bifrost) on a Galaxy S10, Mali-G715 on a Pixel 8, Mali-G720-Immortalis MC12 on a Galaxy Tab ",
+        "S10 Plus and Intel UHD Graphics 630 on Linux, through Vulkan -- wgpu alone and WebGPU on Chrome, Chromium ",
+        "and Samsung Internet",
     );
     assert_eq!(through_webgpu, [bifrost]);
     let through_webgl2 = answered(WEBGL2_CLEAR, &CLEAR_CODES).identify();
-    let mali = "Mali-G76 through opengl-es on android, SM-G973F -- WebGL 2 on chrome";
+    let mali = concat!(
+        "ARM Mali-G76 on a Galaxy S10, Mali-G715 on a Pixel 8, Mali-G720-Immortalis MC12 on a Galaxy Tab S10 Plus ",
+        "and Mali-G57 MC3 on a Galaxy M32, through OpenGL ES on Android -- WebGL 2 on Chrome and Samsung Internet",
+    );
     assert_eq!(through_webgl2, [mali]);
 
     let mesa = "__EGL_VENDOR_LIBRARY_FILENAMES=/usr/share/glvnd/egl_vendor.d/50_mesa.json";
@@ -438,7 +439,7 @@ fn the_registry_holds_the_exact_clear_answers_only_in_the_entries_reviewed() {
         "interface": WEBGPU_CLEAR,
         "label": bifrost,
         "seen": [
-            galaxy_s10_row(CHROME_157, "bifrost", "vulkan"),
+            galaxy_s10_row(CHROME_157_TO_158, "bifrost", "vulkan"),
             wgpu_row("EGL_PLATFORM=wayland".to_owned()),
             wgpu_row(format!("EGL_PLATFORM=wayland {mesa}")),
             wgpu_row(format!("DRI_PRIME=pci-0000_00_02_0 EGL_PLATFORM=wayland {mesa}")),
@@ -450,11 +451,20 @@ fn the_registry_holds_the_exact_clear_answers_only_in_the_entries_reviewed() {
                 "window": "normal",
             },
             unset_row,
-            galaxy_s10_row(CHROME_158, "bifrost", "vulkan"),
             {
-                "browser": "chromium", "browser_version": "SamsungBrowser 31.0 (Chromium 148.0.0.47)",
-                "os": "android", "os_version": "12.0.0", "cpu_arch": "unknown", "gpu": "arm",
-                "gpu_version": "bifrost", "backend": "vulkan", "device": "SM-G973F", "window": "normal",
+                "browser": "samsung-internet", "browser_version": "31", "os": "android", "os_version": "12.0.0",
+                "cpu_arch": "unknown", "gpu": "arm", "gpu_version": "bifrost", "backend": "vulkan",
+                "device": "SM-G973F", "window": "normal",
+            },
+            {
+                "browser": "chrome", "browser_version": "152.0.7977.54", "os": "android", "os_version": "14.0.0",
+                "cpu_arch": "unknown", "gpu": "arm", "gpu_version": "Mali-G715", "backend": "vulkan",
+                "device": "Pixel 8", "reported": "valhall", "window": "normal",
+            },
+            {
+                "browser": "chrome", "browser_version": "152.0.7977.54", "os": "android", "os_version": "15.0.0",
+                "cpu_arch": "unknown", "gpu": "arm", "gpu_version": "Mali-G720-Immortalis MC12", "backend": "vulkan",
+                "device": "SM-X826B", "reported": "gen-5", "window": "normal",
             },
         ],
         "results": exact_clear_results(),
@@ -464,12 +474,26 @@ fn the_registry_holds_the_exact_clear_answers_only_in_the_entries_reviewed() {
         "interface": WEBGL2_CLEAR,
         "label": mali,
         "seen": [
-            galaxy_s10_row(CHROME_157, "Mali-G76", "opengl-es"),
-            galaxy_s10_row(CHROME_158, "Mali-G76", "opengl-es"),
+            galaxy_s10_row(CHROME_157_TO_158, "Mali-G76", "opengl-es"),
             {
-                "browser": "chromium", "browser_version": "SamsungBrowser 31.0 (Chromium 148.0.0.47)",
-                "os": "android", "os_version": "12.0.0", "cpu_arch": "unknown", "gpu": "arm",
-                "gpu_version": "Mali-G76", "backend": "opengl-es", "device": "SM-G973F", "window": "normal",
+                "browser": "samsung-internet", "browser_version": "31", "os": "android", "os_version": "12.0.0",
+                "cpu_arch": "unknown", "gpu": "arm", "gpu_version": "Mali-G76", "backend": "opengl-es",
+                "device": "SM-G973F", "window": "normal",
+            },
+            {
+                "browser": "chrome", "browser_version": "152.0.7977.54", "os": "android", "os_version": "14.0.0",
+                "cpu_arch": "unknown", "gpu": "arm", "gpu_version": "Mali-G715", "backend": "opengl-es",
+                "device": "Pixel 8", "window": "normal",
+            },
+            {
+                "browser": "chrome", "browser_version": "152.0.7977.54", "os": "android", "os_version": "15.0.0",
+                "cpu_arch": "unknown", "gpu": "arm", "gpu_version": "Mali-G720-Immortalis MC12",
+                "backend": "opengl-es", "device": "SM-X826B", "window": "normal",
+            },
+            {
+                "browser": "chrome", "browser_version": "152.0.7977.54", "os": "android", "os_version": "11.0.0",
+                "cpu_arch": "unknown", "gpu": "arm", "gpu_version": "Mali-G57 MC3", "backend": "opengl-es",
+                "device": "SM-M326B", "window": "normal",
             },
         ],
         "results": exact_clear_results(),

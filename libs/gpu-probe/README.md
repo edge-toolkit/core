@@ -240,18 +240,28 @@ an adapter may report a higher ceiling (read `adapter.limits.maxBufferSize` for 
 nothing caps how much a page may hold in all, so a page that keeps allocating climbs until
 something outside WebGPU stops it. The walk's `cap` is a courtesy a well-behaved caller keeps to; what actually bounds
 the damage is the driver, the hardware, or the operating system's out-of-memory killer, and that differs sharply by
-machine. Four were tried:
+machine. These were tried:
 
 - **Dell Precision 5570 (RTX A1000 Laptop GPU, Optimus) -- not brought down.** The native walk fills the discrete GPU's
   4 GiB of VRAM, stopping at 3440 MiB, but the desktop compositor runs on the Intel Iris Xe iGPU, which keeps the seat
   responsive while the dGPU is full. In Chrome the page reaches much further: WebGPU let it allocate ~15.3 GiB (far past
   the 4 GiB of VRAM, spilling to host memory) before the **device was lost** -- a driver reset, which the page catches
   as an error rather than a crash. No `GPUOutOfMemoryError` is raised (a lost device leaves the error scopes empty), and
-  the browser stays up. So Chrome on a discrete GPU is a fourth outcome, beside the S10's crash, Safari's process kill,
-  and the GB10's graceful refusal.
+  the browser stays up, but the loss ends WebGPU in every tab, not only the one that filled it. This is Chromium
+  [issue 40941407](https://issues.chromium.org/issues/40941407), filed for Windows and recorded there as not happening
+  on Linux, which this machine contradicts. So Chrome on a discrete GPU is a fourth outcome, beside the S10's crash,
+  Safari's process kill, and the GB10's graceful refusal.
 - **NVIDIA DGX Spark (GB10, 121 GiB unified) -- not brought down.** The GPU's memory is the system's own, but NVIDIA's
   driver caps the Vulkan heap at 93456 MiB of the 121 GiB present, and allocating stops at 93296 MiB, leaving a RAM
   reserve the walk cannot reach.
+- **NVIDIA DGX Spark (GB10), Deno -- refused, not brought down.** Under `et-ws-web-runner` (`deno_runtime` 0.268.0,
+  `deno_webgpu` 0.227.0, Vulkan), `graphics_info_fills_gpu_memory` with `GPU_PROBE_MEMORY_FILL=0` filled zeros to
+  90240 MiB in 354 buffers in about 30s, the module's earlier probe devices still open, before the out-of-memory
+  error scope caught `GPUOutOfMemoryError: not enough memory left`; the runner exited cleanly. The refused call was
+  `createBuffer`: 256 and 128 MiB were refused before two 64 MiB buffers were taken and a third refused. The message
+  itself names no call -- `deno_webgpu` gives every out-of-memory error that fixed text, and wgpu's WebGPU backend
+  drops even that, handing on `Out of Memory` -- so the module reads it by wrapping `GPUDevice.popErrorScope`. The
+  hub had dropped the module's WebSocket session by the end of the fill.
 - **Windows (WebGPU browsers) -- refused, not brought down.** The browser raises `GPUOutOfMemoryError` rather than
   crash, so the page catches the refusal and stops. Firefox returns it well below the memory available; Opera and
   Chrome keep allocating until the memory is exhausted, but return it there rather than bringing anything down.
@@ -262,12 +272,21 @@ machine. Four were tried:
 - **Oppo (CPH2727, Adreno 610) -- brought down.** A second Android phone, on a different GPU, went the same way: an
   unbounded fill from a page in Chrome crashed it, which marks the takedown as the Android pattern above rather than one
   device's quirk.
+- **Google Pixel 11 (Android 17.0), Chrome, through BrowserStack Live -- brought down, it appeared.** A third Android
+  phone, and the newest, on a current Android release: an unbounded fill from a page in Chrome on BrowserStack's remote
+  device appeared to take the phone down. A remote session shows only the screen stream, so whether the phone rebooted
+  or the out-of-memory killer took the foreground apps as on the S10 is not known.
 - **Apple silicon Mac, Safari -- brought down.** Rather than refuse, it accepts allocations far past memory: an
   unbounded fill climbed past 148 GiB in 594 buffers before Safari reloaded the tab with "using significant memory".
   What catches it is WebKit's own process watchdog, not WebGPU -- see below. Most of those 148 GiB are macOS compressing
   the cleared (zero) buffers to almost nothing: filling each buffer with non-compressible data instead, the same fill on
   a 24 GiB Mac stops at 18 GiB -- near real memory -- and the tab still dies with no error. So zeros measure how far the
   address space and the compressor stretch; non-compressible data measures the real memory, and both end in a kill.
+- **iPhone 17 Pro (iOS 26.0), Safari, through BrowserStack Live -- the tab dies, as on the Mac.** Safari on iOS behaves
+  as Safari on macOS does: it accepts allocations past memory, raises no `GPUOutOfMemoryError`, and the tab is killed
+  and reloaded while the phone stays up.
+- **Mac, Edge -- the device is lost, as in Chrome on the Dell.** Edge on macOS loses the device rather than raising
+  `GPUOutOfMemoryError`, and the loss ends WebGPU in every tab: the same Chromium issue as the Dell above.
 - **Apple silicon Mac, WebKit through Playwright -- not brought down.** The gpu-probe-webkit task's headless WebKit
   climbs to ~340 GiB in ~26s (~1370 buffers of 256 MiB, zeros, compressed). Then, on the next
   `GPUDevice.createBuffer` of a 256 MiB `STORAGE | COPY_DST` buffer, WebKit **destroys the device**: `GPUDevice.lost`

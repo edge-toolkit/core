@@ -17,7 +17,7 @@ signatures:
         window: none
         date: "2026-11-25"
       - browser: chrome
-        browser_version: "158.0.8127.35"
+        browser_version: "149.0.7827.137 to 158.0.8127.35"
         os: ios
         cpu_arch: unknown
         gpu: apple
@@ -57,6 +57,48 @@ signatures:
         gpu_version: "apple"
         backend: metal
         device: "Playwright WebKit 27.2 (headless)"
+        window: normal
+      - browser: brave
+        browser_version: "158.0.0.0"
+        os: macos
+        os_version: "27.2.1"
+        cpu_arch: aarch64
+        cpu_version: "Apple M5 Pro"
+        gpu: unknown
+        backend: metal
+        device: "M5 Pro MacBook Pro"
+        defence: "Shields farbling, on as Brave ships"
+        window: normal
+      - browser: firefox
+        browser_version: "161.0"
+        os: macos
+        os_version: "27.2.1"
+        cpu_arch: aarch64
+        cpu_version: "Apple M5 Pro"
+        gpu: unknown
+        backend: metal
+        device: "M5 Pro MacBook Pro"
+        window: normal
+      - browser: chrome
+        browser_version: "158.0.8127.89"
+        os: macos
+        os_version: "27.2.1"
+        cpu_arch: aarch64
+        cpu_version: "Apple M5 Pro"
+        gpu: apple
+        gpu_version: "Apple M5 Pro GPU"
+        backend: metal
+        device: "M5 Pro MacBook Pro"
+        reported: "metal-3"
+        window: normal
+      - browser: safari
+        browser_version: "26.6"
+        os: ios
+        cpu_arch: unknown
+        gpu: apple
+        gpu_version: "apple"
+        backend: metal
+        device: "iPhone 17"
         window: normal
     results:
       sin_4_55: "bf7ca1ce"
@@ -605,6 +647,17 @@ signatures:
         backend: d3d12
         device: "HP EliteBook 645 G10"
         window: normal
+      - browser: chrome
+        browser_version: "157.0.8103.78"
+        os: linux
+        os_version: "Pop!_OS 24.04"
+        cpu_arch: x86_64
+        cpu_version: "12th Gen Intel(R) Core(TM) i7-12800H"
+        gpu: google
+        gpu_version: "SwiftShader (software renderer)"
+        backend: vulkan
+        device: "Dell Precision 5570"
+        window: normal
     results:
       sin_4_55: "bf7c956a"
       sin_5_66: "bf1569bc"
@@ -623,7 +676,8 @@ signatures:
       cos_10_47: "bf007014"
       cos_11_21: "3e59de78"
   - interface: webgpu-trig-split
-    label: "bifrost through vulkan on android, SM-G973F -- WebGPU on chrome"
+    label: "ARM Mali-G76 (bifrost) on a Galaxy S10 (SM-G973F), Mali-G715 on a Pixel 8 and Mali-G720-Immortalis MC12 on a
+      Galaxy Tab S10 Plus (SM-X826B), through Vulkan on Android -- WebGPU on Chrome and Samsung Internet"
     seen:
       - browser: chrome
         browser_version: "158.0.8127.44"
@@ -635,8 +689,8 @@ signatures:
         backend: vulkan
         device: "SM-G973F"
         window: normal
-      - browser: chromium
-        browser_version: "SamsungBrowser 31.0 (Chromium 148.0.0.47)"
+      - browser: samsung-internet
+        browser_version: "31"
         os: android
         os_version: "12.0.0"
         cpu_arch: unknown
@@ -644,6 +698,28 @@ signatures:
         gpu_version: "bifrost"
         backend: vulkan
         device: "SM-G973F"
+        window: normal
+      - browser: chrome
+        browser_version: "152.0.7977.54"
+        os: android
+        os_version: "14.0.0"
+        cpu_arch: unknown
+        gpu: arm
+        gpu_version: "Mali-G715"
+        backend: vulkan
+        device: "Pixel 8"
+        reported: "valhall"
+        window: normal
+      - browser: chrome
+        browser_version: "152.0.7977.54"
+        os: android
+        os_version: "15.0.0"
+        cpu_arch: unknown
+        gpu: arm
+        gpu_version: "Mali-G720-Immortalis MC12"
+        backend: vulkan
+        device: "SM-X826B"
+        reported: "gen-5"
         window: normal
     results:
       sin_4_55: "bf7ca1e1"
@@ -674,6 +750,17 @@ signatures:
         gpu_version: "adreno-6xx"
         backend: vulkan
         device: "CPH2727"
+        window: normal
+      - browser: chrome
+        browser_version: "158.0.8127.42"
+        os: android
+        os_version: "16.0.0"
+        cpu_arch: unknown
+        gpu: qualcomm
+        gpu_version: "Adreno (TM) 610"
+        backend: vulkan
+        device: "CPH2727"
+        reported: "adreno-6xx"
         window: normal
     results:
       sin_4_55: "bf7ca1cc"
@@ -721,3 +808,76 @@ signatures:
       cos_9_36: "bf7f768a"
       cos_10_47: "bf00700d"
       cos_11_21: "3e59e469"
+  - interface: webgpu-trig-split
+    label: "PowerVR C-Series CXTP-48-1536 MC1 on a Pixel 11 and D-Series DXT-48-1536 on a Pixel 10, through Vulkan on
+      Android -- WebGPU on Chrome"
+    seen:
+      - browser: chrome
+        browser_version: "152.0.7977.54"
+        os: android
+        os_version: "17.0.0"
+        cpu_arch: unknown
+        gpu: imgtec
+        gpu_version: "PowerVR C-Series CXTP-48-1536 MC1"
+        backend: vulkan
+        device: "Pixel 11"
+        window: normal
+      - browser: chrome
+        browser_version: "152.0.7977.54"
+        os: android
+        os_version: "16.0.0"
+        cpu_arch: unknown
+        gpu: imgtec
+        gpu_version: "PowerVR D-Series DXT-48-1536"
+        backend: vulkan
+        device: "Pixel 10"
+        reported: "d-series"
+        window: normal
+    results:
+      sin_4_55: "bf7ca1cd"
+      sin_5_66: "bf15686f"
+      sin_6_40: "3deeb166"
+      sin_7_14: "3f417984"
+      sin_7_88: "3f7fe9d1"
+      sin_9_36: "3d8492bd"
+      sin_10_47: "bf5d7300"
+      sin_11_21: "bf7a2325"
+      cos_4_55: "be258e66"
+      cos_5_66: "3f4fe0c4"
+      cos_6_40: "3f7e415d"
+      cos_7_14: "3f27a421"
+      cos_7_88: "bcd51e8d"
+      cos_9_36: "bf7f768b"
+      cos_10_47: "bf00700b"
+      cos_11_21: "3e59e4ab"
+  - interface: webgpu-trig-split
+    label: "Adreno (TM) 750 through vulkan on android, CPH2691 -- WebGPU on chrome"
+    seen:
+      - browser: chrome
+        browser_version: "152.0.7977.54"
+        os: android
+        os_version: "15.0.0"
+        cpu_arch: unknown
+        gpu: qualcomm
+        gpu_version: "Adreno (TM) 750"
+        backend: vulkan
+        device: "CPH2691"
+        reported: "adreno-7xx"
+        window: normal
+    results:
+      sin_4_55: "bf7ca1cd"
+      sin_5_66: "bf15686f"
+      sin_6_40: "3deeb166"
+      sin_7_14: "3f417983"
+      sin_7_88: "3f7fe9d2"
+      sin_9_36: "3d8492bd"
+      sin_10_47: "bf5d7300"
+      sin_11_21: "bf7a2325"
+      cos_4_55: "be258e67"
+      cos_5_66: "3f4fe0c4"
+      cos_6_40: "3f7e415e"
+      cos_7_14: "3f27a422"
+      cos_7_88: "bcd51e8c"
+      cos_9_36: "bf7f768c"
+      cos_10_47: "bf00700a"
+      cos_11_21: "3e59e4aa"

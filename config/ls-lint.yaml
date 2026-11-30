@@ -62,6 +62,7 @@ ignore:
   - node_modules
   - services/ws-server/static/node_modules
   - modules/web/js-data1/node_modules
+  - utilities/gpu-probe/legacy/node_modules
   # Built module artifacts (wheels, .wasm, generated JS) live under each module's pkg/.
   - modules/web/audio1/pkg
   - modules/web/bluetooth/pkg

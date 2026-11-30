@@ -33,10 +33,11 @@ modules/web/dotnet-data1/bin/
 modules/web/kotlin-data1/build/
 modules/web/kotlin-math1/build/
 # Coverage-report artifacts produced by the coverage workflow, uploaded to Codecov and never committed.
-# Covers cargo-llvm-cov's lcov, pytest-cov's Cobertura xml, and pytest-cov's .coverage data file.
+# Covers cargo-llvm-cov's lcov, pytest-cov's Cobertura xml, pytest-cov's .coverage data file, and node:test's lcov.
 /lcov.info
 coverage-python.xml
 .coverage
+/coverage-js.lcov
 # minicov/llvm raw profiles dropped by instrumented binaries run during coverage builds.
 *.profraw
 # Editor dir, tool caches, and the ws-server's runtime file storage.

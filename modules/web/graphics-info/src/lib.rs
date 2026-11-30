@@ -25,6 +25,15 @@ const MATRIX_BYTES: f64 = 64.0;
 /// The file of the agent's storage every WebGPU probe set's answers are written to, for a run's record.
 const PROBE_SETS_FILENAME: &str = "gpu-probe-sets.json";
 
+/// The file of the agent's storage how a GPU memory fill ended is written to, where the page's query asked for one.
+const MEMORY_FILL_FILENAME: &str = "gpu-memory-fill.json";
+
+/// Bytes in a mebibyte, the unit a memory fill is asked for and reported in.
+const MIB: u64 = 1 << 20_u32;
+
+/// The global [`tee_error_scopes`] keeps the last popped WebGPU error in, as its class and message.
+const LAST_GPU_ERROR: &str = "__etLastGpuError";
+
 /// WGSL compute shader: 4x4 matrix multiply.
 const MATMUL_WGSL: &str = "
 @group(0) @binding(0) var<storage, read>       matA : array<f32, 16>;
@@ -1148,13 +1157,7 @@ pub async fn run() -> Result<(), JsValue> {
         let sets = probe_sets().await;
         log(&format!("WebGPU probe sets: {sets}"));
         let agent_id = client.get_agent_id();
-        let stored = et_rest_client::Client::new("")
-            .put_file(&agent_id, PROBE_SETS_FILENAME, sets.to_string())
-            .await;
-        match stored {
-            Ok(_stored) => log(&format!("stored them to /storage/{agent_id}/{PROBE_SETS_FILENAME}")),
-            Err(problem) => log(&format!("could not store them: {problem}")),
-        }
+        store(&agent_id, PROBE_SETS_FILENAME, &sets).await;
 
         log("probing WebGPU");
         let probe = WebGpuProbeResult::test().await?;
@@ -1236,6 +1239,19 @@ pub async fn run() -> Result<(), JsValue> {
             }),
         )?;
 
+        // Last of the measurements, as it may leave the GPU no memory for anything after it.
+        if let FillRequest::Fill { cap, dirty } = fill_request(&window)? {
+            log("filling the GPU's memory, as the query asks");
+            let fill = memory_fill(cap, dirty).await;
+            log(&format!("memory fill: {fill}"));
+            // A long fill can outlast the connection, and storage takes nothing from an agent that is not connected,
+            // so the upload waits out a reconnect and names the agent by the ID that reconnect gave.
+            if let Err(error) = wait_for_connected(&client).await {
+                log(&format!("memory fill: not reconnected, {}", describe_js_error(&error)));
+            }
+            store(&client.get_agent_id(), MEMORY_FILL_FILENAME, &fill).await;
+        }
+
         set_module_status(&format!(
             concat!(
                 "graphics-info: detected\nGPU: {}\nRenderer: {}\nWebGPU: {}\nCompute: {}\n",
@@ -1269,6 +1285,132 @@ pub async fn run() -> Result<(), JsValue> {
     }
 
     outcome
+}
+
+/// Store `value` as the file `name` of the agent `agent_id`'s storage, logging where it went or why it did not.
+async fn store(agent_id: &str, name: &str, value: &serde_json::Value) {
+    let stored = et_rest_client::Client::new("")
+        .put_file(agent_id, name, value.to_string())
+        .await;
+    match stored {
+        Ok(_stored) => log(&format!("stored it to /storage/{agent_id}/{name}")),
+        Err(problem) => log(&format!("could not store {name}: {problem}")),
+    }
+}
+
+/// The GPU memory fill the page's query asks for.
+enum FillRequest {
+    /// No fill: the query does not name `memory-fill`.
+    Unasked,
+    /// A fill holding at most `cap` bytes, filled with non-compressible data where `dirty` and with zeros otherwise.
+    Fill {
+        /// The most the fill holds, in bytes.
+        cap: u64,
+        /// Whether each buffer is filled with non-compressible data rather than zeros.
+        dirty: bool,
+    },
+}
+
+/// The memory fill `window`'s query asks for, as a page's URL or the runner's `LOCATION_SEARCH` gives it.
+///
+/// `memory-fill=<MiB>` asks for a fill holding at most that many mebibytes, 0 for no bound, and `dirty` beside it fills
+/// each buffer with non-compressible data rather than zeros. A query that does not name `memory-fill` asks for none.
+#[expect(
+    clippy::single_call_fn,
+    reason = "reads the page's query apart from the run that acts on it"
+)]
+fn fill_request(window: &web_sys::Window) -> Result<FillRequest, JsValue> {
+    let query = web_sys::UrlSearchParams::new_with_str(&window.location().search()?)?;
+    let Some(asked) = query.get("memory-fill") else {
+        return Ok(FillRequest::Unasked);
+    };
+    let Ok(mib) = asked.parse::<u64>() else {
+        return Err(JsValue::from_str(&format!(
+            "memory-fill={asked} is not a number of mebibytes"
+        )));
+    };
+    let cap = if mib == 0 { u64::MAX } else { mib.saturating_mul(MIB) };
+    Ok(FillRequest::Fill {
+        cap,
+        dirty: query.has("dirty"),
+    })
+}
+
+/// Fill the high-performance GPU's memory with up to `cap` bytes and say how that ended, as the JSON the module stores.
+///
+/// Each buffer is logged as it is taken, so a run the system kills mid-fill still leaves how far it reached in the
+/// runner's output. What stopped it is kept in the device's own words: the reason it refused more, which names the
+/// WebGPU call it refused, or the error that ended the fill, beside the mebibytes and buffers reached by then.
+#[expect(
+    clippy::single_call_fn,
+    reason = "the fill a query asks for, apart from the run that reads the query"
+)]
+async fn memory_fill(cap: u64, dirty: bool) -> serde_json::Value {
+    let options = wgpu::RequestAdapterOptions {
+        power_preference: wgpu::PowerPreference::HighPerformance,
+        ..wgpu::RequestAdapterOptions::default()
+    };
+    if let Err(problem) = tee_error_scopes() {
+        return json!({ "problem": format!("WebGPU memory: {}", describe_js_error(&problem)) });
+    }
+    let gpu = match et_gpu_probe::native::Gpu::open_with(&options).await {
+        Ok(gpu) => gpu,
+        Err(problem) => return json!({ "problem": format!("WebGPU memory: {problem}") }),
+    };
+    let reached = core::cell::Cell::new((0_u64, 0_usize));
+    let step = |bytes: u64, buffers: usize| {
+        reached.set((bytes, buffers));
+        log(&format!("memory fill: {} MiB in {buffers} buffers", bytes >> 20_u32));
+    };
+    let adapter = gpu.info().name;
+    let outcome = gpu.fill_memory(cap, dirty, step).await;
+    let (bytes, buffers) = reached.get();
+    let webgpu_error = js_sys::Reflect::get(&js_sys::global(), &JsValue::from_str(LAST_GPU_ERROR))
+        .ok()
+        .and_then(|error| error.as_string());
+    match outcome {
+        Ok(fill) => json!({
+            "adapter": adapter,
+            "dirty": dirty,
+            "mib": fill.bytes() >> 20_u32,
+            "buffers": fill.buffers(),
+            "refused": fill.refused(),
+            "reason": fill.reason(),
+            "webgpu_error": webgpu_error,
+        }),
+        Err(problem) => json!({
+            "adapter": adapter,
+            "dirty": dirty,
+            "mib": bytes >> 20_u32,
+            "buffers": buffers,
+            "error": problem.to_string(),
+            "webgpu_error": webgpu_error,
+        }),
+    }
+}
+
+/// Keep the class and message of every error a WebGPU error scope pops, in the global [`LAST_GPU_ERROR`].
+///
+/// wgpu's WebGPU backend keeps only an error's kind: an out-of-memory error reaches the caller as `Out of Memory`, its
+/// source the literal `<WebGPU Error>`, so the runtime's own words -- which say what it refused -- are read here, by
+/// wrapping `GPUDevice.prototype.popErrorScope` before any device is opened, as the probe page tees `requestDevice`.
+#[expect(
+    clippy::single_call_fn,
+    reason = "installs the tee apart from the fill that reads it"
+)]
+fn tee_error_scopes() -> Result<(), JsValue> {
+    let tee = js_sys::Function::new_no_args(concat!(
+        "const proto = globalThis.GPUDevice?.prototype;",
+        "if (!proto || proto.__etTeed) return;",
+        "const pop = proto.popErrorScope;",
+        "proto.popErrorScope = async function popErrorScope() {",
+        "  const error = await pop.call(this);",
+        "  if (error) globalThis.__etLastGpuError = `${error.constructor.name}: ${error.message}`;",
+        "  return error;",
+        "};",
+        "proto.__etTeed = true;",
+    ));
+    tee.call0(&JsValue::NULL).map(|_returned| ())
 }
 
 fn log(message: &str) {

@@ -124,16 +124,7 @@ signatures:
         device: "M5 Pro MacBook Pro"
         window: normal
       - browser: safari
-        browser_version: "27.2"
-        os: ios
-        cpu_arch: unknown
-        gpu: unknown
-        gpu_version: "Apple GPU"
-        backend: unknown
-        device: "iOS Simulator on M5 Pro MacBook Pro"
-        window: normal
-      - browser: safari
-        browser_version: "26.4"
+        browser_version: "26.4 to 27.2"
         os: ios
         cpu_arch: unknown
         gpu: unknown
@@ -170,6 +161,57 @@ signatures:
         gpu_version: "Apple GPU"
         backend: unknown
         device: "Playwright WebKit 27.2 (headless)"
+        window: normal
+      - browser: chromium
+        browser_version: "Claude 6.28899.6 (Chromium 156.0.8078.100)"
+        os: macos
+        os_version: "27.2.1"
+        cpu_arch: aarch64
+        gpu: apple
+        gpu_version: "Apple M5 Pro GPU"
+        backend: metal
+        device: "M5 Pro MacBook Pro"
+        window: normal
+      - browser: brave
+        browser_version: "158.0.0.0"
+        os: macos
+        os_version: "27.2.1"
+        cpu_arch: aarch64
+        cpu_version: "Apple M5 Pro"
+        gpu: unknown
+        backend: unknown
+        device: "M5 Pro MacBook Pro"
+        defence: "Shields farbling, on as Brave ships"
+        reported: "Brave"
+        window: normal
+      - browser: firefox
+        browser_version: "161.0"
+        os: macos
+        os_version: "27.2.1"
+        cpu_arch: aarch64
+        cpu_version: "Apple M5 Pro"
+        gpu: apple
+        backend: metal
+        device: "M5 Pro MacBook Pro"
+        reported: "ANGLE (Apple, ANGLE Metal Renderer: Apple M1), or similar"
+        window: normal
+      - browser: safari
+        browser_version: "26.6"
+        os: ios
+        cpu_arch: unknown
+        gpu: unknown
+        gpu_version: "Apple GPU"
+        backend: unknown
+        device: "iPhone 17"
+        window: normal
+      - browser: chrome
+        browser_version: "149.0.7827.137"
+        os: ios
+        cpu_arch: unknown
+        gpu: unknown
+        gpu_version: "Apple GPU"
+        backend: unknown
+        device: "iPhone 17"
         window: normal
     results:
       multiply_add: "33800000"
@@ -218,10 +260,11 @@ signatures:
       tanh: "????????"
       dot: "00000000"
   - interface: webgl1-combined
-    label: "Mali-G76 through opengl-es on android, SM-G973F -- WebGL 1 on chrome"
+    label: "ARM Mali-G76 on a Galaxy S10 (SM-G973F) and Mali-G57 MC3 on a Galaxy M32 (SM-M326B), through OpenGL ES on
+      Android -- WebGL 1 on Chrome"
     seen:
       - browser: chrome
-        browser_version: "157.0.8103.80"
+        browser_version: "157.0.8103.80 to 158.0.8127.44"
         os: android
         os_version: "12.0.0"
         cpu_arch: unknown
@@ -231,14 +274,14 @@ signatures:
         device: "SM-G973F"
         window: normal
       - browser: chrome
-        browser_version: "158.0.8127.44"
+        browser_version: "152.0.7977.54"
         os: android
-        os_version: "12.0.0"
+        os_version: "11.0.0"
         cpu_arch: unknown
         gpu: arm
-        gpu_version: "Mali-G76"
+        gpu_version: "Mali-G57 MC3"
         backend: opengl-es
-        device: "SM-G973F"
+        device: "SM-M326B"
         window: normal
     results:
       multiply_add: "33800000"
@@ -359,15 +402,6 @@ signatures:
         gpu_version: "NVIDIA GeForce 8800 GTX, or similar"
         backend: unknown
         device: "Dell Precision 5570"
-        window: normal
-      - browser: firefox
-        browser_version: "160.0"
-        os: linux
-        cpu_arch: unknown
-        gpu: unknown
-        gpu_version: "NVIDIA GeForce 8800 GTX, or similar"
-        backend: unknown
-        device: "Dell Precision 5570"
         defence: "privacy.fingerprintingProtection on"
         window: normal
       - browser: chromium
@@ -467,21 +501,23 @@ signatures:
         gpu_version: "Intel(R) HD Graphics, or similar"
         backend: unknown
         device: "Dell Precision 5570"
-        window: normal
-      - browser: firefox
-        browser_version: "160.0"
-        os: linux
-        cpu_arch: unknown
-        gpu: unknown
-        gpu_version: "Intel(R) HD Graphics, or similar"
-        backend: unknown
-        device: "Dell Precision 5570"
         defence: "privacy.fingerprintingProtection on"
         window: normal
       - browser: chromium
         browser_version: "Claude 5.11492.0 (Chromium 156.0.8078.75)"
         os: linux
         cpu_arch: x86_64
+        gpu: intel
+        gpu_version: "Mesa Intel(R) Iris(R) Xe Graphics (ADL GT2)"
+        backend: opengl-es
+        device: "Dell Precision 5570"
+        window: normal
+      - browser: chrome
+        browser_version: "157.0.8103.78"
+        os: linux
+        os_version: "Pop!_OS 24.04"
+        cpu_arch: x86_64
+        cpu_version: "12th Gen Intel(R) Core(TM) i7-12800H"
         gpu: intel
         gpu_version: "Mesa Intel(R) Iris(R) Xe Graphics (ADL GT2)"
         backend: opengl-es
@@ -981,8 +1017,9 @@ signatures:
       tanh: "????????"
       dot: "3f800000"
   - interface: webgl1-combined
-    label: "Qualcomm Adreno (TM) 330 and 530 through OpenGL ES on Android, Samsung Galaxy Note 3 (SM-N9005) and Sony
-      Xperia XZ (F8331) -- WebGL 1 on Chrome 95 and 133, and on Firefox 160 on the Xperia XZ"
+    label: "Qualcomm Adreno (TM) 330, 530, 610 and 750 through OpenGL ES on Android, Samsung Galaxy Note 3 (SM-N9005),
+      Sony Xperia XZ (F8331), CPH2727 and OnePlus 13R (CPH2691) -- WebGL 1 on Chrome 95, 133, 152, 157 and 158, and on
+      Firefox 160 on the Xperia XZ"
     seen:
       - browser: chrome
         browser_version: "95.0.4638.74"
@@ -1022,6 +1059,26 @@ signatures:
         gpu_version: "Adreno (TM) 610"
         backend: opengl-es
         device: "CPH2727"
+        window: normal
+      - browser: chrome
+        browser_version: "158.0.8127.42"
+        os: android
+        os_version: "16.0.0"
+        cpu_arch: unknown
+        gpu: qualcomm
+        gpu_version: "Adreno (TM) 610"
+        backend: opengl-es
+        device: "CPH2727"
+        window: normal
+      - browser: chrome
+        browser_version: "152.0.7977.54"
+        os: android
+        os_version: "15.0.0"
+        cpu_arch: unknown
+        gpu: qualcomm
+        gpu_version: "Adreno (TM) 750"
+        backend: opengl-es
+        device: "CPH2691"
         window: normal
     results:
       multiply_add: "00000000"
@@ -1112,10 +1169,10 @@ signatures:
       tanh: "????????"
       dot: "3f800000"
   - interface: webgl1-combined
-    label: "Mali-G76 through opengl-es on android, SM-G973F -- WebGL 1 on chromium"
+    label: "ARM Mali-G76 through OpenGL ES on Android, Galaxy S10 (SM-G973F) -- WebGL 1 on Samsung Internet 31"
     seen:
-      - browser: chromium
-        browser_version: "SamsungBrowser 31.0 (Chromium 148.0.0.47)"
+      - browser: samsung-internet
+        browser_version: "31"
         os: android
         os_version: "12.0.0"
         cpu_arch: unknown
@@ -1170,3 +1227,114 @@ signatures:
       atan2: "3d087b99"
       tanh: "????????"
       dot: "00000000"
+  - interface: webgl1-combined
+    label: "PowerVR C-Series CXTP-48-1536 MC1 through vulkan on android, Pixel 11 -- WebGL 1 on chrome"
+    seen:
+      - browser: chrome
+        browser_version: "152.0.7977.54"
+        os: android
+        os_version: "17.0.0"
+        cpu_arch: unknown
+        gpu: imgtec
+        gpu_version: "PowerVR C-Series CXTP-48-1536 MC1"
+        backend: vulkan
+        device: "Pixel 11"
+        window: normal
+    results:
+      multiply_add: "33800000"
+      fma: "????????"
+      swamped_sum: "40800000"
+      divide: "3eaaaaab"
+      subnormal_product: "00000000"
+      sqrt: "3fddb3d7"
+      inverse_sqrt: "3f13cd3a"
+      sin: "3dcc7576"
+      cos: "3f7eb899"
+      tan: "3dcd7c43"
+      exp: "3f8d763e"
+      log: "3f8c9f54"
+      pow: "3f8edd1f"
+      atan2: "3d087b98"
+      tanh: "????????"
+      dot: "40000000"
+  - interface: webgl1-combined
+    label: "Samsung Xclipse 940 through vulkan on android, SM-S921B -- WebGL 1 on chrome"
+    seen:
+      - browser: chrome
+        browser_version: "152.0.7977.54"
+        os: android
+        os_version: "16.0.0"
+        cpu_arch: unknown
+        gpu: "samsung"
+        gpu_version: "Samsung Xclipse 940"
+        backend: vulkan
+        device: "SM-S921B"
+        window: normal
+    results:
+      multiply_add: "00000000"
+      fma: "????????"
+      swamped_sum: "00000000"
+      divide: "3eaaaaaa"
+      subnormal_product: "00000000"
+      sqrt: "3fddb3d7"
+      inverse_sqrt: "3f13cd3a"
+      sin: "3dcc7577"
+      cos: "3f7eb897"
+      tan: "3dcd7c45"
+      exp: "3f8d763e"
+      log: "3f8c9f54"
+      pow: "3f8edd20"
+      atan2: "3d087b99"
+      tanh: "????????"
+      dot: "00000000"
+  - interface: webgl1-combined
+    label: "Mali-G715 on a Pixel 8, Mali-G720-Immortalis MC12 on a Galaxy Tab S10 Plus (SM-X826B) and PowerVR D-Series
+      DXT-48-1536 on a Pixel 10, through OpenGL ES on Android -- WebGL 1 on Chrome"
+    seen:
+      - browser: chrome
+        browser_version: "152.0.7977.54"
+        os: android
+        os_version: "14.0.0"
+        cpu_arch: unknown
+        gpu: arm
+        gpu_version: "Mali-G715"
+        backend: opengl-es
+        device: "Pixel 8"
+        window: normal
+      - browser: chrome
+        browser_version: "152.0.7977.54"
+        os: android
+        os_version: "15.0.0"
+        cpu_arch: unknown
+        gpu: arm
+        gpu_version: "Mali-G720-Immortalis MC12"
+        backend: opengl-es
+        device: "SM-X826B"
+        window: normal
+      - browser: chrome
+        browser_version: "152.0.7977.54"
+        os: android
+        os_version: "16.0.0"
+        cpu_arch: unknown
+        gpu: imgtec
+        gpu_version: "PowerVR D-Series DXT-48-1536"
+        backend: opengl-es
+        device: "Pixel 10"
+        window: normal
+    results:
+      multiply_add: "33800000"
+      fma: "????????"
+      swamped_sum: "40800000"
+      divide: "3eaaa000"
+      subnormal_product: "00000000"
+      sqrt: "3fddc000"
+      inverse_sqrt: "3f13c000"
+      sin: "3dcc8000"
+      cos: "3f7ec000"
+      tan: "3dcd8000"
+      exp: "3f8d8000"
+      log: "3f8ca000"
+      pow: "3f8ee000"
+      atan2: "3d088000"
+      tanh: "????????"
+      dot: "40000000"

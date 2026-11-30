@@ -109,48 +109,57 @@ const teeWebgpu = () => {
   };
 };
 
-// Submit every probe set to the registry the server serves, labelling each explicitly as Playwright's WebKit and its
-// version so a build that reads as Safari is not filed as Safari. The device field and every editable label are
-// rewritten before the page posts: the row keeps browser=safari (the user agent's own word) but gains a device naming
-// Playwright WebKit, and each label names it in place of the bare browser.
+// Submit the probe sets the registry the server serves does not yet record, labelling each explicitly as Playwright's
+// WebKit and its version so a build that reads as Safari is not filed as Safari. The page offers no button when there
+// is nothing new to send, which is said and is no failure. The device field is filled before the page posts: the row
+// keeps browser=safari (the user agent's own word) but gains a device naming Playwright WebKit, which every label the
+// page makes as it sends then names too.
 const submit = async (page) => {
-  await page
+  const finished = await page
     .waitForFunction(
-      () => {
-        const button = document.getElementById("submit-all");
-        return button && !button.hidden && !button.disabled;
-      },
+      () => /^(Probed|The probes could not run)/.test(document.getElementById("status")?.textContent ?? ""),
       undefined,
       { timeout: 60000 },
     )
-    .catch((error) => say(`submit button never readied: ${error.message}`));
-  const labelled = await page.evaluate((isHeadless) => {
-    const value = (id) => document.getElementById(id)?.value ?? "";
-    const browser = value("browser");
-    const version = value("browser_version");
+    .then(() => true)
+    .catch((error) => {
+      say(`the run never finished: ${error.message}`);
+      return false;
+    });
+  // A run that never finished has nothing to submit, but that is a failure, not a registry already complete.
+  if (!finished) {
+    process.exitCode = 1;
+    return;
+  }
+  const offered = await page.evaluate(() => {
+    const button = document.getElementById("submit-all");
+    return Boolean(button && !button.hidden && !button.disabled);
+  });
+  if (!offered) {
+    say("submit: nothing new to submit, as the registry already records every informative probe set");
+    return;
+  }
+  const device = await page.evaluate((isHeadless) => {
+    const version = document.getElementById("browser_version")?.value ?? "";
     const suffix = isHeadless ? " (headless)" : "";
-    const device = `Playwright WebKit ${version}${suffix}`.replace(/\s+/g, " ").trim();
+    const named = `Playwright WebKit ${version}${suffix}`.replace(/\s+/g, " ").trim();
     const field = document.getElementById("device");
-    if (field) field.value = device;
-    const was = [browser, version].filter(Boolean).join(" ");
-    const labels = [...document.querySelectorAll("input[id$='-label']")];
-    for (const input of labels) {
-      let text = input.value;
-      if (was) text = text.split(was).join(device);
-      if (browser) text = text.split(browser).join(device);
-      input.value = text;
-    }
-    return { device, labels: labels.map((input) => input.value) };
+    if (field) field.value = named;
+    return named;
   }, headless);
-  say(`device row: ${labelled.device}`);
-  for (const label of labelled.labels) say(`label: ${label}`);
+  say(`device row: ${device}`);
   await page.click("#submit-all");
   await page
     .waitForFunction(() => /Submitted|Not submitted/.test(document.getElementById("status").textContent), undefined, {
       timeout: 120000,
     })
     .catch((error) => say(`submit wait ended: ${error.message}`));
-  say(`submit:\n${await page.evaluate(() => document.getElementById("status").textContent)}`);
+  const told = await page.evaluate(() => {
+    const textOf = (id) => document.getElementById(id)?.textContent ?? "";
+    return [textOf("status"), textOf("submitted-lines")].join("\n");
+  });
+  say(`submit:\n${told}`);
+  if (!told.startsWith("Submitted")) process.exitCode = 1;
 };
 
 const main = async () => {

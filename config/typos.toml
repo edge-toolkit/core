@@ -24,11 +24,11 @@ locale = "en-au"
 # `setp.eq` and the like are PTX's set-predicate instruction, in cuda-probe's hand-written PTX, not a misspelling of
 # "step". Anchored to the instruction's `.` and comparison so bare "setp" is still flagged.
 # A quoted run of exactly eight hex digits is a probe result in the GPU probe registry, as `lane2: "ba30e85d"`, a word
-# of bits whose letters can spell a near-word such as "ba". Anchored to the quotes and the length, so the labels and
-# prose beside them in the same files are still checked.
+# of bits whose letters can spell a near-word such as "ba"; a canvas's `pixels` joins four such words with dashes.
+# Anchored to the quotes and the lengths, so the labels and prose beside them in the same files are still checked.
 extend-ignore-re = [
   "Functionality is equivelant to",
-  "\"[0-9a-f]{8}\"",
+  "\"[0-9a-f]{8}(-[0-9a-f]{8}){0,3}\"",
   "lod-(min|max)-clamp",
   "setp\\.(eq|ne|lt|le|gt|ge)\\b",
   "std\\.compress\\.flate",
@@ -38,6 +38,8 @@ extend-ignore-re = [
 [default.extend-identifiers]
 # ZINK_ prefixes the settings of Zink, Mesa's OpenGL driver on Vulkan, not a misspelling of "zinc".
 ZINK_ = "ZINK_"
+# Immortalis is Arm's line of Mali GPUs, as a Galaxy Tab S10 Plus's Mali-G720-Immortalis MC12, not "Immortals".
+Immortalis = "Immortalis"
 ser2net = "ser2net"
 # textureLod is GLSL's sampling function that names its level of detail, not a misspelling of "load".
 textureLod = "textureLod"

@@ -5,22 +5,6 @@ signatures:
       Chromium, Brave, Safari and Deno"
     seen:
       - browser: none
-        os: macos
-        cpu_arch: x86_64
-        gpu: amd
-        gpu_version: "AMD Radeon Pro 5300M"
-        backend: metal
-        window: none
-      - browser: none
-        os: linux
-        cpu_arch: aarch64
-        gpu: nvidia
-        gpu_version: "NVIDIA GB10"
-        driver_version: "580.178.4.0"
-        api_version: "Vulkan 1.4.312"
-        backend: vulkan
-        window: none
-      - browser: none
         os: linux
         os_version: "Ubuntu 22.04"
         cpu_arch: x86_64
@@ -109,20 +93,6 @@ signatures:
         backend: metal
         device: "MacBook Pro (16-inch, 2019)"
         window: normal
-      - browser: none
-        os: linux
-        os_version: "Pop!_OS 24.04"
-        cpu_arch: x86_64
-        cpu_version: "12th Gen Intel(R) Core(TM) i7-12800H"
-        gpu: nvidia
-        gpu_version: "NVIDIA RTX A1000 Laptop GPU"
-        driver_version: "595.104.2.0"
-        api_version: "Vulkan 1.4.329"
-        backend: vulkan
-        device: "Dell Precision 5570"
-        runtime: "wgpu 29.0.4, built for x86_64-unknown-linux-gnu"
-        window: none
-        date: "2026-11-24"
       - browser: deno
         browser_version: "deno_runtime 0.268.0, deno_webgpu 0.227.0"
         os: linux
@@ -582,15 +552,6 @@ signatures:
     seen:
       - browser: none
         os: linux
-        cpu_arch: aarch64
-        gpu: mesa
-        gpu_version: "llvmpipe (LLVM 20.1.2, 128 bits)"
-        driver_version: "25.2.8"
-        api_version: "Vulkan 1.4.318"
-        backend: vulkan
-        window: none
-      - browser: none
-        os: linux
         os_version: "Ubuntu 24.04"
         cpu_arch: aarch64
         cpu_version: "Neoverse-N2"
@@ -719,20 +680,6 @@ signatures:
         window: none
         date: "2026-11-23"
         source: "https://github.com/edge-toolkit/core/actions/runs/45225204449"
-      - browser: none
-        os: linux
-        os_version: "Pop!_OS 24.04"
-        cpu_arch: x86_64
-        cpu_version: "12th Gen Intel(R) Core(TM) i7-12800H"
-        gpu: mesa
-        gpu_version: "llvmpipe (LLVM 20.1.2, 256 bits)"
-        driver_version: "26.1.6"
-        api_version: "Vulkan 1.4.354"
-        backend: vulkan
-        device: "Dell Precision 5570"
-        runtime: "wgpu 29.0.4, built for x86_64-unknown-linux-gnu"
-        window: none
-        date: "2026-11-24"
       - browser: none
         os: linux
         os_version: "Pop!_OS 24.04"
@@ -876,13 +823,6 @@ signatures:
     label: "Apple M5 Pro GPU and an iPhone 17's Apple GPU, Metal, macOS and iOS -- wgpu alone and WebGPU on Chrome, Edge,
       Brave 1.100, Firefox and Safari, and Chrome 158 on the iPhone 17"
     seen:
-      - browser: none
-        os: macos
-        cpu_arch: aarch64
-        gpu: apple
-        gpu_version: "Apple M5 Pro"
-        backend: metal
-        window: none
       - browser: chrome
         browser_version: "157.0.8103.79"
         os: macos
@@ -994,7 +934,7 @@ signatures:
         window: none
         date: "2026-11-24"
       - browser: chrome
-        browser_version: "158.0.8127.35"
+        browser_version: "149.0.7827.137 to 158.0.8127.35"
         os: ios
         cpu_arch: unknown
         gpu: apple
@@ -1023,6 +963,36 @@ signatures:
         backend: metal
         device: "Playwright WebKit 27.2 (headless)"
         window: normal
+      - browser: chromium
+        browser_version: "Claude 6.28899.6 (Chromium 156.0.8078.100)"
+        os: macos
+        os_version: "27.2.1"
+        cpu_arch: aarch64
+        gpu: apple
+        gpu_version: "Apple M5 Pro GPU"
+        backend: metal
+        device: "M5 Pro MacBook Pro"
+        reported: "metal-3"
+        window: normal
+      - browser: firefox
+        browser_version: "161.0"
+        os: macos
+        os_version: "27.2.1"
+        cpu_arch: aarch64
+        cpu_version: "Apple M5 Pro"
+        gpu: unknown
+        backend: metal
+        device: "M5 Pro MacBook Pro"
+        window: normal
+      - browser: safari
+        browser_version: "26.6"
+        os: ios
+        cpu_arch: unknown
+        gpu: apple
+        gpu_version: "apple"
+        backend: metal
+        device: "iPhone 17"
+        window: normal
     results:
       unorm8_quarter: "0000000a"
       unorm8_half: "0000000b"
@@ -1037,13 +1007,6 @@ signatures:
   - interface: webgpu-clear
     label: "Intel(R) UHD Graphics 630 through metal on macos x86_64 -- wgpu, no browser"
     seen:
-      - browser: none
-        os: macos
-        cpu_arch: x86_64
-        gpu: intel
-        gpu_version: "Intel(R) UHD Graphics 630"
-        backend: metal
-        window: none
       - browser: none
         os: macos
         os_version: "26.6.1"
@@ -1145,11 +1108,12 @@ signatures:
       half_subnormal: "00000010"
       half_overflow: "00007bff"
   - interface: webgpu-clear
-    label: "ARM Mali-G76 (bifrost) on a Galaxy S10 and Intel UHD Graphics 630 on Linux, through Vulkan -- wgpu alone
-      and WebGPU on Chrome and Chromium"
+    label: "ARM Mali-G76 (bifrost) on a Galaxy S10, Mali-G715 on a Pixel 8, Mali-G720-Immortalis MC12 on a Galaxy Tab
+      S10 Plus and Intel UHD Graphics 630 on Linux, through Vulkan -- wgpu alone and WebGPU on Chrome, Chromium and
+      Samsung Internet"
     seen:
       - browser: chrome
-        browser_version: "157.0.8103.80"
+        browser_version: "157.0.8103.80 to 158.0.8127.44"
         os: android
         os_version: "12.0.0"
         cpu_arch: unknown
@@ -1250,8 +1214,8 @@ signatures:
         runtime: "wgpu 29.0.4, built for x86_64-unknown-linux-gnu"
         window: none
         date: "2026-11-25"
-      - browser: chrome
-        browser_version: "158.0.8127.44"
+      - browser: samsung-internet
+        browser_version: "31"
         os: android
         os_version: "12.0.0"
         cpu_arch: unknown
@@ -1260,15 +1224,27 @@ signatures:
         backend: vulkan
         device: "SM-G973F"
         window: normal
-      - browser: chromium
-        browser_version: "SamsungBrowser 31.0 (Chromium 148.0.0.47)"
+      - browser: chrome
+        browser_version: "152.0.7977.54"
         os: android
-        os_version: "12.0.0"
+        os_version: "14.0.0"
         cpu_arch: unknown
         gpu: arm
-        gpu_version: "bifrost"
+        gpu_version: "Mali-G715"
         backend: vulkan
-        device: "SM-G973F"
+        device: "Pixel 8"
+        reported: "valhall"
+        window: normal
+      - browser: chrome
+        browser_version: "152.0.7977.54"
+        os: android
+        os_version: "15.0.0"
+        cpu_arch: unknown
+        gpu: arm
+        gpu_version: "Mali-G720-Immortalis MC12"
+        backend: vulkan
+        device: "SM-X826B"
+        reported: "gen-5"
         window: normal
     results:
       unorm8_quarter: "0000000a"
@@ -1419,19 +1395,6 @@ signatures:
         window: none
         date: "2026-11-23"
         source: "https://github.com/edge-toolkit/core/actions/runs/45225204449"
-      - browser: none
-        os: windows
-        os_version: "11 (26200)"
-        cpu_arch: x86_64
-        cpu_version: "AMD Ryzen 7 7730U with Radeon Graphics"
-        gpu: microsoft
-        gpu_version: "Microsoft Basic Render Driver"
-        driver_version: "10.0.26100.9711"
-        backend: d3d12
-        device: "HP EliteBook 645 G10"
-        runtime: "wgpu 29.0.4, built for x86_64-pc-windows-gnullvm"
-        window: none
-        date: "2026-11-24"
       - browser: firefox
         browser_version: "160.0"
         os: windows
@@ -1483,20 +1446,6 @@ signatures:
     label: "Intel(R) Iris(R) Xe Graphics (ADL GT2) through vulkan on linux Pop!_OS 24.04 x86_64, Dell Precision 5570 --
       wgpu, no browser"
     seen:
-      - browser: none
-        os: linux
-        os_version: "Pop!_OS 24.04"
-        cpu_arch: x86_64
-        cpu_version: "12th Gen Intel(R) Core(TM) i7-12800H"
-        gpu: intel
-        gpu_version: "Intel(R) Iris(R) Xe Graphics (ADL GT2)"
-        driver_version: "26.1.6"
-        api_version: "Vulkan 1.4.354"
-        backend: vulkan
-        device: "Dell Precision 5570"
-        runtime: "wgpu 29.0.4, built for x86_64-unknown-linux-gnu"
-        window: none
-        date: "2026-11-24"
       - browser: deno
         browser_version: "deno_runtime 0.268.0, deno_webgpu 0.227.0"
         os: linux
@@ -1567,15 +1516,6 @@ signatures:
   - interface: webgpu-clear
     label: "SwiftShader (software renderer) through vulkan on linux, Dell Precision 5570 -- WebGPU on chrome"
     seen:
-      - browser: chrome
-        browser_version: "157.0.8103.78"
-        os: linux
-        cpu_arch: x86_64
-        gpu: google
-        gpu_version: "SwiftShader (software renderer)"
-        backend: vulkan
-        device: "Dell Precision 5570"
-        window: normal
       - browser: chromium
         browser_version: "157.0.8103.78"
         os: linux
@@ -1636,6 +1576,17 @@ signatures:
         backend: vulkan
         device: "ASUS TUF H370-PRO GAMING"
         environment: "EGL_PLATFORM=wayland INTEL_DEBUG=nofc"
+        window: normal
+      - browser: chrome
+        browser_version: "157.0.8103.78"
+        os: linux
+        os_version: "Pop!_OS 24.04"
+        cpu_arch: x86_64
+        cpu_version: "12th Gen Intel(R) Core(TM) i7-12800H"
+        gpu: google
+        gpu_version: "SwiftShader (software renderer)"
+        backend: vulkan
+        device: "Dell Precision 5570"
         window: normal
     results:
       unorm8_quarter: "0000000a"
@@ -1754,36 +1705,10 @@ signatures:
       half_subnormal: "00000010"
       half_overflow: "00007bff"
   - interface: webgpu-clear
-    label: "AMD Radeon (TM) Graphics through Vulkan, Direct3D 12 and OpenGL on Windows x86_64, HP EliteBook 645 G10 --
-      wgpu alone and WebGPU on Chrome, Edge, Firefox and Deno"
+    label: "AMD Radeon (TM) Graphics through Vulkan, Direct3D 12 and OpenGL on Windows x86_64, HP EliteBook 645 G10; and
+      Adreno (TM) 610 and 750 and PowerVR C-Series CXTP-48-1536 MC1 and D-Series DXT-48-1536 through Vulkan on Android,
+      CPH2727, OnePlus 13R (CPH2691), Pixel 11 and Pixel 10 -- wgpu alone and WebGPU on Chrome, Edge, Firefox and Deno"
     seen:
-      - browser: none
-        os: windows
-        os_version: "11 (26200)"
-        cpu_arch: x86_64
-        cpu_version: "AMD Ryzen 7 7730U with Radeon Graphics"
-        gpu: amd
-        gpu_version: "AMD Radeon (TM) Graphics"
-        driver_version: "2.0.279"
-        api_version: "Vulkan 1.3.260"
-        backend: vulkan
-        device: "HP EliteBook 645 G10"
-        runtime: "wgpu 29.0.4, built for x86_64-pc-windows-gnullvm"
-        window: none
-        date: "2026-11-24"
-      - browser: none
-        os: windows
-        os_version: "11 (26200)"
-        cpu_arch: x86_64
-        cpu_version: "AMD Ryzen 7 7730U with Radeon Graphics"
-        gpu: amd
-        gpu_version: "AMD Radeon (TM) Graphics"
-        driver_version: "31.0.21925.1001"
-        backend: d3d12
-        device: "HP EliteBook 645 G10"
-        runtime: "wgpu 29.0.4, built for x86_64-pc-windows-gnullvm"
-        window: none
-        date: "2026-11-24"
       - browser: chrome
         browser_version: "158.0.8127.36"
         os: windows
@@ -1925,6 +1850,49 @@ signatures:
         gpu_version: "adreno-6xx"
         backend: vulkan
         device: "CPH2727"
+        window: normal
+      - browser: chrome
+        browser_version: "158.0.8127.42"
+        os: android
+        os_version: "16.0.0"
+        cpu_arch: unknown
+        gpu: qualcomm
+        gpu_version: "Adreno (TM) 610"
+        backend: vulkan
+        device: "CPH2727"
+        reported: "adreno-6xx"
+        window: normal
+      - browser: chrome
+        browser_version: "152.0.7977.54"
+        os: android
+        os_version: "17.0.0"
+        cpu_arch: unknown
+        gpu: imgtec
+        gpu_version: "PowerVR C-Series CXTP-48-1536 MC1"
+        backend: vulkan
+        device: "Pixel 11"
+        window: normal
+      - browser: chrome
+        browser_version: "152.0.7977.54"
+        os: android
+        os_version: "15.0.0"
+        cpu_arch: unknown
+        gpu: qualcomm
+        gpu_version: "Adreno (TM) 750"
+        backend: vulkan
+        device: "CPH2691"
+        reported: "adreno-7xx"
+        window: normal
+      - browser: chrome
+        browser_version: "152.0.7977.54"
+        os: android
+        os_version: "16.0.0"
+        cpu_arch: unknown
+        gpu: imgtec
+        gpu_version: "PowerVR D-Series DXT-48-1536"
+        backend: vulkan
+        device: "Pixel 10"
+        reported: "d-series"
         window: normal
     results:
       unorm8_quarter: "0000000a"

@@ -3,29 +3,6 @@ signatures:
     label: "NVIDIA RTX A1000 Laptop GPU and NVIDIA GB10 through Vulkan on Linux x86_64 and arm64 -- wgpu alone and
       WebGPU on Deno"
     seen:
-      - browser: none
-        os: linux
-        cpu_arch: aarch64
-        gpu: nvidia
-        gpu_version: "NVIDIA GB10"
-        driver_version: "580.178.4.0"
-        api_version: "Vulkan 1.4.312"
-        backend: vulkan
-        window: none
-      - browser: none
-        os: linux
-        os_version: "Pop!_OS 24.04"
-        cpu_arch: x86_64
-        cpu_version: "12th Gen Intel(R) Core(TM) i7-12800H"
-        gpu: nvidia
-        gpu_version: "NVIDIA RTX A1000 Laptop GPU"
-        driver_version: "595.104.2.0"
-        api_version: "Vulkan 1.4.329"
-        backend: vulkan
-        device: "Dell Precision 5570"
-        runtime: "wgpu 29.0.4, built for x86_64-unknown-linux-gnu"
-        window: none
-        date: "2026-11-24"
       - browser: deno
         browser_version: "deno_runtime 0.268.0, deno_webgpu 0.227.0"
         os: linux
@@ -148,20 +125,6 @@ signatures:
         window: none
         date: "2026-11-23"
         source: "https://github.com/edge-toolkit/core/actions/runs/45225204449"
-      - browser: none
-        os: linux
-        os_version: "Pop!_OS 24.04"
-        cpu_arch: x86_64
-        cpu_version: "12th Gen Intel(R) Core(TM) i7-12800H"
-        gpu: mesa
-        gpu_version: "llvmpipe (LLVM 20.1.2, 256 bits)"
-        driver_version: "26.1.6"
-        api_version: "Vulkan 1.4.354"
-        backend: vulkan
-        device: "Dell Precision 5570"
-        runtime: "wgpu 29.0.4, built for x86_64-unknown-linux-gnu"
-        window: none
-        date: "2026-11-24"
       - browser: none
         os: linux
         os_version: "Pop!_OS 24.04"
@@ -348,15 +311,6 @@ signatures:
         backend: vulkan
         device: "Dell Precision 5570"
         window: normal
-      - browser: chrome
-        browser_version: "157.0.8103.78"
-        os: linux
-        cpu_arch: x86_64
-        gpu: google
-        gpu_version: "SwiftShader (software renderer)"
-        backend: vulkan
-        device: "Dell Precision 5570"
-        window: normal
       - browser: none
         os: linux
         os_version: "Pop!_OS 24.04"
@@ -419,32 +373,6 @@ signatures:
         device: "Dell Precision 5570"
         defence: "Shields farbling, on as Brave ships"
         window: normal
-      - browser: none
-        os: windows
-        os_version: "11 (26200)"
-        cpu_arch: x86_64
-        cpu_version: "AMD Ryzen 7 7730U with Radeon Graphics"
-        gpu: amd
-        gpu_version: "AMD Radeon (TM) Graphics"
-        driver_version: "31.0.21925.1001"
-        backend: d3d12
-        device: "HP EliteBook 645 G10"
-        runtime: "wgpu 29.0.4, built for x86_64-pc-windows-gnullvm"
-        window: none
-        date: "2026-11-24"
-      - browser: none
-        os: windows
-        os_version: "11 (26200)"
-        cpu_arch: x86_64
-        cpu_version: "AMD Ryzen 7 7730U with Radeon Graphics"
-        gpu: microsoft
-        gpu_version: "Microsoft Basic Render Driver"
-        driver_version: "10.0.26100.9711"
-        backend: d3d12
-        device: "HP EliteBook 645 G10"
-        runtime: "wgpu 29.0.4, built for x86_64-pc-windows-gnullvm"
-        window: none
-        date: "2026-11-24"
       - browser: chrome
         browser_version: "158.0.8127.36"
         os: windows
@@ -898,6 +826,28 @@ signatures:
         backend: vulkan
         device: "CPH2727"
         window: normal
+      - browser: chrome
+        browser_version: "158.0.8127.42"
+        os: android
+        os_version: "16.0.0"
+        cpu_arch: unknown
+        gpu: qualcomm
+        gpu_version: "Adreno (TM) 610"
+        backend: vulkan
+        device: "CPH2727"
+        reported: "adreno-6xx"
+        window: normal
+      - browser: chrome
+        browser_version: "157.0.8103.78"
+        os: linux
+        os_version: "Pop!_OS 24.04"
+        cpu_arch: x86_64
+        cpu_version: "12th Gen Intel(R) Core(TM) i7-12800H"
+        gpu: google
+        gpu_version: "SwiftShader (software renderer)"
+        backend: vulkan
+        device: "Dell Precision 5570"
+        window: normal
     results:
       multiply_add: "????????"
       fma: "????????"
@@ -918,13 +868,6 @@ signatures:
   - interface: webgpu-f16-combined
     label: "Apple M5 Pro GPU through Metal on macOS -- wgpu alone and WebGPU on Firefox 160 and Safari 27.2"
     seen:
-      - browser: none
-        os: macos
-        cpu_arch: aarch64
-        gpu: apple
-        gpu_version: "Apple M5 Pro"
-        backend: metal
-        window: none
       - browser: firefox
         browser_version: "160.0"
         os: macos
@@ -973,6 +916,16 @@ signatures:
         runtime: "wgpu 29.0.4, built for aarch64-apple-darwin"
         window: none
         date: "2026-11-24"
+      - browser: firefox
+        browser_version: "161.0"
+        os: macos
+        os_version: "27.2.1"
+        cpu_arch: aarch64
+        cpu_version: "Apple M5 Pro"
+        gpu: unknown
+        backend: metal
+        device: "M5 Pro MacBook Pro"
+        window: normal
     results:
       multiply_add: "00001000"
       fma: "00001000"
@@ -1067,6 +1020,17 @@ signatures:
         device: "M4 MacBook Air"
         reported: "metal-3"
         window: normal
+      - browser: chromium
+        browser_version: "Claude 6.28899.6 (Chromium 156.0.8078.100)"
+        os: macos
+        os_version: "27.2.1"
+        cpu_arch: aarch64
+        gpu: apple
+        gpu_version: "Apple M5 Pro GPU"
+        backend: metal
+        device: "M5 Pro MacBook Pro"
+        reported: "metal-3"
+        window: normal
     results:
       multiply_add: "00001000"
       fma: "00001000"
@@ -1087,13 +1051,6 @@ signatures:
   - interface: webgpu-f16-combined
     label: "AMD Radeon Pro 5300M through metal on macos x86_64 -- wgpu, no browser"
     seen:
-      - browser: none
-        os: macos
-        cpu_arch: x86_64
-        gpu: amd
-        gpu_version: "AMD Radeon Pro 5300M"
-        backend: metal
-        window: none
       - browser: none
         os: macos
         os_version: "26.7.3"
@@ -1147,15 +1104,10 @@ signatures:
       tanh: "00002e62"
       dot: "00003c00"
   - interface: webgpu-f16-combined
-    label: "Intel(R) UHD Graphics 630 through metal on macos x86_64 -- wgpu, no browser"
+    label: "Intel UHD Graphics 630 on a MacBook Pro (16-inch, 2019) and the Apple Paravirtual device of the GitHub
+      Actions macOS 15 and 26 runner images, through Metal on macOS x86_64 -- wgpu alone, and WebGPU on Chrome 158 and
+      Deno"
     seen:
-      - browser: none
-        os: macos
-        cpu_arch: x86_64
-        gpu: intel
-        gpu_version: "Intel(R) UHD Graphics 630"
-        backend: metal
-        window: none
       - browser: none
         os: macos
         os_version: "26.6.1"
@@ -1238,15 +1190,6 @@ signatures:
     label: "llvmpipe (LLVM 20.1.2, 128 and 256 bits) through Vulkan on Linux arm64 and x86_64, GitHub runners and
       NVIDIA DGX Spark -- wgpu alone and WebGPU on Deno"
     seen:
-      - browser: none
-        os: linux
-        cpu_arch: aarch64
-        gpu: mesa
-        gpu_version: "llvmpipe (LLVM 20.1.2, 128 bits)"
-        driver_version: "25.2.8"
-        api_version: "Vulkan 1.4.318"
-        backend: vulkan
-        window: none
       - browser: none
         os: linux
         os_version: "Ubuntu 24.04"
@@ -1352,10 +1295,11 @@ signatures:
       tanh: "00002e64"
       dot: "00004000"
   - interface: webgpu-f16-combined
-    label: "bifrost through vulkan on android, SM-G973F -- WebGPU on chrome"
+    label: "ARM Mali-G76 (bifrost) through Vulkan on Android, Galaxy S10 (SM-G973F) -- WebGPU on Chrome and Samsung
+      Internet 31"
     seen:
       - browser: chrome
-        browser_version: "157.0.8103.80"
+        browser_version: "157.0.8103.80 to 158.0.8127.44"
         os: android
         os_version: "12.0.0"
         cpu_arch: unknown
@@ -1364,18 +1308,8 @@ signatures:
         backend: vulkan
         device: "SM-G973F"
         window: normal
-      - browser: chrome
-        browser_version: "158.0.8127.44"
-        os: android
-        os_version: "12.0.0"
-        cpu_arch: unknown
-        gpu: arm
-        gpu_version: "bifrost"
-        backend: vulkan
-        device: "SM-G973F"
-        window: normal
-      - browser: chromium
-        browser_version: "SamsungBrowser 31.0 (Chromium 148.0.0.47)"
+      - browser: samsung-internet
+        browser_version: "31"
         os: android
         os_version: "12.0.0"
         cpu_arch: unknown
@@ -1589,20 +1523,6 @@ signatures:
     label: "Intel Iris Xe Graphics (ADL GT2) and UHD Graphics 630 (CFL GT2) through Vulkan on Linux x86_64, Dell
       Precision 5570 and ASUS TUF H370-PRO GAMING -- wgpu alone and WebGPU on Chrome, Chromium and Deno"
     seen:
-      - browser: none
-        os: linux
-        os_version: "Pop!_OS 24.04"
-        cpu_arch: x86_64
-        cpu_version: "12th Gen Intel(R) Core(TM) i7-12800H"
-        gpu: intel
-        gpu_version: "Intel(R) Iris(R) Xe Graphics (ADL GT2)"
-        driver_version: "26.1.6"
-        api_version: "Vulkan 1.4.354"
-        backend: vulkan
-        device: "Dell Precision 5570"
-        runtime: "wgpu 29.0.4, built for x86_64-unknown-linux-gnu"
-        window: none
-        date: "2026-11-24"
       - browser: deno
         browser_version: "deno_runtime 0.268.0, deno_webgpu 0.227.0"
         os: linux
@@ -1826,20 +1746,6 @@ signatures:
         cpu_version: "AMD Ryzen 7 7730U with Radeon Graphics"
         gpu: amd
         gpu_version: "AMD Radeon (TM) Graphics"
-        driver_version: "2.0.279"
-        api_version: "Vulkan 1.3.260"
-        backend: vulkan
-        device: "HP EliteBook 645 G10"
-        runtime: "wgpu 29.0.4, built for x86_64-pc-windows-gnullvm"
-        window: none
-        date: "2026-11-24"
-      - browser: none
-        os: windows
-        os_version: "11 (26200)"
-        cpu_arch: x86_64
-        cpu_version: "AMD Ryzen 7 7730U with Radeon Graphics"
-        gpu: amd
-        gpu_version: "AMD Radeon (TM) Graphics"
         driver: "AMD proprietary driver"
         driver_version: "2.0.279"
         api_version: "Vulkan 1.3.260"
@@ -2007,7 +1913,16 @@ signatures:
     label: "Apple GPU through Metal on iOS, iPhone 17 -- WebGPU on Chrome 158"
     seen:
       - browser: chrome
-        browser_version: "158.0.8127.35"
+        browser_version: "149.0.7827.137 to 158.0.8127.35"
+        os: ios
+        cpu_arch: unknown
+        gpu: apple
+        gpu_version: "apple"
+        backend: metal
+        device: "iPhone 17"
+        window: normal
+      - browser: safari
+        browser_version: "26.6"
         os: ios
         cpu_arch: unknown
         gpu: apple
@@ -2090,3 +2005,119 @@ signatures:
       atan2: "00002843"
       tanh: "00002e61"
       dot: "00004000"
+  - interface: webgpu-f16-combined
+    label: "PowerVR C-Series CXTP-48-1536 MC1 on a Pixel 11 and D-Series DXT-48-1536 on a Pixel 10, through Vulkan on
+      Android -- WebGPU on Chrome"
+    seen:
+      - browser: chrome
+        browser_version: "152.0.7977.54"
+        os: android
+        os_version: "17.0.0"
+        cpu_arch: unknown
+        gpu: imgtec
+        gpu_version: "PowerVR C-Series CXTP-48-1536 MC1"
+        backend: vulkan
+        device: "Pixel 11"
+        window: normal
+      - browser: chrome
+        browser_version: "152.0.7977.54"
+        os: android
+        os_version: "16.0.0"
+        cpu_arch: unknown
+        gpu: imgtec
+        gpu_version: "PowerVR D-Series DXT-48-1536"
+        backend: vulkan
+        device: "Pixel 10"
+        reported: "d-series"
+        window: normal
+    results:
+      multiply_add: "00001000"
+      fma: "00001000"
+      swamped_sum: "00004400"
+      divide: "00003555"
+      subnormal_product: "00000200"
+      sqrt: "00003eee"
+      inverse_sqrt: "0000389e"
+      sin: "00002e63"
+      cos: "00003bf5"
+      tan: "00002e6b"
+      exp: "00003c6b"
+      log: "00003c65"
+      pow: "00003c76"
+      atan2: "00002844"
+      tanh: "00002e61"
+      dot: "00004000"
+  - interface: webgpu-f16-combined
+    label: "Adreno (TM) 750 through vulkan on android, CPH2691 -- WebGPU on chrome"
+    seen:
+      - browser: chrome
+        browser_version: "152.0.7977.54"
+        os: android
+        os_version: "15.0.0"
+        cpu_arch: unknown
+        gpu: qualcomm
+        gpu_version: "Adreno (TM) 750"
+        backend: vulkan
+        device: "CPH2691"
+        reported: "adreno-7xx"
+        window: normal
+    results:
+      multiply_add: "00000000"
+      fma: "00001000"
+      swamped_sum: "00000000"
+      divide: "00003555"
+      subnormal_product: "00000000"
+      sqrt: "00003eed"
+      inverse_sqrt: "0000389e"
+      sin: "00002e63"
+      cos: "00003bf5"
+      tan: "00002e6b"
+      exp: "00003c6b"
+      log: "00003c65"
+      pow: "00003c77"
+      atan2: "00002843"
+      tanh: "00002e5c"
+      dot: "00000000"
+  - interface: webgpu-f16-combined
+    label: "Mali-G715 on a Pixel 8 and Mali-G720-Immortalis MC12 on a Galaxy Tab S10 Plus (SM-X826B), through Vulkan on
+      Android -- WebGPU on Chrome"
+    seen:
+      - browser: chrome
+        browser_version: "152.0.7977.54"
+        os: android
+        os_version: "14.0.0"
+        cpu_arch: unknown
+        gpu: arm
+        gpu_version: "Mali-G715"
+        backend: vulkan
+        device: "Pixel 8"
+        reported: "valhall"
+        window: normal
+      - browser: chrome
+        browser_version: "152.0.7977.54"
+        os: android
+        os_version: "15.0.0"
+        cpu_arch: unknown
+        gpu: arm
+        gpu_version: "Mali-G720-Immortalis MC12"
+        backend: vulkan
+        device: "SM-X826B"
+        reported: "gen-5"
+        window: normal
+    results:
+      multiply_add: "00001000"
+      fma: "00001000"
+      swamped_sum: "00004400"
+      divide: "00003555"
+      subnormal_product: "00000200"
+      sqrt: "00003eee"
+      inverse_sqrt: "0000389f"
+      sin: "00002e63"
+      cos: "00003bf6"
+      tan: "00002e6b"
+      exp: "00003c6c"
+      log: "00003c65"
+      pow: "00003c77"
+      atan2: "00002844"
+      tanh: "00002e60"
+      dot: "00003c00"

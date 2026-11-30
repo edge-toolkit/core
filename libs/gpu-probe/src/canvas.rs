@@ -4,7 +4,9 @@
 //! a fixed scene on a canvas the page made, read with `getImageData` and hashed with [`pixel_hash`]; it records the
 //! hash's four words as `lane0` to `lane3`. [`CANVAS_BROWSERLEAKS`] is the canvas fingerprint browserleaks.com takes,
 //! drawn on a canvas a sandboxed frame made and read with `toDataURL`; it records the MD5 of that PNG as `md5`, the
-//! value that site shows as its signature in the same browser.
+//! value that site shows as its signature in the same browser, and the [`pixel_hash`] of the canvas's values as
+//! `pixels`. A browser can encode the same pixels as other PNG bytes from one session to the next, as Firefox 161
+//! does, so `pixels` is the drawing itself where `md5` is only its encoding.
 
 /// The interface a page's own canvas scene, read with `getImageData`, is filed under.
 pub const CANVAS: &str = "canvas";
@@ -15,8 +17,8 @@ pub const CANVAS_BROWSERLEAKS: &str = "canvas-browserleaks";
 /// The names of a [`CANVAS`] signature's results, the hash's four words in order.
 pub const CANVAS_RESULTS: [&str; 4] = ["lane0", "lane1", "lane2", "lane3"];
 
-/// The name of a [`CANVAS_BROWSERLEAKS`] signature's one result, the MD5 of the PNG.
-pub const CANVAS_BROWSERLEAKS_RESULTS: [&str; 1] = ["md5"];
+/// The names of a [`CANVAS_BROWSERLEAKS`] signature's results: the MD5 of the PNG, then the hash of its pixels.
+pub const CANVAS_BROWSERLEAKS_RESULTS: [&str; 2] = ["md5", "pixels"];
 
 /// The offset each of the hash's four lanes starts from.
 const LANE_SEEDS: [u32; 4] = [0x811c_9dc5, 0x1b87_3593, 0x9e37_79b1, 0x85eb_ca77];

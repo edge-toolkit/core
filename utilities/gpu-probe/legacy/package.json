@@ -1,0 +1,15 @@
+{
+  "name": "@edge-toolkit/et-gpu-probe-legacy",
+  "version": "0.1.0",
+  "description": "The polyfills the GPU probe page's legacy build bundles for browsers without ES modules",
+  "license": "Apache-2.0 OR MIT",
+  "private": true,
+  "dependencies": {
+    "@ungap/replace-children": "^0.0.0",
+    "abortcontroller-polyfill": "^1.7.8",
+    "dom4": "^2.1.6",
+    "fastestsmallesttextencoderdecoder": "^1.0.22",
+    "js-sha256": "^1.1.0",
+    "whatwg-fetch": "^3.6.20"
+  }
+}

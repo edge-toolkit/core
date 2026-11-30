@@ -71,6 +71,7 @@ paths = [
   '''\.pem$''',
   '''\.profraw$''',
   '''\.wasm$''',
+  '''^coverage-js\.lcov$''',
   '''^coverage-python\.xml$''',
   '''^lcov\.info$''',
   '''^mprocs\.log$''',

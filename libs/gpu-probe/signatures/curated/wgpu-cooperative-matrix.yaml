@@ -39,9 +39,11 @@ signatures:
       UHD Graphics 630, and llvmpipe (LLVM 20.1.2, 128 and 256 bits), through Vulkan on Linux arm64 and x86_64, NVIDIA
       DGX Spark, Dell Precision 5570, Dell Precision Tower 5810 and ASUS TUF H370-PRO GAMING; AMD Radeon (TM) Graphics
       (rdna-2), Microsoft Basic Render Driver and SwiftShader through Vulkan, Direct3D 12 and OpenGL on Windows x86_64,
-      HP EliteBook 645 G10; Mali-G76 (bifrost) and Adreno (6xx) through Vulkan on Android, SM-G973F and CPH2727; Apple
-      M4 and M5 Pro GPUs through Metal on macOS arm64, M4 MacBook Air and M5 Pro MacBook Pro; and an iPhone 17's Apple
-      GPU through Metal on iOS -- wgpu alone and WebGPU on Chrome, Chromium, Edge, Firefox and Deno"
+      HP EliteBook 645 G10; Mali-G76 (bifrost), Mali-G715, Mali-G720-Immortalis MC12, Adreno (6xx) and 750, and PowerVR
+      C-Series CXTP-48-1536 MC1 and D-Series DXT-48-1536 through Vulkan on Android, SM-G973F, CPH2727, Pixel 8, Galaxy
+      Tab S10 Plus (SM-X826B), OnePlus 13R (CPH2691), Pixel 11 and Pixel 10; Apple M1, M4 and M5 Pro GPUs through Metal
+      on macOS arm64, M4 MacBook Air and M5 Pro MacBook Pro; and an iPhone 17's Apple GPU through Metal on iOS -- wgpu
+      alone and WebGPU on Chrome, Chromium, Edge, Brave, Firefox, Safari, Samsung Internet and Deno"
     seen:
       - browser: none
         os: linux
@@ -347,7 +349,7 @@ signatures:
         device: "SM-G973F"
         window: normal
       - browser: chrome
-        browser_version: "158.0.8127.35"
+        browser_version: "149.0.7827.137 to 158.0.8127.35"
         os: ios
         cpu_arch: unknown
         gpu: apple
@@ -449,8 +451,8 @@ signatures:
         device: "M5 Pro MacBook Pro"
         reported: "metal-3"
         window: normal
-      - browser: chromium
-        browser_version: "SamsungBrowser 31.0 (Chromium 148.0.0.47)"
+      - browser: samsung-internet
+        browser_version: "31"
         os: android
         os_version: "12.0.0"
         cpu_arch: unknown
@@ -476,6 +478,124 @@ signatures:
         gpu_version: "apple"
         backend: metal
         device: "Playwright WebKit 27.2 (headless)"
+        window: normal
+      - browser: brave
+        browser_version: "158.0.0.0"
+        os: macos
+        os_version: "27.2.1"
+        cpu_arch: aarch64
+        cpu_version: "Apple M5 Pro"
+        gpu: unknown
+        backend: metal
+        device: "M5 Pro MacBook Pro"
+        defence: "Shields farbling, on as Brave ships"
+        window: normal
+      - browser: chrome
+        browser_version: "158.0.8127.42"
+        os: android
+        os_version: "16.0.0"
+        cpu_arch: unknown
+        gpu: qualcomm
+        gpu_version: "Adreno (TM) 610"
+        backend: vulkan
+        device: "CPH2727"
+        reported: "adreno-6xx"
+        window: normal
+      - browser: chrome
+        browser_version: "157.0.8103.78"
+        os: linux
+        os_version: "Pop!_OS 24.04"
+        cpu_arch: x86_64
+        cpu_version: "12th Gen Intel(R) Core(TM) i7-12800H"
+        gpu: google
+        gpu_version: "SwiftShader (software renderer)"
+        backend: vulkan
+        device: "Dell Precision 5570"
+        window: normal
+      - browser: firefox
+        browser_version: "161.0"
+        os: macos
+        os_version: "27.2.1"
+        cpu_arch: aarch64
+        cpu_version: "Apple M5 Pro"
+        gpu: unknown
+        backend: metal
+        device: "M5 Pro MacBook Pro"
+        window: normal
+      - browser: chrome
+        browser_version: "158.0.8127.89"
+        os: macos
+        os_version: "27.2.1"
+        cpu_arch: aarch64
+        cpu_version: "Apple M5 Pro"
+        gpu: apple
+        gpu_version: "Apple M5 Pro GPU"
+        backend: metal
+        device: "M5 Pro MacBook Pro"
+        reported: "metal-3"
+        window: normal
+      - browser: chrome
+        browser_version: "152.0.7977.54"
+        os: android
+        os_version: "17.0.0"
+        cpu_arch: unknown
+        gpu: imgtec
+        gpu_version: "PowerVR C-Series CXTP-48-1536 MC1"
+        backend: vulkan
+        device: "Pixel 11"
+        window: normal
+      - browser: safari
+        browser_version: "26.6"
+        os: ios
+        cpu_arch: unknown
+        gpu: apple
+        gpu_version: "apple"
+        backend: metal
+        device: "iPhone 17"
+        window: normal
+      - browser: chrome
+        browser_version: "152.0.7977.54"
+        os: android
+        os_version: "15.0.0"
+        cpu_arch: unknown
+        gpu: qualcomm
+        gpu_version: "Adreno (TM) 750"
+        backend: vulkan
+        device: "CPH2691"
+        reported: "adreno-7xx"
+        window: normal
+      - browser: chrome
+        browser_version: "152.0.7977.54"
+        os: android
+        os_version: "14.0.0"
+        cpu_arch: unknown
+        gpu: arm
+        gpu_version: "Mali-G715"
+        backend: vulkan
+        device: "Pixel 8"
+        reported: "valhall"
+        window: normal
+      - browser: chrome
+        browser_version: "152.0.7977.54"
+        os: android
+        os_version: "15.0.0"
+        cpu_arch: unknown
+        gpu: arm
+        gpu_version: "Mali-G720-Immortalis MC12"
+        backend: vulkan
+        device: "SM-X826B"
+        reported: "gen-5"
+        window: normal
+      - browser: chrome
+        browser_version: "152.0.7977.54"
+        os: android
+        os_version: "16.0.0"
+        cpu_arch: unknown
+        gpu: imgtec
+        gpu_version: "PowerVR D-Series DXT-48-1536"
+        backend: vulkan
+        device: "Pixel 10"
+        reported: "d-series"
         window: normal
     results:
       c1_16_quarter_ulps: "????????"

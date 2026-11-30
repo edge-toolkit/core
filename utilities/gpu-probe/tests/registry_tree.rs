@@ -253,6 +253,27 @@ fn folding_files_each_waiting_submission_and_removes_its_file() {
 }
 
 #[test]
+fn folding_merges_rows_of_one_entry_that_differ_only_in_the_browser_release() {
+    let (dir, registry) = tree();
+    let canvas = dir.path().join("curated/canvas.yaml");
+    let two_releases = CANVAS.replace(
+        "      - browser: firefox\n        os: linux\n",
+        concat!(
+            "      - browser: firefox\n        browser_version: \"160.0\"\n        os: linux\n",
+            "        cpu_arch: x86_64\n        gpu: unknown\n        backend: unknown\n        window: normal\n",
+            "      - browser: firefox\n        browser_version: \"159.0\"\n        os: linux\n",
+        ),
+    );
+    fs_err::write(&canvas, two_releases).unwrap();
+    let merged = vec![Outcome::Widened("A canvas".to_owned(), "159.0 to 160.0".to_owned())];
+    assert_eq!(registry.fold().unwrap(), [(canvas.clone(), merged)]);
+    let compacted = fs_err::read_to_string(&canvas).unwrap();
+    assert_eq!(compacted.matches("      - browser: firefox\n").count(), 1);
+    assert!(compacted.contains("        browser_version: \"159.0 to 160.0\"\n"));
+    assert_eq!(registry.fold().unwrap(), []);
+}
+
+#[test]
 fn a_refused_submission_stops_folding_and_leaves_its_file_waiting() {
     let (dir, registry) = tree();
     let refused_last = SUBMITTED.replace("WebGL is disabled", "");
