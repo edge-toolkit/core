@@ -595,24 +595,41 @@ run = "{{ vars.gpu_probe_server }} {{ vars.gpu_probe_server_args }} {{ vars.gpu_
 # target/ rather than the shared cache, to stay in the repo. A fingerprint run here is WebKit's own, not Safari's:
 # Playwright's WebKit answers several probe sets differently from Safari on the same Mac (it reads as that Mac but
 # matches no recorded device), so use it to exercise the engine, not to record Safari's signatures.
+# Playwright's WebKit offers no WebGPU on Windows -- navigator.gpu is undefined where the macOS build has it -- so a
+# fill run there reports that and stops, while --fingerprint and --submit still measure WebGL and canvas. That build
+# names an Apple GPU on either host, one more reason its rows read as Playwright WebKit rather than as the machine.
+# curl writes through a shell redirect rather than `-o /dev/null`: busybox-w32 ash, the task shell on Windows, passes
+# that path straight to Windows' own curl, which cannot open it and fails every call with exit 23 -- leaving the
+# readiness loop to spin out its full 600 seconds against a server that was serving the page all along. `kill` is the
+# shell builtin for the same reason, uutils coreutils building no kill applet on Windows for `coreutils kill` to find.
+# The server it starts writes to a log under target/ rather than to the task's own output, because it outlives the
+# task: the trap kills the `cargo run` holding the job, and cargo leaves the binary it spawned running, for the
+# check above to reuse on the next run. Its request lines would otherwise keep arriving after the task had ended.
+# On Windows that survivor holds a copy of whatever the task's output was opened on, the log notwithstanding, so a
+# run whose output goes through a pipe rather than into a file reads no end of it and waits on a run already over.
 [tasks.gpu-probe-webkit]
 depends = ["build-gpu-probe-page"]
 description = "Run the probe page under Playwright's WebKit: fill the GPU, or --fingerprint to read it, or --submit it"
 run = """
-trap 'coreutils kill $(jobs -p) 2>/dev/null || true' EXIT
+trap 'kill $(jobs -p) 2>/dev/null || true' EXIT
 export PLAYWRIGHT_BROWSERS_PATH="{{ config_root }}/target/playwright-browsers"
 playwright install webkit
-if ! curl -sf -o /dev/null http://localhost:8099/; then
-  {{ vars.gpu_probe_server }} {{ vars.gpu_probe_server_args }} --http --port 8099 &
+log="{{ config_root }}/target/gpu-probe-webkit-server.log"
+if ! curl -sf http://localhost:8099/ >/dev/null; then
+  {{ vars.gpu_probe_server }} {{ vars.gpu_probe_server_args }} --http --port 8099 >"$log" 2>&1 &
   server=$!
   for _ in $(coreutils seq 600); do
-    curl -sf -o /dev/null http://localhost:8099/ && break
+    curl -sf http://localhost:8099/ >/dev/null && break
     kill -0 "$server" 2>/dev/null || {
-      echo "the gpu-probe server exited before it served the page" >&2
+      echo "the gpu-probe server exited before it served the page; it said why in $log" >&2
       exit 1
     }
     coreutils sleep 1
   done
+  if ! curl -sf http://localhost:8099/ >/dev/null; then
+    echo "the gpu-probe server never served the page, 600 seconds on; it said why in $log" >&2
+    exit 1
+  fi
 fi
 base="$(mise where npm:playwright)/node_modules/anchor.js"
 export GPU_PROBE_PLAYWRIGHT_BASE="$base"

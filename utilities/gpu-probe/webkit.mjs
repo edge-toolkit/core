@@ -46,11 +46,10 @@ const fill = async (page) => {
     await page.click("#oom-exhaust");
   }
 
-  const settled = /Held|Fill stopped|ran out of memory|no WebGPU/;
+  const settled = () =>
+    /Held|Fill stopped|ran out of memory|no WebGPU/.test(document.getElementById("oom-status").textContent);
   await page
-    .waitForFunction((re) => new RegExp(re).test(document.getElementById("oom-status").textContent), settled.source, {
-      timeout: 180000,
-    })
+    .waitForFunction(settled, undefined, { timeout: 180000 })
     .catch((error) => say(`stopped waiting on a status: ${error.message}`));
 
   const read = (id) =>
@@ -63,11 +62,12 @@ const fill = async (page) => {
 
 // Read the fingerprint tab's verdict once the run that starts on load has settled, and print it.
 const fingerprint = async (page) => {
-  const settled = /Probed|Recognised|not recognised|new|withheld|Submit|refused|could not/i;
+  const settled = () =>
+    /Probed|Recognised|not recognised|new|withheld|Submit|refused|could not/i.test(
+      document.getElementById("status").textContent,
+    );
   await page
-    .waitForFunction((re) => new RegExp(re, "i").test(document.getElementById("status").textContent), settled.source, {
-      timeout: 60000,
-    })
+    .waitForFunction(settled, undefined, { timeout: 60000 })
     .catch((error) => say(`stopped waiting on the fingerprint: ${error.message}`));
   // Let the per-adapter rows and verdict finish rendering after the status settles.
   await page.waitForTimeout(2500);

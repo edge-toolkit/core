@@ -314,14 +314,19 @@ ignore = [
   # No picomatch release fixes it yet. It costs time only, and only for a caller that matches an attacker's pattern;
   # the patterns here are the generator's and the template's own.
   { id = "GHSA-fc5q-39xc-vjpf", reason = "expires 2027-01-01" },
-  # hipstr 0.6.0 (yanked 2026-11-28; the only release satisfying ^0.6, so there is no live version to pin back to).
-  # Pulled only by deno_semver 0.10.1, which the whole current Deno train requires by equality -- deno_resolver
-  # 0.91.0 and deno_runtime 0.268.0 (both newest) pin deno_semver =0.10.1, and 0.9.0/0.10.0/0.10.1 all require
-  # hipstr ^0.6. deno_semver 0.10.2 dropped hipstr but no released Deno crate consumes it yet, so neither an upgrade
-  # (already latest) nor a downgrade escapes the yank and `cargo update -p hipstr` cannot move it. deno_semver uses it
-  # at run time in its StackString; this is a maintenance yank, not a vulnerability. Drop when the Deno stack moves to
-  # deno_semver 0.10.2, or hipstr un-yanks 0.6.0.
+  # hipstr 0.6.0 carries an unsound `Send` impl for its `Local` backend, and the yank that answered it.
+  # That backend holds its reference count in a `Cell`, so a `Local`-backed string or byte string moved across
+  # threads races on it. Fixed in 0.8.1, and every affected release, 0.5.0 through 0.8.0, was yanked for it; the two
+  # entries below are that one defect. Nothing here is affected: both consumers name the default `hipstr::HipStr`,
+  # the `ThreadSafe` alias the advisory excludes -- deno_semver in its `StackString`, capacity_builder behind its
+  # `hipstr` feature -- and neither reaches a `Local` type. 0.6.0 is the only release satisfying ^0.6, and
+  # hipstr is pulled only by deno_semver 0.10.1, which the whole current Deno train requires by equality --
+  # deno_resolver 0.91.0 and deno_runtime 0.268.0 (both newest) pin deno_semver =0.10.1, and 0.9.0/0.10.0/0.10.1 all
+  # require hipstr ^0.6. deno_semver 0.10.2 dropped hipstr but no released Deno crate consumes it yet, and 0.8.0 is
+  # yanked as well, so `cargo update -p hipstr` has nothing to move to. Drop both when the Deno stack moves to
+  # deno_semver 0.10.2, or hipstr un-yanks a release in ^0.6.
   { crate = "hipstr@0.6.0", reason = "expires 2027-01-01" },
+  { id = "RUSTSEC-2026-0619", reason = "expires 2027-01-01" },
   # curve25519-dalek 4.1.3 has an AVX-512 backend scalar-multiplication bug, present in every release 1.1.0-5.0.0.
   # Pulled only by Deno: deno_crypto 0.274.0 pins ^4.1.3 through deno_runtime and ws-web-runner, and ed25519-dalek
   # 2.2.0 and x25519-dalek 2.0.1 require ^4, so no upgrade escapes it. The bug is only in the AVX-512 backend, which
