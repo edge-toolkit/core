@@ -7,8 +7,14 @@ import { register } from "/register.js";
 
 window.gpuProbeStarted = true;
 
-// The probe sets, once loaded: `probe_canvas`, `probe_webgl1`, `probe_webgl2` and `probe_webgpu`, and `probe_memory`.
+// The probe sets, once loaded: `probe_canvas`, `probe_webgl1`, `probe_webgl2` and `probe_webgpu`, `probe_memory`, and
+// `exhaust_memory`.
 let probes = null;
+
+// Loaded once, whichever of the run and the memory stress tab asks for it first: loadProbes initialises the WASM, and
+// that must happen only once.
+let probesPromise = null;
+const probesReady = () => (probesPromise ??= loadProbes());
 
 const field = (id) => document.getElementById(id);
 const status = field("status");
@@ -17,6 +23,10 @@ const status = field("status");
 // such as a Vercel deploy that Tor Browser can reach where it cannot reach a LAN, has no registry to add to, so there
 // the submissions are proposed on GitHub instead. It is settled as the run starts.
 let served = false;
+
+// True while the fingerprint run holds navigator.gpu.requestAdapter through its measuring wrapper.
+// A memory fill started then would have its adapter captured or forced to fallback, so the fill buttons stay off.
+let probing = true;
 
 // Tell a driver how a run went: in the console, one line per line of the status, each opening `gpu-probe: `, and to
 // the server, which logs them. A browser with no WebDriver is read from whichever of the two reaches it. A post the
@@ -650,8 +660,14 @@ const probeMemory = async () => {
   shown.hidden = false;
   shown.textContent = `Walking up to ${cap} MiB of GPU memory...`;
   const started = performance.now();
-  const walk = () => probes.probe_memory("high-performance", false, cap);
-  const { answer, adapter } = await measured(false, walk);
+  // Try each power preference in turn, as the fingerprint does, so a browser that gives no adapter for one still
+  // walks where any is to be had; the first that opens one is used, else the last attempt's problem is reported.
+  let result = null;
+  for (const { power, fallback } of adapterChoices) {
+    result = await measured(fallback, () => probes.probe_memory(power, fallback, cap));
+    if (!result.answer.problems.length) break;
+  }
+  const { answer, adapter } = result;
   const seconds = ((performance.now() - started) / 1000).toFixed(1);
   const mib = Math.round(answer.bytes / 2 ** 20);
   const stopped = answer.refused ? "the browser refused more" : "the walk reached its cap";
@@ -776,8 +792,10 @@ const verdictOf = (judgements, known) => {
   return { kind: "partial", names: seen, counts, badge: "partly known" };
 };
 
-// A device the verdict names, with how many of the `telling` answers it is on record for where that is not all.
-const onRecord = ({ device, on }, telling) => (on < telling ? `${device} (on record for ${on} of ${telling})` : device);
+// A device the verdict names, with how many of the `telling` answers its registry signatures are identical for, where
+// that is not all.
+const onRecord = ({ device, on }, telling) =>
+  on < telling ? `${device} (identical signatures for ${on} of ${telling})` : device;
 
 // The invitation to send what a recognised device answered: a model the registry has not seen answering alike, such
 // as an older chip of the same family, is as worth knowing as a new signature.
@@ -792,7 +810,9 @@ const verdictText = ({ kind, names, counts }) => {
     const [only] = names;
     const all = only.on === counts.telling;
     const alone = "No other device in the registry gives these answers in a browser like this one.";
-    const gaps = all ? alone : `${alone} It is on record for ${only.on} of these ${counts.telling} probe sets.`;
+    const gaps = all
+      ? alone
+      : `${alone} It gives identical signatures for ${only.on} of these ${counts.telling} probe sets.`;
     const title = all ? `Recognised uniquely: ${only.device}` : `Probably: ${only.device}`;
     return { title, detail: gaps, devices: [], welcome: welcomeAlike };
   }
@@ -872,6 +892,8 @@ const submissionsOf = (submitters) => submitters.map((shown) => JSON.parse(shown
 const propose = async (submitters) => {
   const known = await readRegistry();
   field("propose").hidden = false;
+  // GitHub's iOS app claims these links and drops the filled-in file, so warn where that is where they will open.
+  if (isIos(navigator.userAgent)) field("iphone-note").hidden = false;
   let edits = 0;
   let title = "";
   const fill = async () => {
@@ -980,6 +1002,22 @@ const fail = async (error) => {
   status.after(button, outcome);
 };
 
+// The tab an arrow, Home or End key moves to from `here`, or null for a key that does not move between the tabs.
+const tabForKey = (key, here, last) => {
+  switch (key) {
+    case "ArrowRight":
+      return here === last ? 0 : here + 1;
+    case "ArrowLeft":
+      return here === 0 ? last : here - 1;
+    case "Home":
+      return 0;
+    case "End":
+      return last;
+    default:
+      return null;
+  }
+};
+
 // The run, in a function rather than at the module's top level: the legacy build bundles this module into a classic
 // script, which cannot await at its top level.
 const run = async () => {
@@ -988,7 +1026,7 @@ const run = async () => {
     () => false,
   );
   try {
-    probes = await loadProbes();
+    probes = await probesReady();
     await fillShared();
     // A server's operator checks each row before submitting, so there the rows start unfolded.
     field("row-details").open = served;
@@ -1004,7 +1042,337 @@ const run = async () => {
     await fail(error);
   } finally {
     field("spinner").hidden = true;
+    // The fingerprint run no longer holds navigator.gpu, so a memory fill can safely request its own adapter now.
+    probing = false;
+    if (navigator.gpu) {
+      field("oom-exhaust").disabled = false;
+      field("oom-fill").disabled = false;
+    }
   }
 };
 
+// The memory stress tab: filling the GPU's memory and holding it. It is never run on load -- a visitor only looking has
+// no business filling a GPU's memory -- so it waits for a tap on one of its buttons. The held memory is freed when the
+// next fill starts or the Release button is pressed; a closed tab frees it too.
+const showView = (name) => {
+  for (const view of ["fingerprint", "memory"]) {
+    field(`view-${view}`).hidden = view !== name;
+    const tab = field(`tab-${view}`);
+    const selected = view === name;
+    tab.setAttribute("aria-selected", String(selected));
+    // Roving tabindex: only the selected tab is in the tab order, as the WAI-ARIA tabs pattern expects.
+    tab.tabIndex = selected ? 0 : -1;
+  }
+};
+
+// The memory a fill is holding, kept so the buttons can free it; null when nothing is held.
+let hold = null;
+// True while a fill is running, so the global handlers below log only the errors a fill raises, not unrelated ones.
+let filling = false;
+// The last successful fill's held-size summary, so Release can report the memory freed without erasing how far the
+// fill reached.
+let heldSummary = "";
+const releaseHold = () => {
+  if (hold) {
+    hold.free();
+    hold = null;
+  }
+  field("oom-release").hidden = true;
+};
+
+// The held size as text, in GiB once it reaches a gibibyte so a large fill does not read as thousands of MiB.
+const sizeText = (mib) => (mib >= 1024 ? `${(mib / 1024).toFixed(1)} GiB` : `${mib} MiB`);
+
+// The last fill is remembered in localStorage so a reload after a crash can show how far it got -- even on the static
+// deploy with no server to post to, and even when the tab was killed mid-fill before anything could be shown. Every
+// access is guarded: storage can be absent or throw (private windows, blocked site data), and the test must still run.
+const lastFillKey = "gpu-probe-oom-last";
+let fillRecord = {};
+const saveFillRecord = () => {
+  try {
+    localStorage.setItem(lastFillKey, JSON.stringify(fillRecord));
+  } catch {
+    // Remembering is best-effort; a browser that refuses storage simply shows no last-run line.
+  }
+};
+
+// Record how far the fill reached and in what state, dated by `step` so a later heartbeat can show the page
+// outlived the fill even when the state is left at "running". `reason` is the device's reason for a refusal, or the
+// error where the fill failed, kept so the last-attempt line can report it.
+const rememberFill = (state, mib, buffers, reason) => {
+  fillRecord = { ...fillRecord, state, mib, buffers, reason, step: Date.now() };
+  saveFillRecord();
+};
+
+// Show the remembered last fill as the data recorded for it, not a verdict read off it: its state, how far it reached,
+// its heartbeat count, and how long the page's heartbeat ran past the last fill step (so a page that outlived a lost
+// GPU is told apart from one whose tab was killed by the number, not a guess), and the reason where one was recorded.
+const showLastFill = () => {
+  const line = field("oom-last");
+  let last = null;
+  try {
+    last = JSON.parse(localStorage.getItem(lastFillKey) ?? "null");
+  } catch {
+    last = null;
+  }
+  if (!last || typeof last.mib !== "number") {
+    line.hidden = true;
+    return;
+  }
+  const facts = [`state ${last.state}`, `reached ${sizeText(last.mib)} in ${last.buffers} buffers`];
+  if (typeof last.beats === "number") facts.push(`${last.beats} heartbeats`);
+  if (typeof last.beat === "number" && typeof last.step === "number") {
+    facts.push(`page beat ${((last.beat - last.step) / 1000).toFixed(1)}s past its last fill step`);
+  }
+  if (last.reason) facts.push(`reason: ${last.reason}`);
+  line.textContent = `Last attempt in this browser -- ${facts.join("; ")}.`;
+  line.hidden = false;
+};
+
+// A heartbeat running while a fill is in flight, independent of WebGPU: it ticks a visible counter (a frozen page
+// shows a frozen count), pings the server, and dates the storage record -- so a lost GPU that leaves the page alive
+// is not mistaken for a killed browser.
+let heartbeat = null;
+let beats = 0;
+const startHeartbeat = () => {
+  beats = 0;
+  field("oom-beat").hidden = false;
+  field("oom-beat-n").textContent = "0";
+  heartbeat = setInterval(() => {
+    beats += 1;
+    field("oom-beat-n").textContent = String(beats);
+    fillRecord = { ...fillRecord, beat: Date.now(), beats };
+    saveFillRecord();
+    void tell(`heartbeat: page alive, ${beats} beats`);
+  }, 1000);
+};
+const stopHeartbeat = () => {
+  if (heartbeat !== null) {
+    clearInterval(heartbeat);
+    heartbeat = null;
+  }
+};
+
+// The MiB the running total has to climb past the last one posted to the server before the next is posted, so a fill of
+// thousands of MiB does not post hundreds of times.
+const fillStep = 512;
+
+// The first few steps are each posted whatever the threshold, so a browser that dies within the first gibibyte still
+// leaves a trail of how far it got.
+const earlySteps = 4;
+
+// WebGPU's own account of a lost device, which the wasm fill does not surface: wgpu's lost callback keeps only that the
+// device went, not why. The last GPUDevice.lost reason and message, and the last uncaptured GPUError, caught here; null
+// until one happens.
+let webgpuLoss = null;
+
+// Which fill a device belongs to: bumped at the start of each fill, captured when a device opens, and checked in that
+// device's loss handlers so a delayed event from an earlier fill's device cannot overwrite the current fill's loss.
+let fillAttempt = 0;
+
+// Tee every WebGPU device the page opens so its loss is described in WebGPU's own words. Patched once at the prototype,
+// before any probe or fill opens a device, since wgpu opens the device itself through the page's `navigator.gpu`. The
+// fill's error then carries the GPUDevice.lost reason ("destroyed" when WebKit tears the device down under pressure) or
+// the uncaptured GPUOutOfMemoryError, rather than only the wrapper's "the GPU was lost".
+const teeWebgpuDevices = () => {
+  if (!navigator.gpu || typeof GPUAdapter === "undefined") return;
+  const open = GPUAdapter.prototype.requestDevice;
+  GPUAdapter.prototype.requestDevice = async function requestDevice(...args) {
+    const device = await open.apply(this, args);
+    // Tie this device to the fill in flight when it opened, so its loss is ignored once a later fill has begun.
+    const attempt = fillAttempt;
+    void device.lost.then((info) => {
+      if (attempt !== fillAttempt) return;
+      webgpuLoss = `GPUDevice.lost: ${info.reason}${info.message ? ` -- ${info.message}` : ""}`;
+    });
+    device.addEventListener("uncapturederror", (event) => {
+      if (attempt !== fillAttempt) return;
+      const error = event.error;
+      webgpuLoss = `${error?.constructor?.name ?? "GPUError"}: ${error?.message ?? ""}`;
+    });
+    return device;
+  };
+};
+
+// Whether something a fill surfaced is the browser's out-of-memory error: by its type where the browser names that
+// type, and by its text otherwise (a thrown GPUOutOfMemoryError, a wasm panic naming it, a window error's message).
+// It lets the page say an out-of-memory was what stopped a fill rather than leave it reading as an unexplained stop.
+const isOutOfMemory = (error, detail = "") =>
+  (typeof GPUOutOfMemoryError !== "undefined" && error instanceof GPUOutOfMemoryError) ||
+  /GPUOutOfMemoryError|out of memory|out-of-memory/i.test(`${error?.message ?? ""} ${String(error ?? "")} ${detail}`);
+
+// Name a device's refusal reason, which the fill reports as the GPUError's own text (wgpu says "Out of Memory"). The
+// out-of-memory one is the GPUOutOfMemoryError the WebGPU OutOfMemory error scope catches, so say that outright; any
+// other reason, such as a validation error, is shown as the device gave it.
+const namedRefusal = (reason) => {
+  if (!reason) return "the device gave no reason";
+  return isOutOfMemory(null, reason) ? `GPUOutOfMemoryError (${reason})` : reason;
+};
+
+// Fill up to `capMib` mebibytes, or everything the browser gives where `capMib` is 0, and hold it. The wasm fill
+// reports each step to `onStep`, which shows the running total and posts it to the server, so how far it reached stays
+// on record even when the step that ends the attempt is the next one. `announce` says what is starting, since the fill
+// may freeze the page before it returns.
+const fillMemory = async (capMib, dirty, announce) => {
+  const buttons = [field("oom-exhaust"), field("oom-fill")];
+  const shown = field("oom-status");
+  releaseHold();
+  for (const button of buttons) button.disabled = true;
+  shown.textContent = `${announce} -- the page may freeze or the tab may crash.`;
+  filling = true;
+  // Start a fresh attempt: a new fill id (so an earlier device's delayed loss is ignored), no carried-over WebGPU loss,
+  // and an empty record so the previous attempt's heartbeat fields cannot show stale beats or a negative elapsed time.
+  fillAttempt += 1;
+  webgpuLoss = null;
+  fillRecord = {};
+  // Record the attempt before any allocation, so a tab that dies on the very first buffer still leaves a trail.
+  rememberFill("running", 0, 0);
+  startHeartbeat();
+  // The high-water mark, tracked here rather than read off the hold, since a fill that errors (a lost device on a
+  // discrete GPU) throws before the hold is assigned, and the catch still needs to know how far it got.
+  let reachedMib = 0;
+  let reachedBuffers = 0;
+  try {
+    const ready = await probesReady();
+    if (!navigator.gpu) {
+      shown.textContent = "This browser offers no WebGPU, so there is nothing to fill.";
+      return;
+    }
+    const started = performance.now();
+    const secs = () => ((performance.now() - started) / 1000).toFixed(1);
+    await tell(`memory fill: starting -- ${announce}`);
+    let posted = 0;
+    // Called from the wasm fill after each buffer, with the mebibytes held so far and how many buffers that is.
+    const onStep = (mib, buffers) => {
+      reachedMib = mib;
+      reachedBuffers = buffers;
+      shown.textContent = `Holding ${sizeText(mib)} in ${buffers} buffers (${secs()}s)...`;
+      // Remember the running total, marked "running", so a reload after a crash shows how far this attempt got.
+      rememberFill("running", mib, buffers);
+      // Post the running total on each of the first few steps, then on each one over the threshold, so the server's log
+      // keeps the high-water mark when a crash takes the page -- a browser that dies within the first gibibyte (Safari
+      // did) still leaves its growth behind. Not awaited, so the posts do not slow the fill.
+      if (buffers <= earlySteps || mib - posted >= fillStep) {
+        posted = mib;
+        void tell(`memory fill: ${mib} MiB in ${buffers} buffers after ${secs()}s`);
+      }
+    };
+    // Open the best adapter the browser will give, trying each power preference in turn as the fingerprint does: a
+    // browser that gives no adapter for one preference (the iOS Simulator gives none for any) still fills where any is
+    // to be had. A preference that opens no adapter throws before the first buffer, so an attempt that has held nothing
+    // is retried with the next; one that has begun holding is the real fill, and its error stands.
+    let openError = null;
+    for (const { power, fallback } of adapterChoices) {
+      try {
+        hold = await ready.exhaust_memory(power, fallback, capMib, dirty, onStep);
+        break;
+      } catch (error) {
+        if (reachedBuffers > 0) throw error;
+        openError = error;
+      }
+    }
+    if (!hold) throw openError ?? new Error("WebGPU gave no adapter for any power preference");
+    // When the device refused, say so with its own reason named: an out-of-memory refusal is a GPUOutOfMemoryError.
+    const named = hold.refused ? namedRefusal(hold.reason) : undefined;
+    const stopped = hold.refused ? `the device refused more: ${named}` : "it reached the limit you set";
+    heldSummary = `Held ${sizeText(hold.mib)} in ${hold.buffers} buffers (${secs()}s) -- ${stopped}.`;
+    shown.textContent = `${heldSummary} Press Release to free it.`;
+    field("oom-release").hidden = false;
+    // The fill reached its own end, so mark it done: a reload will show it did not bring the browser down.
+    rememberFill("done", hold.mib, hold.buffers, named);
+    showLastFill();
+    await tell(`memory fill: held ${hold.mib} MiB in ${hold.buffers} buffers -- ${stopped}`);
+  } catch (error) {
+    // The fill errored (often a lost device on a discrete GPU) rather than returning a hold, so the high-water mark
+    // comes from the last step, not the hold -- which was never assigned. No out-of-memory error was raised: a lost
+    // device leaves the error scopes empty, which is why this reads "the GPU was lost" and not a refusal.
+    // Let the device's lost handler, teed above, run before the reason is read: it and this throw both fall out of the
+    // same device loss, in no fixed order.
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    const reached = reachedMib ? ` after ${sizeText(reachedMib)}` : "";
+    const message = error?.message ? String(error.message) : String(error);
+    // Name an out-of-memory outright, so a refusal that reaches the page as a thrown GPUOutOfMemoryError (rather than
+    // the handled refusal the walk usually returns) is said plainly instead of reading as some unexplained failure.
+    // Read the captured loss into a const string: webgpuLoss is a `let` the device callbacks assign, so its type
+    // evolves and cannot stand in a template; "" stands for no loss, as before.
+    const loss = webgpuLoss ? String(webgpuLoss) : "";
+    const oom = isOutOfMemory(error, loss);
+    // Carry WebGPU's own word for the loss where it gave one, so the page says GPUDevice.lost: destroyed rather than
+    // only the wrapper's "the GPU was lost".
+    const named = oom ? "the GPU ran out of memory (GPUOutOfMemoryError)" : `${message}${loss ? ` (${loss})` : ""}`;
+    shown.textContent = `Fill stopped${reached}: ${named}.`;
+    rememberFill("error", reachedMib, reachedBuffers, named);
+    showLastFill();
+    await tell(`memory fill error:${reached} ${named}`);
+  } finally {
+    stopHeartbeat();
+    filling = false;
+    for (const button of buttons) button.disabled = false;
+  }
+};
+
+// An error a fill raises -- a lost GPU, an out-of-memory the browser throws rather than returns, a crash in the GPU
+// process -- may surface as a window error or an unhandled rejection rather than from the fill call, which the fill's
+// own catch never sees. Logged to the server here too, so the attempt leaves a reason behind even when it ends badly.
+const logFillError = (detail, error) => {
+  // An out-of-memory error is the fill's even when it arrives after the fill call has returned, so it is always
+  // surfaced; without this it would be swallowed here and the page would read as if the fill simply stopped.
+  const oom = isOutOfMemory(error, detail);
+  if (!filling && !oom) return;
+  field("oom-status").textContent = oom ? "The GPU ran out of memory (GPUOutOfMemoryError)." : `Fill error: ${detail}`;
+  void tell(`memory fill error: ${oom ? "GPUOutOfMemoryError" : detail}`);
+};
+
+const wireMemoryTab = () => {
+  // Without WebGPU there is nothing to stress, so the controls are hidden and the tab says so instead of offering a
+  // button that could only fail. `navigator.gpu` being absent is what a browser with no WebGPU shows.
+  if (!navigator.gpu) {
+    field("oom-controls").hidden = true;
+    field("oom-unsupported").hidden = false;
+  } else {
+    // The fingerprint run, which starts on load, holds navigator.gpu while it probes, so keep fills off until it ends.
+    field("oom-exhaust").disabled = true;
+    field("oom-fill").disabled = true;
+  }
+  // Show how the last attempt in this browser ended, which is how a crash that killed the tab leaves its mark.
+  showLastFill();
+  addEventListener("error", (event) => logFillError(event.message || String(event.error ?? "error"), event.error));
+  addEventListener("unhandledrejection", (event) => {
+    const reason = event.reason;
+    logFillError(`unhandled rejection: ${reason?.message ? reason.message : reason}`, reason);
+  });
+  field("tab-fingerprint").addEventListener("click", () => showView("fingerprint"));
+  field("tab-memory").addEventListener("click", () => showView("memory"));
+  // Arrow, Home and End keys move between the tabs and focus the one they select, per the WAI-ARIA tabs pattern.
+  const order = ["fingerprint", "memory"];
+  const selectedTab = () => order.findIndex((view) => field(`tab-${view}`).getAttribute("aria-selected") === "true");
+  field("tabs").addEventListener("keydown", (event) => {
+    const next = tabForKey(event.key, selectedTab(), order.length - 1);
+    if (next === null) return;
+    event.preventDefault();
+    showView(order[next]);
+    field(`tab-${order[next]}`).focus();
+  });
+  // Start a fill, in the mode the checkbox selects: dirty fills each buffer with random, non-compressible data.
+  const startFill = (capMib, label) => {
+    if (probing) return;
+    const dirty = field("oom-dirty").checked;
+    void fillMemory(capMib, dirty, dirty ? `${label} with random data` : label);
+  };
+  field("oom-exhaust").addEventListener("click", () => startFill(0, "Filling the GPU's memory with no limit"));
+  field("oom-fill").addEventListener("click", () => {
+    const given = Number.parseInt(field("oom-limit").value, 10);
+    const cap = Number.isFinite(given) && given > 0 && given < 2 ** 32 ? given : 1024;
+    startFill(cap, `Filling up to ${cap} MiB`);
+  });
+  field("oom-release").addEventListener("click", () => {
+    releaseHold();
+    // Append to the fill's summary rather than replace it, so how far the fill reached stays on the page once freed.
+    const freed = "Released the held memory.";
+    field("oom-status").textContent = heldSummary ? `${heldSummary} ${freed}` : freed;
+  });
+};
+
+teeWebgpuDevices();
+wireMemoryTab();
 void run();

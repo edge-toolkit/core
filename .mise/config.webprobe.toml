@@ -13,6 +13,10 @@
 # Held to the release swc's swc.jsonc `coreJs` names, which is the one swc picks polyfill modules for.
 "npm:core-js" = "3.51.0"
 "npm:esbuild" = "latest"
+# Playwright bundles a WebKit build, the engine behind Safari.
+# The gpu-probe-webkit task drives it to run the probe page under WebKit where Safari itself is not available;
+# `playwright install webkit` downloads the browser for the host, which the task does before it runs.
+"npm:playwright" = "latest"
 
 [vars]
 # The address a server binds to for other devices on the LAN to reach it: every IPv4 interface.
@@ -582,6 +586,64 @@ run = "{{ vars.gpu_probe_server }} {{ vars.gpu_probe_server_args }} --bind {{ va
 depends = ["build-gpu-probe-page", "build-gpu-probe-page-legacy"]
 description = "Collect GPU probe signatures over plain HTTP from other devices on the LAN, on 0.0.0.0:8445"
 run = "{{ vars.gpu_probe_server }} {{ vars.gpu_probe_server_args }} {{ vars.gpu_probe_lan_http_args }}"
+
+# Drive the probe page under WebKit, the engine behind Safari, on a host where Safari is not available.
+# It uses the WebKit build Playwright bundles, serves the page (unless one is already up on 8099), installs the WebKit
+# build into target/, and runs webkit.mjs, which by default fills the GPU and reports what WebKit does; --fingerprint
+# prints the fingerprint tab's verdict instead, and --submit files every set to the served registry. GPU_PROBE_CAP
+# bounds the fill in MiB (0, the default, exhausts); GPU_PROBE_HEADLESS=1 hides the window. The WebKit build lands under
+# target/ rather than the shared cache, to stay in the repo. A fingerprint run here is WebKit's own, not Safari's:
+# Playwright's WebKit answers several probe sets differently from Safari on the same Mac (it reads as that Mac but
+# matches no recorded device), so use it to exercise the engine, not to record Safari's signatures.
+# Playwright's WebKit offers no WebGPU on Windows -- navigator.gpu is undefined where the macOS build has it -- so a
+# fill run there reports that and stops, while --fingerprint and --submit still measure WebGL and canvas. That build
+# names an Apple GPU on either host, one more reason its rows read as Playwright WebKit rather than as the machine.
+# curl writes through a shell redirect rather than `-o /dev/null`: busybox-w32 ash, the task shell on Windows, passes
+# that path straight to Windows' own curl, which cannot open it and fails every call with exit 23 -- leaving the
+# readiness loop to spin out its full 600 seconds against a server that was serving the page all along. `kill` is the
+# shell builtin for the same reason, uutils coreutils building no kill applet on Windows for `coreutils kill` to find.
+# The server it starts writes to a log under target/ rather than to the task's own output, because it outlives the
+# task: the trap kills the `cargo run` holding the job, and cargo leaves the binary it spawned running, for the
+# check above to reuse on the next run. Its request lines would otherwise keep arriving after the task had ended.
+# On Windows that survivor holds a copy of whatever the task's output was opened on, the log notwithstanding, so a
+# run whose output goes through a pipe rather than into a file reads no end of it and waits on a run already over.
+[tasks.gpu-probe-webkit]
+depends = ["build-gpu-probe-page"]
+description = "Run the probe page under Playwright's WebKit: fill the GPU, or --fingerprint to read it, or --submit it"
+run = """
+trap 'kill $(jobs -p) 2>/dev/null || true' EXIT
+export PLAYWRIGHT_BROWSERS_PATH="{{ config_root }}/target/playwright-browsers"
+playwright install webkit
+log="{{ config_root }}/target/gpu-probe-webkit-server.log"
+if ! curl -sf http://localhost:8099/ >/dev/null; then
+  {{ vars.gpu_probe_server }} {{ vars.gpu_probe_server_args }} --http --port 8099 >"$log" 2>&1 &
+  server=$!
+  for _ in $(coreutils seq 600); do
+    curl -sf http://localhost:8099/ >/dev/null && break
+    kill -0 "$server" 2>/dev/null || {
+      echo "the gpu-probe server exited before it served the page; it said why in $log" >&2
+      exit 1
+    }
+    coreutils sleep 1
+  done
+  if ! curl -sf http://localhost:8099/ >/dev/null; then
+    echo "the gpu-probe server never served the page, 600 seconds on; it said why in $log" >&2
+    exit 1
+  fi
+fi
+base="$(mise where npm:playwright)/node_modules/anchor.js"
+export GPU_PROBE_PLAYWRIGHT_BASE="$base"
+export GPU_PROBE_URL="http://localhost:8099/"
+export GPU_PROBE_MODE=oom
+[ "${usage_fingerprint:-}" = "true" ] && export GPU_PROBE_MODE=fingerprint
+[ "${usage_submit:-}" = "true" ] && export GPU_PROBE_MODE=submit
+node utilities/gpu-probe/webkit.mjs
+"""
+shell = "{{ vars.task_shell }}"
+usage = """
+flag "--fingerprint" help="read the fingerprint verdict instead of filling the GPU"
+flag "--submit" help="submit every probe set to the served registry, labelled as Playwright WebKit and its version"
+"""
 
 # Everything build-gpu-probe-site needs, and nothing more, for a host that builds only the site.
 # The Vercel deploy's install command runs this after installing mise, so what the site needs is decided here, not in

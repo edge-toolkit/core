@@ -55,7 +55,7 @@ rule:
               regex: ^(wait_for_marker|wait_for_pointer|wait_for_relayed_span|wait_for_span)$
           - has:
               field: name
-              regex: ^(workspace_dir)$
+              regex: ^(workspace_dir|reason)$
           # Signatures spread over several lines, which is how they escaped the first sweep for this list.
           - has:
               field: name

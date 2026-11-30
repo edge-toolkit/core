@@ -16,7 +16,7 @@ use et_gpu_probe::native::Gpu;
 #[cfg(all(feature = "coverage", target_arch = "wasm32"))]
 use et_web as _;
 use serde_json::{Value, json};
-use wasm_bindgen::prelude::{JsError, wasm_bindgen};
+use wasm_bindgen::prelude::{JsError, JsValue, wasm_bindgen};
 
 mod batch;
 mod canvas;
@@ -120,6 +120,97 @@ pub async fn probe_memory(power: &str, fallback: bool, cap_mib: u32) -> Result<S
         Err(problem) => json!({ "problems": [format!("WebGPU memory: {problem}")] }),
     };
     Ok(serde_json::to_string(&answer)?)
+}
+
+/// GPU memory a page is holding: the buffers stay allocated until this is dropped in JavaScript.
+///
+/// [`exhaust_memory`] fills the GPU and returns the hold; keeping it in a variable holds the memory, and freeing it
+/// (`hold.free()`) releases it. The fill reports each step to the page as it climbs, so the page shows the memory
+/// rising and leaves a trail that survives the step that crashes the tab.
+#[wasm_bindgen]
+pub struct MemoryHold {
+    /// The fill whose buffers this hold keeps alive.
+    fill: et_gpu_probe::native::MemoryFill,
+}
+
+#[wasm_bindgen]
+impl MemoryHold {
+    /// The mebibytes the hold is keeping allocated.
+    #[wasm_bindgen(getter)]
+    #[must_use]
+    pub fn mib(&self) -> u32 {
+        u32::try_from(self.fill.bytes() >> 20_u32).unwrap_or(u32::MAX)
+    }
+
+    /// Whether the browser refused more, rather than the hold reaching the bound it was given.
+    #[wasm_bindgen(getter)]
+    #[must_use]
+    #[expect(clippy::missing_const_for_fn, reason = "a #[wasm_bindgen] method cannot be const")]
+    pub fn refused(&self) -> bool {
+        self.fill.refused()
+    }
+
+    /// How many buffers the hold is keeping.
+    #[wasm_bindgen(getter)]
+    #[must_use]
+    #[expect(clippy::missing_const_for_fn, reason = "a #[wasm_bindgen] method cannot be const")]
+    pub fn buffers(&self) -> usize {
+        self.fill.buffers()
+    }
+
+    /// The device's reason for refusing more, where the browser refused; absent where the hold reached its bound.
+    #[wasm_bindgen(getter)]
+    #[must_use]
+    pub fn reason(&self) -> Option<String> {
+        self.fill.reason().map(str::to_owned)
+    }
+}
+
+/// Fill the WebGPU adapter's memory and hold it, to stress the device, telling `on_step` how far it has climbed.
+///
+/// `power` is a `GPUPowerPreference`, `high-performance` or `low-power`; `fallback` asks for the browser's software
+/// adapter. `cap_mib` bounds how much is held, in mebibytes, and 0 means no bound: the fill then grows until the
+/// browser refuses. With `dirty`, each buffer is filled with non-compressible data rather than zeros, so a browser
+/// that compresses memory reaches its real limit sooner. `on_step` is called after each buffer with the mebibytes held
+/// and how many buffers that is, so the page can show the climb and post it where it survives a crash. It returns a
+/// [`MemoryHold`] the page keeps in a variable to hold the memory, or throws the reason there was no fill.
+#[wasm_bindgen]
+pub async fn exhaust_memory(
+    power: &str,
+    fallback: bool,
+    cap_mib: u32,
+    dirty: bool,
+    on_step: &js_sys::Function,
+) -> Result<MemoryHold, JsError> {
+    let cap = if cap_mib == 0 {
+        u64::MAX
+    } else {
+        u64::from(cap_mib) << 20_u32
+    };
+    let gpu = match Gpu::open_with(&adapter_options(power, fallback)).await {
+        Ok(gpu) => gpu,
+        Err(problem) => return Err(memory_error(&problem)),
+    };
+    let step = |bytes: u64, count: usize| {
+        let mib = u32::try_from(bytes >> 20_u32).unwrap_or(u32::MAX);
+        let count = u32::try_from(count).unwrap_or(u32::MAX);
+        let called: Result<JsValue, JsValue> = on_step.call2(
+            &JsValue::NULL,
+            &JsValue::from_f64(f64::from(mib)),
+            &JsValue::from_f64(f64::from(count)),
+        );
+        // A page's step handler does not throw; if it ever did, the fill still holds, so the throw is dropped.
+        let _reported = called;
+    };
+    match gpu.fill_memory(cap, dirty, step).await {
+        Ok(fill) => Ok(MemoryHold { fill }),
+        Err(problem) => Err(memory_error(&problem)),
+    }
+}
+
+/// A WebGPU memory failure as a JavaScript error the page can show.
+fn memory_error(problem: &dyn core::fmt::Display) -> JsError {
+    JsError::new(&format!("WebGPU memory: {problem}"))
 }
 
 /// The adapter request for `power`, a `GPUPowerPreference`, asking for the browser's fallback adapter if `fallback`.

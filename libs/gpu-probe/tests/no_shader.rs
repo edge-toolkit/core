@@ -397,6 +397,10 @@ fn galaxy_s10_row(chrome: &str, gpu_version: &str, backend: &str) -> serde_json:
 
 #[cfg(feature = "registry")]
 #[test]
+#[expect(
+    clippy::too_many_lines,
+    reason = "the reviewed clear entries and their rows are listed in full by design"
+)]
 fn the_registry_holds_the_exact_clear_answers_only_in_the_entries_reviewed() {
     // Mesa's Intel Vulkan driver packs a fast clear's colour on the CPU, correctly rounded, so the UHD 630 gives the
     // exact clear answers through it, as the Galaxy S10's Mali-G76 does. Every entry and row holding them is listed in
@@ -447,6 +451,11 @@ fn the_registry_holds_the_exact_clear_answers_only_in_the_entries_reviewed() {
             },
             unset_row,
             galaxy_s10_row(CHROME_158, "bifrost", "vulkan"),
+            {
+                "browser": "chromium", "browser_version": "SamsungBrowser 31.0 (Chromium 148.0.0.47)",
+                "os": "android", "os_version": "12.0.0", "cpu_arch": "unknown", "gpu": "arm",
+                "gpu_version": "bifrost", "backend": "vulkan", "device": "SM-G973F", "window": "normal",
+            },
         ],
         "results": exact_clear_results(),
     });
@@ -457,6 +466,11 @@ fn the_registry_holds_the_exact_clear_answers_only_in_the_entries_reviewed() {
         "seen": [
             galaxy_s10_row(CHROME_157, "Mali-G76", "opengl-es"),
             galaxy_s10_row(CHROME_158, "Mali-G76", "opengl-es"),
+            {
+                "browser": "chromium", "browser_version": "SamsungBrowser 31.0 (Chromium 148.0.0.47)",
+                "os": "android", "os_version": "12.0.0", "cpu_arch": "unknown", "gpu": "arm",
+                "gpu_version": "Mali-G76", "backend": "opengl-es", "device": "SM-G973F", "window": "normal",
+            },
         ],
         "results": exact_clear_results(),
     });

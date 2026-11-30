@@ -42,6 +42,27 @@ test_entry_lapses_the_day_after if {
 	names(msgs, "lapsed on 2026-10-15")
 }
 
+# A yanked-crate ignore carries no advisory id, but is reviewed on the same dated cycle as the advisories.
+test_yanked_crate_entry_inside_its_review_date_passes if {
+	entry := {"crate": "hipstr@0.6.0", "reason": "expires 2026-10-15"}
+	msgs := advisories.deny with input as deny_file([entry]) with time.now_ns as review_day
+		with advisories.old_advisories as set()
+	count(msgs) == 0
+}
+
+test_yanked_crate_entry_lapses_the_day_after if {
+	entry := {"crate": "hipstr@0.6.0", "reason": "expires 2026-10-15"}
+	msgs := advisories.deny with input as deny_file([entry]) with time.now_ns as review_day + day_ns
+		with advisories.old_advisories as set()
+	names(msgs, "lapsed on 2026-10-15")
+}
+
+test_yanked_crate_entry_without_a_review_date_is_flagged if {
+	msgs := advisories.deny with input as deny_file([{"crate": "hipstr@0.6.0"}]) with time.now_ns as review_day
+		with advisories.old_advisories as set()
+	names(msgs, "has no")
+}
+
 test_bare_id_without_a_review_date_is_flagged if {
 	msgs := advisories.deny with input as deny_file(["RUSTSEC-2026-0285"])
 		with time.now_ns as review_day

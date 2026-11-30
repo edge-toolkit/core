@@ -10,6 +10,14 @@ signatures:
         gpu_version: "Apple M5 Pro GPU"
         backend: unknown
         window: both
+      - browser: chrome
+        browser_version: "156.0.8078.73"
+        os: macos
+        os_version: "26.5.2"
+        cpu_arch: aarch64
+        gpu: unknown
+        backend: unknown
+        window: normal
     results:
       lane0: "4e31fa9b"
       lane1: "76b62595"
@@ -219,6 +227,15 @@ signatures:
         window: normal
       - browser: chrome
         browser_version: "158.0.8127.44"
+        os: android
+        os_version: "12.0.0"
+        cpu_arch: unknown
+        gpu: unknown
+        backend: unknown
+        device: "SM-G973F"
+        window: normal
+      - browser: chromium
+        browser_version: "SamsungBrowser 31.0 (Chromium 148.0.0.47)"
         os: android
         os_version: "12.0.0"
         cpu_arch: unknown
@@ -479,6 +496,14 @@ signatures:
         gpu: unknown
         backend: unknown
         device: "M5 Pro MacBook Pro"
+        window: normal
+      - browser: safari
+        browser_version: "27.2"
+        os: macos
+        cpu_arch: unknown
+        gpu: unknown
+        backend: unknown
+        device: "Playwright WebKit 27.2 (headless)"
         window: normal
     results:
       lane0: "ac5df78e"

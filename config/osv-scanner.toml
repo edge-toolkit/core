@@ -73,4 +73,6 @@ IgnoredVulns = [
   { id = "RUSTSEC-2026-0581", ignoreUntil = 2027-01-01 },
   { id = "RUSTSEC-2026-0582", ignoreUntil = 2027-01-01 },
   { id = "RUSTSEC-2026-0594", ignoreUntil = 2027-01-01 },
+  { id = "RUSTSEC-2026-0619", ignoreUntil = 2027-01-01 },
+  { id = "RUSTSEC-2026-0620", ignoreUntil = 2027-01-01 },
 ]

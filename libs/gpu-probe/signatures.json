@@ -108,6 +108,16 @@
           "gpu": "unknown",
           "backend": "unknown",
           "window": "normal"
+        },
+        {
+          "browser": "chrome",
+          "browser_version": "156.0.8078.73",
+          "os": "macos",
+          "os_version": "26.5.2",
+          "cpu_arch": "aarch64",
+          "gpu": "unknown",
+          "backend": "unknown",
+          "window": "normal"
         }
       ],
       "results": {
@@ -306,6 +316,16 @@
           "backend": "unknown",
           "device": "M5 Pro MacBook Pro",
           "window": "normal"
+        },
+        {
+          "browser": "safari",
+          "browser_version": "27.2",
+          "os": "macos",
+          "cpu_arch": "unknown",
+          "gpu": "unknown",
+          "backend": "unknown",
+          "device": "Playwright WebKit 27.2 (headless)",
+          "window": "normal"
         }
       ],
       "results": {
@@ -348,6 +368,17 @@
         {
           "browser": "chrome",
           "browser_version": "158.0.8127.44",
+          "os": "android",
+          "os_version": "12.0.0",
+          "cpu_arch": "unknown",
+          "gpu": "unknown",
+          "backend": "unknown",
+          "device": "SM-G973F",
+          "window": "normal"
+        },
+        {
+          "browser": "chromium",
+          "browser_version": "SamsungBrowser 31.0 (Chromium 148.0.0.47)",
           "os": "android",
           "os_version": "12.0.0",
           "cpu_arch": "unknown",
@@ -1644,6 +1675,16 @@
           "gpu_version": "Apple M5 Pro GPU",
           "backend": "unknown",
           "window": "both"
+        },
+        {
+          "browser": "chrome",
+          "browser_version": "156.0.8078.73",
+          "os": "macos",
+          "os_version": "26.5.2",
+          "cpu_arch": "aarch64",
+          "gpu": "unknown",
+          "backend": "unknown",
+          "window": "normal"
         }
       ],
       "results": {
@@ -1917,6 +1958,17 @@
         {
           "browser": "chrome",
           "browser_version": "158.0.8127.44",
+          "os": "android",
+          "os_version": "12.0.0",
+          "cpu_arch": "unknown",
+          "gpu": "unknown",
+          "backend": "unknown",
+          "device": "SM-G973F",
+          "window": "normal"
+        },
+        {
+          "browser": "chromium",
+          "browser_version": "SamsungBrowser 31.0 (Chromium 148.0.0.47)",
           "os": "android",
           "os_version": "12.0.0",
           "cpu_arch": "unknown",
@@ -2261,6 +2313,16 @@
           "gpu": "unknown",
           "backend": "unknown",
           "device": "M5 Pro MacBook Pro",
+          "window": "normal"
+        },
+        {
+          "browser": "safari",
+          "browser_version": "27.2",
+          "os": "macos",
+          "cpu_arch": "unknown",
+          "gpu": "unknown",
+          "backend": "unknown",
+          "device": "Playwright WebKit 27.2 (headless)",
           "window": "normal"
         }
       ],
@@ -4125,6 +4187,17 @@
           "backend": "metal",
           "device": "M4 MacBook Air",
           "window": "normal"
+        },
+        {
+          "browser": "safari",
+          "browser_version": "27.2",
+          "os": "macos",
+          "cpu_arch": "unknown",
+          "gpu": "unknown",
+          "gpu_version": "Apple GPU",
+          "backend": "unknown",
+          "device": "Playwright WebKit 27.2 (headless)",
+          "window": "normal"
         }
       ],
       "results": {
@@ -5246,6 +5319,77 @@
       }
     },
     {
+      "interface": "webgl1-combined",
+      "label": "Mali-G76 through opengl-es on android, SM-G973F -- WebGL 1 on chromium",
+      "seen": [
+        {
+          "browser": "chromium",
+          "browser_version": "SamsungBrowser 31.0 (Chromium 148.0.0.47)",
+          "os": "android",
+          "os_version": "12.0.0",
+          "cpu_arch": "unknown",
+          "gpu": "arm",
+          "gpu_version": "Mali-G76",
+          "backend": "opengl-es",
+          "device": "SM-G973F",
+          "window": "normal"
+        }
+      ],
+      "results": {
+        "multiply_add": "33800000",
+        "fma": "????????",
+        "swamped_sum": "00000000",
+        "divide": "3eaaaaab",
+        "subnormal_product": "00ff0000",
+        "sqrt": "3fddb0d7",
+        "inverse_sqrt": "3f13cd3a",
+        "sin": "3dcc7576",
+        "cos": "3f7eb898",
+        "tan": "3dcd7c43",
+        "exp": "3f8d763e",
+        "log": "3f8d9f54",
+        "pow": "3f8edf20",
+        "atan2": "3d087b99",
+        "tanh": "????????",
+        "dot": "00000000"
+      }
+    },
+    {
+      "interface": "webgl1-combined",
+      "label": "ANGLE Metal Renderer: Apple M1 through metal on macos -- WebGL 1 on chrome",
+      "seen": [
+        {
+          "browser": "chrome",
+          "browser_version": "156.0.8078.73",
+          "os": "macos",
+          "os_version": "26.5.2",
+          "cpu_arch": "aarch64",
+          "gpu": "apple",
+          "gpu_version": "ANGLE Metal Renderer: Apple M1",
+          "backend": "metal",
+          "window": "normal"
+        }
+      ],
+      "results": {
+        "multiply_add": "33800000",
+        "fma": "????????",
+        "swamped_sum": "40800000",
+        "divide": "3eaaaaab",
+        "subnormal_product": "00000000",
+        "sqrt": "3fddb3d7",
+        "inverse_sqrt": "3f13cd3a",
+        "sin": "3dcc7576",
+        "cos": "3f7eb896",
+        "tan": "3dcd7c46",
+        "exp": "3f8d763d",
+        "log": "3f8c9f53",
+        "pow": "3f8edd1f",
+        "atan2": "3d087b99",
+        "tanh": "????????",
+        "dot": "00000000"
+      }
+    },
+    {
       "interface": "webgl1-split",
       "label": "Apple M5 Pro, Metal, macOS 26.7.1 (Chrome 157, Edge 157, Brave 1.100, Firefox 160, Safari 27.0 and 27.2) and the iOS Simulator (Safari 26.4 and 27.2); and Apple A19 GPU on iOS, iPhone 17 (Chrome 158)",
       "seen": [
@@ -5438,6 +5582,17 @@
           "gpu_version": "ANGLE Metal Renderer: Apple M4",
           "backend": "metal",
           "device": "M4 MacBook Air",
+          "window": "normal"
+        },
+        {
+          "browser": "safari",
+          "browser_version": "27.2",
+          "os": "macos",
+          "cpu_arch": "unknown",
+          "gpu": "unknown",
+          "gpu_version": "Apple GPU",
+          "backend": "unknown",
+          "device": "Playwright WebKit 27.2 (headless)",
           "window": "normal"
         }
       ],
@@ -6584,6 +6739,77 @@
       }
     },
     {
+      "interface": "webgl1-split",
+      "label": "Mali-G76 through opengl-es on android, SM-G973F -- WebGL 1 on chromium",
+      "seen": [
+        {
+          "browser": "chromium",
+          "browser_version": "SamsungBrowser 31.0 (Chromium 148.0.0.47)",
+          "os": "android",
+          "os_version": "12.0.0",
+          "cpu_arch": "unknown",
+          "gpu": "arm",
+          "gpu_version": "Mali-G76",
+          "backend": "opengl-es",
+          "device": "SM-G973F",
+          "window": "normal"
+        }
+      ],
+      "results": {
+        "multiply_add": "33800000",
+        "fma": "????????",
+        "swamped_sum": "00000000",
+        "divide": "3eaaaaab",
+        "subnormal_product": "00ff0000",
+        "sqrt": "3fddb3d7",
+        "inverse_sqrt": "3f13cd3a",
+        "sin": "3dcc7576",
+        "cos": "3f7eb898",
+        "tan": "3dcd7c43",
+        "exp": "3f8d763e",
+        "log": "3f8c9f54",
+        "pow": "3f8edd20",
+        "atan2": "3d087b99",
+        "tanh": "????????",
+        "dot": "00000000"
+      }
+    },
+    {
+      "interface": "webgl1-split",
+      "label": "ANGLE Metal Renderer: Apple M1 through metal on macos -- WebGL 1 on chrome",
+      "seen": [
+        {
+          "browser": "chrome",
+          "browser_version": "156.0.8078.73",
+          "os": "macos",
+          "os_version": "26.5.2",
+          "cpu_arch": "aarch64",
+          "gpu": "apple",
+          "gpu_version": "ANGLE Metal Renderer: Apple M1",
+          "backend": "metal",
+          "window": "normal"
+        }
+      ],
+      "results": {
+        "multiply_add": "33800000",
+        "fma": "????????",
+        "swamped_sum": "40800000",
+        "divide": "3eaaaaab",
+        "subnormal_product": "00000000",
+        "sqrt": "3fddb3d7",
+        "inverse_sqrt": "3f13cd3a",
+        "sin": "3dcc7576",
+        "cos": "3f7eb896",
+        "tan": "3dcd7c46",
+        "exp": "3f8d763d",
+        "log": "3f8c9f53",
+        "pow": "3f8edd1f",
+        "atan2": "3d087b99",
+        "tanh": "????????",
+        "dot": "00000000"
+      }
+    },
+    {
       "interface": "webgl1",
       "label": "Firefox 160.0.0 on macOS",
       "seen": [
@@ -7047,6 +7273,17 @@
           "backend": "metal",
           "device": "M4 MacBook Air",
           "window": "normal"
+        },
+        {
+          "browser": "safari",
+          "browser_version": "27.2",
+          "os": "macos",
+          "cpu_arch": "unknown",
+          "gpu": "unknown",
+          "gpu_version": "Apple GPU",
+          "backend": "unknown",
+          "device": "Playwright WebKit 27.2 (headless)",
+          "window": "normal"
         }
       ],
       "results": {
@@ -7081,6 +7318,18 @@
         {
           "browser": "chrome",
           "browser_version": "158.0.8127.44",
+          "os": "android",
+          "os_version": "12.0.0",
+          "cpu_arch": "unknown",
+          "gpu": "arm",
+          "gpu_version": "Mali-G76",
+          "backend": "opengl-es",
+          "device": "SM-G973F",
+          "window": "normal"
+        },
+        {
+          "browser": "chromium",
+          "browser_version": "SamsungBrowser 31.0 (Chromium 148.0.0.47)",
           "os": "android",
           "os_version": "12.0.0",
           "cpu_arch": "unknown",
@@ -7553,6 +7802,35 @@
         "srgb8_mid": "000000bc",
         "srgb8_dark": "00000007",
         "ufloat11_rounding": "000003c0",
+        "half_rounding": "00003c01",
+        "half_subnormal": "00000010",
+        "half_overflow": "00007c00"
+      }
+    },
+    {
+      "interface": "webgl2-clear",
+      "label": "ANGLE Metal Renderer: Apple M1 through metal on macos -- WebGL 2 on chrome",
+      "seen": [
+        {
+          "browser": "chrome",
+          "browser_version": "156.0.8078.73",
+          "os": "macos",
+          "os_version": "26.5.2",
+          "cpu_arch": "aarch64",
+          "gpu": "apple",
+          "gpu_version": "ANGLE Metal Renderer: Apple M1",
+          "backend": "metal",
+          "window": "normal"
+        }
+      ],
+      "results": {
+        "unorm8_quarter": "0000000a",
+        "unorm8_half": "0000000b",
+        "unorm8_three_quarters": "0000000b",
+        "unorm10_three_quarters": "00000065",
+        "srgb8_mid": "000000bc",
+        "srgb8_dark": "00000006",
+        "ufloat11_rounding": "000003c1",
         "half_rounding": "00003c01",
         "half_subnormal": "00000010",
         "half_overflow": "00007c00"
@@ -8033,6 +8311,17 @@
           "gpu_version": "ANGLE Metal Renderer: Apple M4",
           "backend": "metal",
           "device": "M4 MacBook Air",
+          "window": "normal"
+        },
+        {
+          "browser": "safari",
+          "browser_version": "27.2",
+          "os": "macos",
+          "cpu_arch": "unknown",
+          "gpu": "unknown",
+          "gpu_version": "Apple GPU",
+          "backend": "unknown",
+          "device": "Playwright WebKit 27.2 (headless)",
           "window": "normal"
         }
       ],
@@ -8934,6 +9223,77 @@
       }
     },
     {
+      "interface": "webgl2-combined",
+      "label": "Mali-G76 through opengl-es on android, SM-G973F -- WebGL 2 on chromium",
+      "seen": [
+        {
+          "browser": "chromium",
+          "browser_version": "SamsungBrowser 31.0 (Chromium 148.0.0.47)",
+          "os": "android",
+          "os_version": "12.0.0",
+          "cpu_arch": "unknown",
+          "gpu": "arm",
+          "gpu_version": "Mali-G76",
+          "backend": "opengl-es",
+          "device": "SM-G973F",
+          "window": "normal"
+        }
+      ],
+      "results": {
+        "multiply_add": "33800000",
+        "fma": "????????",
+        "swamped_sum": "00000000",
+        "divide": "3eaaaaab",
+        "subnormal_product": "00400000",
+        "sqrt": "3fddb3d7",
+        "inverse_sqrt": "3f13cd3a",
+        "sin": "3dcc7576",
+        "cos": "3f7eb898",
+        "tan": "3dcd7c43",
+        "exp": "3f8d763e",
+        "log": "3f8c9f54",
+        "pow": "3f8ede20",
+        "atan2": "3d087b99",
+        "tanh": "3dcc1ebe",
+        "dot": "00000000"
+      }
+    },
+    {
+      "interface": "webgl2-combined",
+      "label": "ANGLE Metal Renderer: Apple M1 through metal on macos -- WebGL 2 on chrome",
+      "seen": [
+        {
+          "browser": "chrome",
+          "browser_version": "156.0.8078.73",
+          "os": "macos",
+          "os_version": "26.5.2",
+          "cpu_arch": "aarch64",
+          "gpu": "apple",
+          "gpu_version": "ANGLE Metal Renderer: Apple M1",
+          "backend": "metal",
+          "window": "normal"
+        }
+      ],
+      "results": {
+        "multiply_add": "33800000",
+        "fma": "????????",
+        "swamped_sum": "40800000",
+        "divide": "3eaaaaab",
+        "subnormal_product": "00000000",
+        "sqrt": "3fddb3d7",
+        "inverse_sqrt": "3f13cd3a",
+        "sin": "3dcc7576",
+        "cos": "3f7eb896",
+        "tan": "3dcd7c46",
+        "exp": "3f8d763d",
+        "log": "3f8c9f53",
+        "pow": "3f8edd1f",
+        "atan2": "3d087b99",
+        "tanh": "3dcc1ebc",
+        "dot": "00000000"
+      }
+    },
+    {
       "interface": "webgl2-fixed-function",
       "label": "Intel Iris Xe (Alder Lake GT2) through OpenGL (ES) on Linux, Dell Precision 5570 -- WebGL 2, Brave 1.99",
       "seen": [
@@ -9286,6 +9646,28 @@
           "gpu_version": "ANGLE Metal Renderer: Apple M4",
           "backend": "metal",
           "device": "M4 MacBook Air",
+          "window": "normal"
+        },
+        {
+          "browser": "chrome",
+          "browser_version": "156.0.8078.73",
+          "os": "macos",
+          "os_version": "26.5.2",
+          "cpu_arch": "aarch64",
+          "gpu": "apple",
+          "gpu_version": "ANGLE Metal Renderer: Apple M1",
+          "backend": "metal",
+          "window": "normal"
+        },
+        {
+          "browser": "safari",
+          "browser_version": "27.2",
+          "os": "macos",
+          "cpu_arch": "unknown",
+          "gpu": "unknown",
+          "gpu_version": "Apple GPU",
+          "backend": "unknown",
+          "device": "Playwright WebKit 27.2 (headless)",
           "window": "normal"
         }
       ],
@@ -9898,6 +10280,35 @@
       }
     },
     {
+      "interface": "webgl2-fixed-function",
+      "label": "Mali-G76 through opengl-es on android, SM-G973F -- WebGL 2 on chromium",
+      "seen": [
+        {
+          "browser": "chromium",
+          "browser_version": "SamsungBrowser 31.0 (Chromium 148.0.0.47)",
+          "os": "android",
+          "os_version": "12.0.0",
+          "cpu_arch": "unknown",
+          "gpu": "arm",
+          "gpu_version": "Mali-G76",
+          "backend": "opengl-es",
+          "device": "SM-G973F",
+          "window": "normal"
+        }
+      ],
+      "results": {
+        "blend_multiply": "00000032",
+        "blend_half_float": "00003c01",
+        "blend_srgb": "000000e1",
+        "filter_third": "3eaa0000",
+        "filter_fine": "00000200",
+        "filter_srgb": "3ddd0dd1",
+        "raster_right_edge_fine": "00000007",
+        "raster_left_edge_fine": "000000f8",
+        "raster_right_edge_coarse": "0000000f"
+      }
+    },
+    {
       "interface": "webgl2-split",
       "label": "AMD Radeon Graphics (0x15E7) through Direct3D 11 on Windows, HP EliteBook -- WebGL 2 on Chrome",
       "seen": [
@@ -10327,6 +10738,17 @@
           "backend": "metal",
           "device": "M4 MacBook Air",
           "window": "normal"
+        },
+        {
+          "browser": "safari",
+          "browser_version": "27.2",
+          "os": "macos",
+          "cpu_arch": "unknown",
+          "gpu": "unknown",
+          "gpu_version": "Apple GPU",
+          "backend": "unknown",
+          "device": "Playwright WebKit 27.2 (headless)",
+          "window": "normal"
         }
       ],
       "results": {
@@ -10642,6 +11064,18 @@
         {
           "browser": "chrome",
           "browser_version": "158.0.8127.44",
+          "os": "android",
+          "os_version": "12.0.0",
+          "cpu_arch": "unknown",
+          "gpu": "arm",
+          "gpu_version": "Mali-G76",
+          "backend": "opengl-es",
+          "device": "SM-G973F",
+          "window": "normal"
+        },
+        {
+          "browser": "chromium",
+          "browser_version": "SamsungBrowser 31.0 (Chromium 148.0.0.47)",
           "os": "android",
           "os_version": "12.0.0",
           "cpu_arch": "unknown",
@@ -11316,6 +11750,41 @@
         "atan2": "3d087ae6",
         "tanh": "3dcc1eb6",
         "dot": "3f800000"
+      }
+    },
+    {
+      "interface": "webgl2-split",
+      "label": "ANGLE Metal Renderer: Apple M1 through metal on macos -- WebGL 2 on chrome",
+      "seen": [
+        {
+          "browser": "chrome",
+          "browser_version": "156.0.8078.73",
+          "os": "macos",
+          "os_version": "26.5.2",
+          "cpu_arch": "aarch64",
+          "gpu": "apple",
+          "gpu_version": "ANGLE Metal Renderer: Apple M1",
+          "backend": "metal",
+          "window": "normal"
+        }
+      ],
+      "results": {
+        "multiply_add": "33800000",
+        "fma": "????????",
+        "swamped_sum": "40800000",
+        "divide": "3eaaaaab",
+        "subnormal_product": "00000000",
+        "sqrt": "3fddb3d7",
+        "inverse_sqrt": "3f13cd3a",
+        "sin": "3dcc7576",
+        "cos": "3f7eb896",
+        "tan": "3dcd7c46",
+        "exp": "3f8d763d",
+        "log": "3f8c9f53",
+        "pow": "3f8edd1f",
+        "atan2": "3d087b99",
+        "tanh": "3dcc1ebc",
+        "dot": "00000000"
       }
     },
     {
@@ -12526,6 +12995,17 @@
           "device": "M4 MacBook Air",
           "reported": "metal-3",
           "window": "normal"
+        },
+        {
+          "browser": "safari",
+          "browser_version": "27.2",
+          "os": "macos",
+          "cpu_arch": "unknown",
+          "gpu": "apple",
+          "gpu_version": "apple",
+          "backend": "metal",
+          "device": "Playwright WebKit 27.2 (headless)",
+          "window": "normal"
         }
       ],
       "results": {
@@ -12799,6 +13279,18 @@
           "backend": "vulkan",
           "device": "SM-G973F",
           "window": "normal"
+        },
+        {
+          "browser": "chromium",
+          "browser_version": "SamsungBrowser 31.0 (Chromium 148.0.0.47)",
+          "os": "android",
+          "os_version": "12.0.0",
+          "cpu_arch": "unknown",
+          "gpu": "arm",
+          "gpu_version": "bifrost",
+          "backend": "vulkan",
+          "device": "SM-G973F",
+          "window": "normal"
         }
       ],
       "results": {
@@ -12895,6 +13387,17 @@
           "window": "none",
           "date": "2026-11-23",
           "source": "https://github.com/edge-toolkit/core/actions/runs/45225204449"
+        },
+        {
+          "browser": "chrome",
+          "browser_version": "156.0.8078.73",
+          "os": "macos",
+          "os_version": "26.5.2",
+          "cpu_arch": "aarch64",
+          "gpu": "apple",
+          "gpu_version": "Apple M1 GPU",
+          "backend": "metal",
+          "window": "normal"
         }
       ],
       "results": {
@@ -13623,6 +14126,18 @@
         {
           "browser": "chrome",
           "browser_version": "158.0.8127.44",
+          "os": "android",
+          "os_version": "12.0.0",
+          "cpu_arch": "unknown",
+          "gpu": "arm",
+          "gpu_version": "bifrost",
+          "backend": "vulkan",
+          "device": "SM-G973F",
+          "window": "normal"
+        },
+        {
+          "browser": "chromium",
+          "browser_version": "SamsungBrowser 31.0 (Chromium 148.0.0.47)",
           "os": "android",
           "os_version": "12.0.0",
           "cpu_arch": "unknown",
@@ -16323,6 +16838,76 @@
       }
     },
     {
+      "interface": "webgpu-combined",
+      "label": "Apple M1 through metal on macos -- WebGPU on chrome",
+      "seen": [
+        {
+          "browser": "chrome",
+          "browser_version": "156.0.8078.73",
+          "os": "macos",
+          "os_version": "26.5.2",
+          "cpu_arch": "aarch64",
+          "gpu": "apple",
+          "gpu_version": "Apple M1 GPU",
+          "backend": "metal",
+          "window": "normal"
+        }
+      ],
+      "results": {
+        "multiply_add": "33800000",
+        "fma": "33800000",
+        "swamped_sum": "40800000",
+        "divide": "3eaaaaab",
+        "subnormal_product": "00000000",
+        "sqrt": "3fddb3d7",
+        "inverse_sqrt": "3f13cd3a",
+        "sin": "3dcc7576",
+        "cos": "3f7eb896",
+        "tan": "3dcd7c46",
+        "exp": "3f8d763d",
+        "log": "3f8c9f53",
+        "pow": "3f8edd1f",
+        "atan2": "3d087b99",
+        "tanh": "3dcc1eb5",
+        "dot": "00000000"
+      }
+    },
+    {
+      "interface": "webgpu-combined",
+      "label": "apple through metal on macos -- WebGPU on Playwright WebKit 27.2 (headless)",
+      "seen": [
+        {
+          "browser": "safari",
+          "browser_version": "27.2",
+          "os": "macos",
+          "cpu_arch": "unknown",
+          "gpu": "apple",
+          "gpu_version": "apple",
+          "backend": "metal",
+          "device": "Playwright WebKit 27.2 (headless)",
+          "window": "normal"
+        }
+      ],
+      "results": {
+        "multiply_add": "33800000",
+        "fma": "33800000",
+        "swamped_sum": "40800000",
+        "divide": "3eaaaaab",
+        "subnormal_product": "00000000",
+        "sqrt": "3fddb3d7",
+        "inverse_sqrt": "3f13cd3a",
+        "sin": "3dcc7576",
+        "cos": "3f7eb899",
+        "tan": "3dcd7c43",
+        "exp": "3f8d763e",
+        "log": "3f8c9f54",
+        "pow": "3f8edd1f",
+        "atan2": "3d087b99",
+        "tanh": "3dcc1ebd",
+        "dot": "40000000"
+      }
+    },
+    {
       "interface": "webgpu-f16-combined",
       "label": "NVIDIA RTX A1000 Laptop GPU and NVIDIA GB10 through Vulkan on Linux x86_64 and arm64 -- wgpu alone and WebGPU on Deno",
       "seen": [
@@ -17892,6 +18477,18 @@
         {
           "browser": "chrome",
           "browser_version": "158.0.8127.44",
+          "os": "android",
+          "os_version": "12.0.0",
+          "cpu_arch": "unknown",
+          "gpu": "arm",
+          "gpu_version": "bifrost",
+          "backend": "vulkan",
+          "device": "SM-G973F",
+          "window": "normal"
+        },
+        {
+          "browser": "chromium",
+          "browser_version": "SamsungBrowser 31.0 (Chromium 148.0.0.47)",
           "os": "android",
           "os_version": "12.0.0",
           "cpu_arch": "unknown",
@@ -18652,6 +19249,76 @@
       }
     },
     {
+      "interface": "webgpu-f16-combined",
+      "label": "Apple M1 through metal on macos -- WebGPU on chrome",
+      "seen": [
+        {
+          "browser": "chrome",
+          "browser_version": "156.0.8078.73",
+          "os": "macos",
+          "os_version": "26.5.2",
+          "cpu_arch": "aarch64",
+          "gpu": "apple",
+          "gpu_version": "Apple M1 GPU",
+          "backend": "metal",
+          "window": "normal"
+        }
+      ],
+      "results": {
+        "multiply_add": "00001000",
+        "fma": "00001000",
+        "swamped_sum": "00004400",
+        "divide": "00003555",
+        "subnormal_product": "00000200",
+        "sqrt": "00003eee",
+        "inverse_sqrt": "0000389e",
+        "sin": "00002e64",
+        "cos": "00003bf6",
+        "tan": "00002e6b",
+        "exp": "00003c6c",
+        "log": "00003c65",
+        "pow": "00003c77",
+        "atan2": "00002843",
+        "tanh": "00002e61",
+        "dot": "00000000"
+      }
+    },
+    {
+      "interface": "webgpu-f16-combined",
+      "label": "apple through metal on macos -- WebGPU on Playwright WebKit 27.2 (headless)",
+      "seen": [
+        {
+          "browser": "safari",
+          "browser_version": "27.2",
+          "os": "macos",
+          "cpu_arch": "unknown",
+          "gpu": "apple",
+          "gpu_version": "apple",
+          "backend": "metal",
+          "device": "Playwright WebKit 27.2 (headless)",
+          "window": "normal"
+        }
+      ],
+      "results": {
+        "multiply_add": "00001000",
+        "fma": "00001000",
+        "swamped_sum": "00004400",
+        "divide": "00003555",
+        "subnormal_product": "00000200",
+        "sqrt": "00003eee",
+        "inverse_sqrt": "0000389e",
+        "sin": "00002e63",
+        "cos": "00003bf6",
+        "tan": "00002e6b",
+        "exp": "00003c6c",
+        "log": "00003c65",
+        "pow": "00003c77",
+        "atan2": "00002843",
+        "tanh": "00002e61",
+        "dot": "00004000"
+      }
+    },
+    {
       "interface": "webgpu-f16-split",
       "label": "NVIDIA RTX A1000 Laptop GPU and NVIDIA GB10 through Vulkan on Linux x86_64 and arm64 -- wgpu alone and WebGPU on Deno",
       "seen": [
@@ -20229,6 +20896,18 @@
           "backend": "vulkan",
           "device": "SM-G973F",
           "window": "normal"
+        },
+        {
+          "browser": "chromium",
+          "browser_version": "SamsungBrowser 31.0 (Chromium 148.0.0.47)",
+          "os": "android",
+          "os_version": "12.0.0",
+          "cpu_arch": "unknown",
+          "gpu": "arm",
+          "gpu_version": "bifrost",
+          "backend": "vulkan",
+          "device": "SM-G973F",
+          "window": "normal"
         }
       ],
       "results": {
@@ -20965,6 +21644,76 @@
         "multiply_add": "00001000",
         "fma": "00001000",
         "swamped_sum": "00000000",
+        "divide": "00003555",
+        "subnormal_product": "00000200",
+        "sqrt": "00003eee",
+        "inverse_sqrt": "0000389e",
+        "sin": "00002e63",
+        "cos": "00003bf6",
+        "tan": "00002e6b",
+        "exp": "00003c6c",
+        "log": "00003c65",
+        "pow": "00003c77",
+        "atan2": "00002843",
+        "tanh": "00002e61",
+        "dot": "00004000"
+      }
+    },
+    {
+      "interface": "webgpu-f16-split",
+      "label": "Apple M1 through metal on macos -- WebGPU on chrome",
+      "seen": [
+        {
+          "browser": "chrome",
+          "browser_version": "156.0.8078.73",
+          "os": "macos",
+          "os_version": "26.5.2",
+          "cpu_arch": "aarch64",
+          "gpu": "apple",
+          "gpu_version": "Apple M1 GPU",
+          "backend": "metal",
+          "window": "normal"
+        }
+      ],
+      "results": {
+        "multiply_add": "00001000",
+        "fma": "00001000",
+        "swamped_sum": "00004400",
+        "divide": "00003555",
+        "subnormal_product": "00000200",
+        "sqrt": "00003eee",
+        "inverse_sqrt": "0000389e",
+        "sin": "00002e64",
+        "cos": "00003bf6",
+        "tan": "00002e6b",
+        "exp": "00003c6c",
+        "log": "00003c65",
+        "pow": "00003c77",
+        "atan2": "00002843",
+        "tanh": "00002e61",
+        "dot": "00000000"
+      }
+    },
+    {
+      "interface": "webgpu-f16-split",
+      "label": "apple through metal on macos -- WebGPU on Playwright WebKit 27.2 (headless)",
+      "seen": [
+        {
+          "browser": "safari",
+          "browser_version": "27.2",
+          "os": "macos",
+          "cpu_arch": "unknown",
+          "gpu": "apple",
+          "gpu_version": "apple",
+          "backend": "metal",
+          "device": "Playwright WebKit 27.2 (headless)",
+          "window": "normal"
+        }
+      ],
+      "results": {
+        "multiply_add": "00001000",
+        "fma": "00001000",
+        "swamped_sum": "00004400",
         "divide": "00003555",
         "subnormal_product": "00000200",
         "sqrt": "00003eee",
@@ -22224,6 +22973,28 @@
           "device": "M4 MacBook Air",
           "reported": "metal-3",
           "window": "normal"
+        },
+        {
+          "browser": "chrome",
+          "browser_version": "156.0.8078.73",
+          "os": "macos",
+          "os_version": "26.5.2",
+          "cpu_arch": "aarch64",
+          "gpu": "apple",
+          "gpu_version": "Apple M1 GPU",
+          "backend": "metal",
+          "window": "normal"
+        },
+        {
+          "browser": "safari",
+          "browser_version": "27.2",
+          "os": "macos",
+          "cpu_arch": "unknown",
+          "gpu": "apple",
+          "gpu_version": "apple",
+          "backend": "metal",
+          "device": "Playwright WebKit 27.2 (headless)",
+          "window": "normal"
         }
       ],
       "results": {
@@ -22749,6 +23520,18 @@
         {
           "browser": "chrome",
           "browser_version": "158.0.8127.44",
+          "os": "android",
+          "os_version": "12.0.0",
+          "cpu_arch": "unknown",
+          "gpu": "arm",
+          "gpu_version": "bifrost",
+          "backend": "vulkan",
+          "device": "SM-G973F",
+          "window": "normal"
+        },
+        {
+          "browser": "chromium",
+          "browser_version": "SamsungBrowser 31.0 (Chromium 148.0.0.47)",
           "os": "android",
           "os_version": "12.0.0",
           "cpu_arch": "unknown",
@@ -23820,6 +24603,18 @@
         {
           "browser": "chrome",
           "browser_version": "158.0.8127.44",
+          "os": "android",
+          "os_version": "12.0.0",
+          "cpu_arch": "unknown",
+          "gpu": "arm",
+          "gpu_version": "bifrost",
+          "backend": "vulkan",
+          "device": "SM-G973F",
+          "window": "normal"
+        },
+        {
+          "browser": "chromium",
+          "browser_version": "SamsungBrowser 31.0 (Chromium 148.0.0.47)",
           "os": "android",
           "os_version": "12.0.0",
           "cpu_arch": "unknown",
@@ -26014,6 +26809,76 @@
       }
     },
     {
+      "interface": "webgpu-split",
+      "label": "Apple M1 through metal on macos -- WebGPU on chrome",
+      "seen": [
+        {
+          "browser": "chrome",
+          "browser_version": "156.0.8078.73",
+          "os": "macos",
+          "os_version": "26.5.2",
+          "cpu_arch": "aarch64",
+          "gpu": "apple",
+          "gpu_version": "Apple M1 GPU",
+          "backend": "metal",
+          "window": "normal"
+        }
+      ],
+      "results": {
+        "multiply_add": "33800000",
+        "fma": "33800000",
+        "swamped_sum": "40800000",
+        "divide": "3eaaaaab",
+        "subnormal_product": "00000000",
+        "sqrt": "3fddb3d7",
+        "inverse_sqrt": "3f13cd3a",
+        "sin": "3dcc7576",
+        "cos": "3f7eb896",
+        "tan": "3dcd7c46",
+        "exp": "3f8d763d",
+        "log": "3f8c9f53",
+        "pow": "3f8edd1f",
+        "atan2": "3d087b99",
+        "tanh": "3dcc1eb5",
+        "dot": "00000000"
+      }
+    },
+    {
+      "interface": "webgpu-split",
+      "label": "apple through metal on macos -- WebGPU on Playwright WebKit 27.2 (headless)",
+      "seen": [
+        {
+          "browser": "safari",
+          "browser_version": "27.2",
+          "os": "macos",
+          "cpu_arch": "unknown",
+          "gpu": "apple",
+          "gpu_version": "apple",
+          "backend": "metal",
+          "device": "Playwright WebKit 27.2 (headless)",
+          "window": "normal"
+        }
+      ],
+      "results": {
+        "multiply_add": "33800000",
+        "fma": "33800000",
+        "swamped_sum": "40800000",
+        "divide": "3eaaaaab",
+        "subnormal_product": "00000000",
+        "sqrt": "3fddb3d7",
+        "inverse_sqrt": "3f13cd3a",
+        "sin": "3dcc7576",
+        "cos": "3f7eb899",
+        "tan": "3dcd7c43",
+        "exp": "3f8d763e",
+        "log": "3f8c9f54",
+        "pow": "3f8edd1f",
+        "atan2": "3d087b99",
+        "tanh": "3dcc1ebd",
+        "dot": "40000000"
+      }
+    },
+    {
       "interface": "webgpu-trig-split",
       "label": "Apple M5 Pro and M4 GPUs through Metal on macOS arm64, MacBook Pro (M5 Pro, 2026), M5 Pro MacBook Pro and M4 MacBook Air, and an iPhone 17's Apple GPU on iOS -- wgpu alone, and WebGPU on Chrome and Chromium, and on Chrome 158 on the iPhone 17",
       "seen": [
@@ -26068,6 +26933,17 @@
           "backend": "metal",
           "device": "M5 Pro MacBook Pro",
           "reported": "metal-3",
+          "window": "normal"
+        },
+        {
+          "browser": "safari",
+          "browser_version": "27.2",
+          "os": "macos",
+          "cpu_arch": "unknown",
+          "gpu": "apple",
+          "gpu_version": "apple",
+          "backend": "metal",
+          "device": "Playwright WebKit 27.2 (headless)",
           "window": "normal"
         }
       ],
@@ -26740,6 +27616,18 @@
           "backend": "vulkan",
           "device": "SM-G973F",
           "window": "normal"
+        },
+        {
+          "browser": "chromium",
+          "browser_version": "SamsungBrowser 31.0 (Chromium 148.0.0.47)",
+          "os": "android",
+          "os_version": "12.0.0",
+          "cpu_arch": "unknown",
+          "gpu": "arm",
+          "gpu_version": "bifrost",
+          "backend": "vulkan",
+          "device": "SM-G973F",
+          "window": "normal"
         }
       ],
       "results": {
@@ -26795,6 +27683,41 @@
         "cos_9_36": "bf7f768c",
         "cos_10_47": "bf007010",
         "cos_11_21": "3e59e465"
+      }
+    },
+    {
+      "interface": "webgpu-trig-split",
+      "label": "Apple M1 through metal on macos -- WebGPU on chrome",
+      "seen": [
+        {
+          "browser": "chrome",
+          "browser_version": "156.0.8078.73",
+          "os": "macos",
+          "os_version": "26.5.2",
+          "cpu_arch": "aarch64",
+          "gpu": "apple",
+          "gpu_version": "Apple M1 GPU",
+          "backend": "metal",
+          "window": "normal"
+        }
+      ],
+      "results": {
+        "sin_4_55": "bf7ca1cb",
+        "sin_5_66": "bf156871",
+        "sin_6_40": "3deeb15d",
+        "sin_7_14": "3f417981",
+        "sin_7_88": "3f7fe9cf",
+        "sin_9_36": "3d8492d4",
+        "sin_10_47": "bf5d7300",
+        "sin_11_21": "bf7a2324",
+        "cos_4_55": "be258e6b",
+        "cos_5_66": "3f4fe0c2",
+        "cos_6_40": "3f7e415b",
+        "cos_7_14": "3f27a423",
+        "cos_7_88": "bcd51e97",
+        "cos_9_36": "bf7f768a",
+        "cos_10_47": "bf00700d",
+        "cos_11_21": "3e59e469"
       }
     },
     {
@@ -27402,6 +28325,40 @@
           "backend": "metal",
           "device": "M5 Pro MacBook Pro",
           "reported": "metal-3",
+          "window": "normal"
+        },
+        {
+          "browser": "chromium",
+          "browser_version": "SamsungBrowser 31.0 (Chromium 148.0.0.47)",
+          "os": "android",
+          "os_version": "12.0.0",
+          "cpu_arch": "unknown",
+          "gpu": "arm",
+          "gpu_version": "bifrost",
+          "backend": "vulkan",
+          "device": "SM-G973F",
+          "window": "normal"
+        },
+        {
+          "browser": "chrome",
+          "browser_version": "156.0.8078.73",
+          "os": "macos",
+          "os_version": "26.5.2",
+          "cpu_arch": "aarch64",
+          "gpu": "apple",
+          "gpu_version": "Apple M1 GPU",
+          "backend": "metal",
+          "window": "normal"
+        },
+        {
+          "browser": "safari",
+          "browser_version": "27.2",
+          "os": "macos",
+          "cpu_arch": "unknown",
+          "gpu": "apple",
+          "gpu_version": "apple",
+          "backend": "metal",
+          "device": "Playwright WebKit 27.2 (headless)",
           "window": "normal"
         }
       ],

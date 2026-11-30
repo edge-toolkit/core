@@ -43,6 +43,31 @@ Windows_NT)
     export PATH
     ;;
   esac
+  # Copy every usage argument mise exports down to the lowercase name a task body reads.
+  #
+  # mise exports them uppercased here and lowercased everywhere else: an arg declared `<report>` arrives as
+  # USAGE_REPORT on Windows and as usage_report on macOS and Linux, and busybox-w32 ash looks a name up
+  # case-sensitively, so the `${usage_report:-}` a body reads is simply unset. The body then takes its no-argument
+  # branch however the caller invoked the task -- the silent wrong branch the mise conftest policy's usage rules
+  # exist to prevent, and which that policy expects Windows to be spared because the Win32 environment is
+  # case-insensitive; the shell doing the lookup is not. Repairing it here keeps the bodies on the one spelling
+  # that works everywhere. `tr` and `env` are busybox's own applets, this being a standalone shell, so neither
+  # waits on a tool mise has yet to install.
+  saved_ifs=$IFS
+  IFS="
+"
+  for assignment in $(env); do
+    case $assignment in
+    USAGE_?*=*) ;;
+    *) continue ;;
+    esac
+    name=${assignment%%=*}
+    case $name in
+    *[!A-Za-z0-9_]*) continue ;;
+    esac
+    eval "export $(printf '%s' "$name" | tr '[:upper:]' '[:lower:]')=\"\${$name}\""
+  done
+  IFS=$saved_ifs
   ;;
 esac
 

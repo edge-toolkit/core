@@ -426,12 +426,13 @@ deny contains msg if {
 # arrives as `$usage_dry_run`. Matching on the name alone (rather than the whole `${...}` form) keeps this true for
 # a body that reads `$usage_out`, `"$usage_out"` or `${usage_out:?...}` alike.
 #
-# Measured rather than assumed, because the uppercase spelling reads as correct on one platform.
+# Measured rather than assumed, because mise exports a different spelling on each platform.
 # An `env` dump from inside a task body on mise 2026.9.1 macos-arm64 lists the lowercase names and nothing else: an
-# arg declared `<report>` arrives as `usage_report`, with no `USAGE_REPORT` present at all. Windows resolves
-# environment names case-insensitively, so there both spellings reach that same variable and the mistake is
-# invisible -- which is why an uppercase convention can survive a Windows-only check. Lowercase is what mise sets,
-# and is therefore the spelling that works on every platform.
+# arg declared `<report>` arrives as `usage_report`, with no `USAGE_REPORT` present at all. The same dump on mise
+# 2026.11.13 windows-x64 lists `USAGE_REPORT` and nothing lowercase, and the shell running a body there resolves a
+# name case-sensitively, so neither spelling reaches an argument on both platforms as mise leaves it.
+# `.mise/task-shell.sh` copies the Windows names down to the lowercase ones before the body runs, which makes
+# lowercase the spelling a body can rely on everywhere, and therefore the only one this rule accepts.
 usage_vars(spec) := vars if {
 	declarations := array.concat(
 		regex.find_all_string_submatch_n(`arg\s+"[<\[]([A-Za-z0-9_-]+)`, spec, -1),

@@ -1085,6 +1085,24 @@ signatures:
         device: "M4 MacBook Air"
         reported: "metal-3"
         window: normal
+      - browser: chrome
+        browser_version: "156.0.8078.73"
+        os: macos
+        os_version: "26.5.2"
+        cpu_arch: aarch64
+        gpu: apple
+        gpu_version: "Apple M1 GPU"
+        backend: metal
+        window: normal
+      - browser: safari
+        browser_version: "27.2"
+        os: macos
+        cpu_arch: unknown
+        gpu: apple
+        gpu_version: "apple"
+        backend: metal
+        device: "Playwright WebKit 27.2 (headless)"
+        window: normal
     results:
       blend_multiply: "00000033"
       blend_half_float: "00003c00"
@@ -1537,6 +1555,16 @@ signatures:
         window: normal
       - browser: chrome
         browser_version: "158.0.8127.44"
+        os: android
+        os_version: "12.0.0"
+        cpu_arch: unknown
+        gpu: arm
+        gpu_version: "bifrost"
+        backend: vulkan
+        device: "SM-G973F"
+        window: normal
+      - browser: chromium
+        browser_version: "SamsungBrowser 31.0 (Chromium 148.0.0.47)"
         os: android
         os_version: "12.0.0"
         cpu_arch: unknown

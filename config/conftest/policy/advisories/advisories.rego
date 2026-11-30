@@ -28,8 +28,15 @@ entries contains entry if {
 	some entry in file.contents.advisories.ignore
 }
 
-# An entry is either an `{ id, reason }` object or a bare id string; both need naming in a message.
+# The id, crate spec, or bare string that names an ignore entry in a message.
+# An `{ id, reason }` advisory object gives its id; a `{ crate, reason }` yanked-crate object (an unavoidable yank is
+# ignored by package spec, which carries no advisory id) gives its crate; a bare id string gives itself.
 advisory_id(entry) := entry.id if is_object(entry)
+
+advisory_id(entry) := entry.crate if {
+	is_object(entry)
+	not entry.id
+}
 
 advisory_id(entry) := entry if is_string(entry)
 
@@ -37,7 +44,7 @@ dated[id] := date if {
 	some entry in entries
 	is_object(entry)
 	[[_, date]] := regex.find_all_string_submatch_n(expiry_pattern, entry.reason, 1)
-	id := entry.id
+	id := advisory_id(entry)
 }
 
 # Every advisory ignore must carry a `reason = "expires YYYY-MM-DD"` review date.

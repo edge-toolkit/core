@@ -1374,6 +1374,16 @@ signatures:
         backend: vulkan
         device: "SM-G973F"
         window: normal
+      - browser: chromium
+        browser_version: "SamsungBrowser 31.0 (Chromium 148.0.0.47)"
+        os: android
+        os_version: "12.0.0"
+        cpu_arch: unknown
+        gpu: arm
+        gpu_version: "bifrost"
+        backend: vulkan
+        device: "SM-G973F"
+        window: normal
     results:
       multiply_add: "00001000"
       fma: "00001000"
@@ -2009,6 +2019,64 @@ signatures:
       multiply_add: "00001000"
       fma: "00001000"
       swamped_sum: "00000000"
+      divide: "00003555"
+      subnormal_product: "00000200"
+      sqrt: "00003eee"
+      inverse_sqrt: "0000389e"
+      sin: "00002e63"
+      cos: "00003bf6"
+      tan: "00002e6b"
+      exp: "00003c6c"
+      log: "00003c65"
+      pow: "00003c77"
+      atan2: "00002843"
+      tanh: "00002e61"
+      dot: "00004000"
+  - interface: webgpu-f16-combined
+    label: "Apple M1 through metal on macos -- WebGPU on chrome"
+    seen:
+      - browser: chrome
+        browser_version: "156.0.8078.73"
+        os: macos
+        os_version: "26.5.2"
+        cpu_arch: aarch64
+        gpu: apple
+        gpu_version: "Apple M1 GPU"
+        backend: metal
+        window: normal
+    results:
+      multiply_add: "00001000"
+      fma: "00001000"
+      swamped_sum: "00004400"
+      divide: "00003555"
+      subnormal_product: "00000200"
+      sqrt: "00003eee"
+      inverse_sqrt: "0000389e"
+      sin: "00002e64"
+      cos: "00003bf6"
+      tan: "00002e6b"
+      exp: "00003c6c"
+      log: "00003c65"
+      pow: "00003c77"
+      atan2: "00002843"
+      tanh: "00002e61"
+      dot: "00000000"
+  - interface: webgpu-f16-combined
+    label: "apple through metal on macos -- WebGPU on Playwright WebKit 27.2 (headless)"
+    seen:
+      - browser: safari
+        browser_version: "27.2"
+        os: macos
+        cpu_arch: unknown
+        gpu: apple
+        gpu_version: "apple"
+        backend: metal
+        device: "Playwright WebKit 27.2 (headless)"
+        window: normal
+    results:
+      multiply_add: "00001000"
+      fma: "00001000"
+      swamped_sum: "00004400"
       divide: "00003555"
       subnormal_product: "00000200"
       sqrt: "00003eee"

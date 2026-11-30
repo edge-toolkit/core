@@ -1276,26 +1276,28 @@ expects to find inside the prebuilt archive, so an upstream rename makes it fall
 source build (which then flakes on crates.io) with no signal beyond a `bin <name> is not found` line. Reach for
 install-action only when the prebuilt actually exists for the target triple _and_ the binary names still match.
 
-## Revisit on Windows: why `parfit-fmt` read as needing an uppercase `usage` arg
+## A `usage` arg is read as `$usage_<name>`, on every platform
 
 A task's `usage` args are read as `$usage_<name>`, lowercased with `-` turned into `_`, and the mise conftest
-policy holds every task to that. That is measured, not assumed: an `env` dump from inside a task body on mise
-2026.9.1 macos-arm64 lists `usage_report` and `usage_libs` for a task declaring `<report>` and `<libs>`, and no
-`USAGE_*` name exists in the environment at all.
+policy holds every task to that. That is measured, not assumed, on both of the shells that run a task body. An
+`env` dump from inside a body on mise 2026.9.1 macos-arm64 lists `usage_report` and `usage_libs` for a task
+declaring `<report>` and `<libs>`, with no `USAGE_*` name in the environment at all. The same dump on mise
+2026.11.13 windows-x64 lists the opposite -- `USAGE_NAME`, `USAGE_FILE`, `USAGE_FINGERPRINT` and nothing
+lowercase -- and busybox-w32 ash, which runs the body there, resolves a name case-sensitively, so the lowercase
+read is unset. `.mise/task-shell.sh` closes that gap before the body runs, which is what lets one spelling serve
+every platform.
 
-The uppercase spelling was briefly standardised here on Windows evidence, and it survives on Windows because
-environment names resolve case-insensitively there, so both spellings reach the one variable mise set. Everywhere
-else `$USAGE_REPORT` is simply unset -- fatal under the task shell's `set -u`, and silently "no argument given"
-behind a `${...:-}` guard. `cargo-clippy-check-pkg` spent that period linting nothing on Linux and macOS, passing
-an empty `-p` to clippy, which reports `error: package name cannot be empty` only because the value reached a tool
+Never standardise on the uppercase spelling to suit Windows. That was briefly done here, and off Windows
+`$USAGE_REPORT` is simply unset -- fatal under the task shell's `set -u`, and silently "no argument given" behind
+a `${...:-}` guard. `cargo-clippy-check-pkg` spent that period linting nothing on Linux and macOS, passing an
+empty `-p` to clippy, which reports `error: package name cannot be empty` only because the value reached a tool
 that objected.
 
-What remains unexplained is the observation that started it. `parfit-fmt` declares `arg "[file]..."` and guarded
-on `$usage_file`, and every invocation took the no-arguments branch and reflowed every tracked Rust file rather
-than the ones it was handed. Casing cannot account for that on its own, since on Windows the lowercase read should
-have resolved just as well as the uppercase one -- so a variadic arg may not be exported as a scalar at all.
-Settle it on Windows before touching the convention again: dump the environment inside two task bodies, one with a
-variadic arg and one with a plain arg, on the mise version the CI lanes install.
+Casing is the whole of it, the observation that opened this note included. `parfit-fmt` declares `arg "[file]..."`
+and guarded on `$usage_file`, and every Windows invocation took the no-arguments branch and reflowed every tracked
+Rust file rather than the ones it was handed. A variadic arg is exported as a scalar after all: the Windows dump
+above answered `arg "[file]..."` with `USAGE_FILE=one.rs two.rs`, space-joined exactly as the lowercase name is
+elsewhere, so there was never a second effect to find.
 
 ## Next PR: reach a GPU other than NVIDIA's through `wasi:nn`
 
@@ -1622,6 +1624,22 @@ new deps there, not in individual crate `[dependencies]`.
 
 Before adding, changing or dropping an entry in `config/deny.toml`'s `[advisories] ignore` list, read the comments
 above that list and follow them -- they say which date an entry takes and when one may go.
+
+An unavoidable upstream yank or advisory gets a dated ignore entry here too -- it is not left red and never deferred
+as "not this PR's job". A PR does not merge with any red check except the known-allowed jobs (DeepSource test
+coverage, a red Codacy status), so a `dependencies` failure is the branch's to resolve like any other. First try the
+real fix: upgrade to a release that drops the problem (see the 7-day-cooldown path below for a fresh fixed release).
+Only when upstream genuinely cannot support it yet -- already on the newest release, no live version to pin back to,
+no downgrade that escapes it, and forking or patching a published crate barred -- does the dated ignore apply, just
+as the accepted advisories above it do.
+
+An advisory takes `{ id = "<RUSTSEC/GHSA/CVE>", reason = "expires <date>" }`; a yank, which carries no advisory id,
+takes the package-spec form `{ crate = "<name>@<version>", reason = "expires <date>" }`. Both carry the shared
+operator date every other entry uses and a comment naming the crate, the path that pulls it, the exact upstream
+blocker that makes it unavoidable, and when the entry can go. The `advisories` conftest policy date-checks both
+shapes, so a yank entry lapses on the milestone review exactly like an advisory. The worked example is `hipstr`
+0.6.0, yanked with no live `^0.6` release while the whole current Deno train pins `deno_semver = "=0.10.1"`, which
+requires it -- no upgrade or downgrade escapes it until Deno moves to `deno_semver` 0.10.2, which dropped `hipstr`.
 
 ## Taking a crate release younger than the 7-day publish age
 
