@@ -65,6 +65,13 @@ def sample(
 
 
 class GazeSampleTests(unittest.TestCase):
+    def test_coincident_eye_corners_are_rejected(self) -> None:
+        face = face_with_gaze(right_iris=(0.35, 0.5), left_iris=(0.65, 0.5))
+        index = RIGHT_EYE_AXIS[1]
+        face[index * 2 : index * 2 + 2] = [0.30, 0.50]
+        with self.assertRaisesRegex(ValueError, "eye corner landmarks are degenerate"):
+            gaze_sample(face, 640.0, 480.0, 0.0)
+
     def test_iris_index_sets_are_within_the_refined_mesh(self) -> None:
         indices = (RIGHT_IRIS_CENTER, *RIGHT_IRIS_RING, LEFT_IRIS_CENTER, *LEFT_IRIS_RING)
         self.assertEqual(len(indices), 10)

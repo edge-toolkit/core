@@ -7,9 +7,11 @@ from pyeye1.eye_detection import (
     MESH_LANDMARK_COUNT,
     RIGHT_EYE_INDICES,
     FaceEyes,
+    analysis_lines,
     build_results,
     decode_eye_boxes,
     decode_irises,
+    event_payload,
     eye_region_crop,
     face_bounds,
     smooth_crop,
@@ -39,6 +41,17 @@ def landmarks_with(points: dict[int, tuple[float, float]]) -> list[float]:
 
 
 class EyeDetectionTests(unittest.TestCase):
+    def test_analysis_status_shows_warmup_before_the_first_window(self) -> None:
+        self.assertEqual(analysis_lines(None), ["analysis: warming up"])
+
+    def test_event_payload_rejects_negative_and_non_finite_dimensions(self) -> None:
+        for value in (-1.0, float("inf"), float("nan")):
+            with self.subTest(value=value):
+                with self.assertRaisesRegex(ValueError, "width must be a non-negative finite"):
+                    event_payload([], None, value, 480.0)
+                with self.assertRaisesRegex(ValueError, "height must be a non-negative finite"):
+                    event_payload([], None, 640.0, value)
+
     def test_the_model_loads_from_its_served_module(self) -> None:
         self.assertEqual(EYE_MODEL_PATH, "/modules/@edge-toolkit/et-model-eye1/face_landmarker.task")
 

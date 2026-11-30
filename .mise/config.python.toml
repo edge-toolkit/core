@@ -109,9 +109,11 @@ description = "Apply Python lint-fix passes"
 depends = [
   "test-edge-toolkit",
   "test-et-org",
+  "test-pydata1",
   "test-pydemo1",
   "test-pyeye1",
   "test-pyface1",
+  "test-pymath1",
   "test-pyo3-mlflow",
   "test-pyspeech1",
 ]
@@ -145,6 +147,16 @@ run = "uv run pytest"
 
 [tasks.test-pydemo1]
 dir = "modules/web/pydemo1"
+env = { UV_PYTHON = "{% if os() == 'windows' %}{{ vars.py3_win }}{% else %}{{ vars.py3_unix }}{% endif %}" }
+run = "uv run pytest"
+
+[tasks.test-pydata1]
+dir = "modules/web/pydata1"
+env = { UV_PYTHON = "{% if os() == 'windows' %}{{ vars.py3_win }}{% else %}{{ vars.py3_unix }}{% endif %}" }
+run = "uv run pytest"
+
+[tasks.test-pymath1]
+dir = "modules/web/pymath1"
 env = { UV_PYTHON = "{% if os() == 'windows' %}{{ vars.py3_win }}{% else %}{{ vars.py3_unix }}{% endif %}" }
 run = "uv run pytest"
 
