@@ -2901,8 +2901,11 @@ commit='^https://github\\.com/[^/]+/[^/]+/commit/[0-9a-f]{7}'
 # ~/Library until every path failed with
 #   [lychee-check] Error in glob pattern: GlobError { path: "target/scratch/.../_refs/revlinks/...", error: Os {
 #   code: 63, kind: InvalidFilename, message: "File name too long" } }
-# on macos-arm64.
-md=$(git ls-files -- '*.md')
+# on macos-arm64. A file not yet staged is named too, and one absent from the tree -- the check image leaves the
+# Markdown out -- is dropped, since lychee fails on an input path it cannot open.
+md=$(git ls-files --cached --others --exclude-standard -- '*.md' | while IFS= read -r f; do
+  if [ -e "$f" ]; then echo "$f"; fi
+done)
 # Runs lychee on its arguments plus the prose and the Rust globs, which lychee expands itself.
 with_globs() {
   # $md is a newline-separated path list, split into one argument per path by design.

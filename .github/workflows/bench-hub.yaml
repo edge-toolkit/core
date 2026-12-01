@@ -12,8 +12,8 @@ name: bench-hub
 # Linux runners give each address 28,000.
 #
 # A benchmark is slowed as readily by a dependency or a toolchain bump as by the code it measures, so it runs for a
-# change to either: the workspace's lock file, manifest and cargo config, the mise configs that pin the toolchain and
-# define the bench tasks, and the source of every workspace crate et-ws-test-server builds, as
+# change to either: the workspace's lock file, manifest and cargo config, the mise configs and lockfiles that pin the
+# toolchain and define the bench tasks, and the source of every workspace crate et-ws-test-server builds, as
 # `cargo tree -e normal,dev,build` lists them. A crate's tests and notes, and every crate it does not build, are left
 # out, as are the macOS and Windows mise configs, which no runner here loads.
 "on":
@@ -24,8 +24,11 @@ name: bench-hub
       - .github/actions/remove-mise-shim/**
       - .cargo/config.toml
       - .mise/bench-compare.jq
+      - .mise/config.linux.toml
       - .mise/config.rust.toml
       - .mise/config.toml
+      - .mise/mise.linux.lock
+      - .mise/mise.lock
       - .mise/task-shell.sh
       - Cargo.lock
       - Cargo.toml

@@ -322,6 +322,15 @@ ignore = [
   # No picomatch release fixes it yet. It costs time only, and only for a caller that matches an attacker's pattern;
   # the patterns here are the generator's and the template's own.
   { id = "GHSA-fc5q-39xc-vjpf", reason = "expires 2027-01-01" },
+  # minimatch 9.0.9 and 10.2.6: `minimatch.escape()` returns a pattern matching more or less than its literal input.
+  # Fixed only in 11.0.8, and glob 10 and 13, @npmcli/arborist 9, @npmcli/map-workspaces, @tufjs/models 4 and
+  # ignore-walk 8 require ^9 or ^10. The generator's own minimatch is 3.1.5, older than the flaw, and nothing in the
+  # tree calls escape(): glob only re-exports it.
+  { id = "GHSA-c859-jr93-m5j4", reason = "expires 2027-01-01" },
+  # tar 7.5.22: synchronous extraction never finishes once any entry of the archive fails.
+  # Fixed only in 8.0.0, and pacote 21 and node-gyp 12 under @npmcli/arborist 9 require ^7. They unpack a package
+  # the generator installs from the registry, which `gen:ws-md` never asks for: it renders a local template.
+  { id = "GHSA-25mm-r35j-6hgm", reason = "expires 2027-01-01" },
   # hipstr 0.6.0 carries an unsound `Send` impl for its `Local` backend, and the yank that answered it.
   # That backend holds its reference count in a `Cell`, so a `Local`-backed string or byte string moved across
   # threads races on it. Fixed in 0.8.1, and every affected release, 0.5.0 through 0.8.0, was yanked for it; the two

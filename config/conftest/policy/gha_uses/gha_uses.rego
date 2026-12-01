@@ -73,8 +73,9 @@ job_oses(job) := {os} if {
 	startswith(label, prefix)
 } else := runner_oses
 
-# The OS a step runs on alone, when its whole `if:` is `runner.os == '<os>'`.
-step_os(step) := match[1] if {
+# The OS a step runs on alone, lower-cased, when its whole `if:` is `runner.os == '<os>'`.
+# GitHub compares strings in an expression ignoring case, so `'windows'` is as good as `'Windows'`.
+step_os(step) := lower(match[1]) if {
 	condition := object.get(step, "if", "")
 	is_string(condition)
 	match := regex.find_all_string_submatch_n(`^\s*runner\.os\s*==\s*'(\w+)'\s*$`, condition, 1)[0]
@@ -83,7 +84,10 @@ step_os(step) := match[1] if {
 # Whether `step` runs on any of `oses`: always, unless its `if:` names an OS outside them.
 runs_on_any(step, _) if not step_os(step)
 
-runs_on_any(step, oses) if oses[step_os(step)]
+runs_on_any(step, oses) if {
+	some os in oses
+	lower(os) == step_os(step)
+}
 
 # The local actions the steps of `steps` run on any of `oses`.
 calls_on(steps, oses) := {local_action(step.uses) | some step in steps; runs_on_any(step, oses)}
@@ -107,9 +111,28 @@ workflow_jobs contains {"path": file.path, "oses": oses, "called": calls_on(obje
 # Whether `filter` takes in the whole directory of the local action `name`.
 #
 # That is its action.yaml and any other file beside it, such as a script one of its steps runs, which a filter naming
-# action.yaml alone would leave out.
+# action.yaml alone would leave out. The policy sees only the YAML, so it probes a name of each kind an action keeps
+# beside it -- a script in every language a step can run, a data file, one in a subdirectory -- which also catches a
+# later `!` glob that takes out one kind, such as `!.github/actions/<name>/*.sh`.
+action_probes := [
+	"action.yaml",
+	"probe",
+	"probe.sh",
+	"probe.ps1",
+	"probe.cmd",
+	"probe.bat",
+	"probe.py",
+	"probe.js",
+	"probe.mjs",
+	"probe.ts",
+	"probe.json",
+	"probe.toml",
+	"probe.yaml",
+	"probe/probe",
+]
+
 covers_action(filter, name) if {
-	every file in ["action.yaml", "a-script-beside-it"] {
+	every file in action_probes {
 		paths.filter_covers(filter, $".github/actions/{name}/{file}")
 	}
 }

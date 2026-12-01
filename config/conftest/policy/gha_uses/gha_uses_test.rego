@@ -138,6 +138,15 @@ test_an_action_run_on_an_os_a_matrix_runner_may_be_is_denied if {
 	uncovered(gha_uses.deny, "free-disk-space-windows") with input as os_gated("${{ matrix.os }}")
 }
 
+test_an_os_named_in_another_case_is_the_same_os if {
+	step := {"if": "runner.os == 'windows'", "uses": "$/.github/actions/free-disk-space-windows"}
+	workflow := {"path": ".github/workflows/probe.yaml", "contents": {
+		"on": {"pull_request": {"paths": ["src/**"]}},
+		"jobs": {"build": {"runs-on": "windows-latest", "steps": [step]}},
+	}}
+	uncovered(gha_uses.deny, "free-disk-space-windows") with input as [os_gated("ubuntu-latest")[0], workflow]
+}
+
 test_a_job_step_run_only_on_another_os_need_not_be_covered if {
 	step := {"if": "runner.os == 'Windows'", "uses": "$/.github/actions/free-disk-space-windows"}
 	workflow := {"path": ".github/workflows/probe.yaml", "contents": {
@@ -149,6 +158,11 @@ test_a_job_step_run_only_on_another_os_need_not_be_covered if {
 
 test_a_paths_filter_naming_only_an_actions_yaml_is_denied if {
 	on := {"pull_request": {"paths": [".github/actions/install-mise/action.yaml"]}}
+	uncovered(gha_uses.deny, "install-mise") with input as filtered(on, "./.github/actions/install-mise")
+}
+
+test_a_paths_filter_taking_out_an_actions_scripts_is_denied if {
+	on := {"pull_request": {"paths": [".github/actions/install-mise/**", "!.github/actions/install-mise/*.sh"]}}
 	uncovered(gha_uses.deny, "install-mise") with input as filtered(on, "./.github/actions/install-mise")
 }
 

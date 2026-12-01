@@ -37,6 +37,28 @@ test_a_filter_does_not_cover_a_path_no_glob_takes_in_or_a_negated_one_takes_out 
 	not paths.filter_covers(["!.github/**"], ".github/workflows/probe.yaml")
 }
 
+test_a_double_star_slash_also_matches_no_directory if {
+	paths.filter_covers(["docs/**/*.md"], "docs/README.md")
+	paths.filter_covers(["docs/**/*.md"], "docs/a/b/README.md")
+	not paths.filter_covers(["docs/*.md"], "docs/a/README.md")
+}
+
+test_a_question_mark_makes_the_character_before_it_optional if {
+	paths.filter_covers(["docs/readmes?.md"], "docs/readme.md")
+	paths.filter_covers(["docs/readmes?.md"], "docs/readmes.md")
+	not paths.filter_covers(["docs/readmes?.md"], "docs/readmesx.md")
+}
+
+test_a_plus_repeats_the_character_before_it if {
+	paths.filter_covers([".github/workflows/probe+.yaml"], ".github/workflows/probeee.yaml")
+	not paths.filter_covers([".github/**", "!.github/workflows/probe+.yaml"], ".github/workflows/probe.yaml")
+}
+
+test_regex_syntax_outside_the_filter_syntax_is_literal if {
+	paths.filter_covers(["a.(b)|c"], "a.(b)|c")
+	not paths.filter_covers(["a.b"], "axb")
+}
+
 test_the_last_glob_matching_a_path_decides_whether_it_is_covered if {
 	probe := ".github/workflows/probe.yaml"
 	paths.filter_covers([".github/**", "!.github/workflows/**", probe], probe)
