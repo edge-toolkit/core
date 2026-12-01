@@ -79,7 +79,7 @@ fn gpu_hardware() -> String {
     let info = GPU.info();
     format!(
         "{} | {} {} | {}",
-        info.name, info.driver, info.driver_info, info.backend
+        info.name, info.driver, info.driver_info, info.backend,
     )
 }
 

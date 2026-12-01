@@ -228,20 +228,26 @@ FROM precompile AS test
 # on commit https://github.com/edge-toolkit/core/commit/b8a594ea514ff44cadb5342986c68b1eac6e22ed at
 # https://github.com/edge-toolkit/core/actions/runs/46636190448/job/142603370204. Mesa's opengl32.dll is llvmpipe
 # behind WGL, loading libgallium_wgl.dll beside it, and both link only DLLs Server Core has. The release is a .7z
-# whose LZMA2 Windows' own tar cannot read, so 7-Zip's standalone 7zr.exe unpacks it.
+# whose LZMA2 Windows' own tar cannot read, so 7-Zip's standalone 7zr.exe unpacks it. 7zr.exe is a 32-bit program, so
+# WOW64 sends what it writes under System32 to SysWOW64; it unpacks into its own directory and cmd copies from there.
+# DL4006 asks for pipefail, which cmd does not have: each `certutil | findstr` pipe's status is findstr's, which is
+# exactly the hash match the step relies on.
 ARG SEVENZIP_URL=https://github.com/ip7z/7zip/releases/download/26.06/7zr.exe
 ARG MESA_BASE=https://github.com/pal1000/mesa-dist-win/releases/download/26.3.1
 ARG MESA_ASSET=mesa3d-26.3.1-release-msvc.7z
 ENV SEVENZIP_URL=${SEVENZIP_URL} `
     MESA_URL=${MESA_BASE}/${MESA_ASSET}
+# hadolint ignore=DL4006
 RUN curl -fsSL -o 7zr.exe %SEVENZIP_URL% && `
     certutil -hashfile 7zr.exe SHA256 | findstr /i `
         "e80db2dad715a6c5adabe292d31ed54e11f4e9b99ca349827b50573b175891bc" >nul && `
     curl -fsSL -o mesa.7z %MESA_URL% && `
     certutil -hashfile mesa.7z SHA256 | findstr /i `
         "64e84cf13d67dd354640bf443ed0445e6a83afd06a5729f0750b3744d633b3f1" >nul && `
-    7zr.exe e -y mesa.7z -oC:\Windows\System32 x64\opengl32.dll x64\libgallium_wgl.dll && `
-    del 7zr.exe mesa.7z && `
-    if not exist C:\Windows\System32\libgallium_wgl.dll exit /b 1
+    7zr.exe x -y mesa.7z -oC:\mesa x64\opengl32.dll x64\libgallium_wgl.dll && `
+    copy /y C:\mesa\x64\opengl32.dll C:\Windows\System32\ && `
+    copy /y C:\mesa\x64\libgallium_wgl.dll C:\Windows\System32\ && `
+    rmdir /s /q C:\mesa && `
+    del 7zr.exe mesa.7z
 
 CMD ["mise", "run", "test"]
