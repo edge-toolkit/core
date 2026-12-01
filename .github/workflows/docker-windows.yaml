@@ -211,8 +211,9 @@ jobs:
       # `math1-sender`, so the generator itself is still covered end to end here; what this lane loses is the
       # wasi trigger, which no container currently starts.
       #
-      # The et-gpu-probe native tests that open a real adapter are the fourth skip; those on a noop or mock context
-      # still run. Mesa's opengl32.dll got the binary loading here, and each of these then dies before printing a line:
+      # The et-gpu-probe tests that open a real adapter, in its native and measure binaries, are the fourth skip; those
+      # on a noop or mock context still run. Mesa's opengl32.dll got the binaries loading here, and each of these then
+      # dies before printing a line, measure's `every_adapter_here_has_its_memory_recorded` with the same code:
       #     ABORT [   2.152s] ( 392/1179) et-gpu-probe::native
       #         the_adapter_preferred_for_each_power_preference_opens_and_answers_the_probe_set
       #     - with code 0xc0000005: Invalid access to memory location. (os error 998)
@@ -227,7 +228,7 @@ jobs:
           args="$args -e CARGO_PROFILE_DEV_DEBUG=line-tables-only -e CARGO_PROFILE_TEST_DEBUG=line-tables-only"
           scenarios='not test(pyo3_math1_scenario) and not test(wasi_math1_scenario)'
           adapters='test(/^(this_gpu|this_device_|every_set_|every_adapter_|the_registry_|the_adapter_preferred_)/)'
-          gpu="not (binary_id(et-gpu-probe::native) and $adapters)"
+          gpu="not ((binary_id(et-gpu-probe::native) or binary_id(et-gpu-probe-server::measure)) and $adapters)"
           skip="not test(k3s) and $scenarios and $gpu"
           # $args is a word-split flag list by design; do not quote it.
           # shellcheck disable=SC2086
