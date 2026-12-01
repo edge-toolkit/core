@@ -83,9 +83,7 @@ action-validator = { version = "latest", os = ["linux", "macos"] }
 #     mise ERROR failed to resolve conda:m2-make for linux-arm64: failed to solve m2-make for linux-arm64
 #     failed to resolve conda:m2-gnupg for linux-arm64: failed to solve m2-gnupg for linux-arm64
 #
-# observed with mise 2026.11.13 on commit
-# https://github.com/edge-toolkit/core/commit/317fe9e555fd56d886bd0575d0c26db9363d8222 at
-# https://github.com/edge-toolkit/core/actions/runs/46551678773/job/142316362478.
+# observed with mise 2026.11.13 at https://github.com/edge-toolkit/core/actions/runs/46551678773/job/142316362478.
 #
 # msys2 puts make.exe and gpg.exe under the nested `Library\usr\bin\`, which mise leaves off PATH, so
 # config.windows.toml's m2_make_bin / m2_gnupg_bin vars and its `_.path` prepend those dirs. Without that the task
@@ -362,8 +360,7 @@ version = "tag:1.0.0-beta.12"
 #     mise ERROR failed to resolve github:uutils/coreutils for linux-arm64: No matching asset found for pattern:
 #     *-{{ x86_64_arch }}-*{{ os(linux="musl.t", macos="darwin.t", windows="msvc.z") }}*
 #
-# observed with mise 2026.12.0 on macos-arm64 at
-# https://github.com/edge-toolkit/core/commit/317fe9e555fd56d886bd0575d0c26db9363d8222.
+# observed with mise 2026.12.0 on macos-arm64.
 [tools."github:uutils/coreutils"]
 asset_pattern = '{% raw %}*-{{ x86_64_arch }}-*{{ os(linux="musl.t",macos="darwin.t",windows="msvc.z") }}*{% endraw %}'
 version = "0.6.0"
@@ -2904,7 +2901,7 @@ commit='^https://github\\.com/[^/]+/[^/]+/commit/[0-9a-f]{7}'
 # ~/Library until every path failed with
 #   [lychee-check] Error in glob pattern: GlobError { path: "target/scratch/.../_refs/revlinks/...", error: Os {
 #   code: 63, kind: InvalidFilename, message: "File name too long" } }
-# on macos-arm64 at https://github.com/edge-toolkit/core/commit/317fe9e555fd56d886bd0575d0c26db9363d8222.
+# on macos-arm64.
 md=$(git ls-files -- '*.md')
 # Runs lychee on its arguments plus the prose and the Rust globs, which lychee expands itself.
 with_globs() {
@@ -3539,9 +3536,8 @@ done
 #     mise ERROR mise oci currently supports only apt and apk entries in [bootstrap.packages]; unsupported
 #     manager(s): dnf
 #
-# observed with the mise that commit pins, on linux-arm64, at
-# https://github.com/edge-toolkit/core/commit/317fe9e555fd56d886bd0575d0c26db9363d8222. The file's one relocatable
-# tool, mold, then installs cold on a restored machine like any tool the store leaves out.
+# observed on linux-arm64. The file's one relocatable tool, mold, then installs cold on a restored machine like any
+# tool the store leaves out.
 export MISE_IGNORED_CONFIG_PATHS="$PWD/.mise/config.linux.toml"
 MISE_DISABLE_TOOLS="$disabled" MISE_EXPERIMENTAL=1 mise oci build -o "$out"
 """

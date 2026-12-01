@@ -225,8 +225,7 @@ FROM precompile AS test
 # test binary cannot even be listed:
 #   for `et-gpu-probe::native`, command `'...\native-fb4db7711f5c5cf9.exe' --list --format terse` aborted with code
 #   0xc0000135: The specified module could not be found. (os error 126)
-# on commit https://github.com/edge-toolkit/core/commit/b8a594ea514ff44cadb5342986c68b1eac6e22ed at
-# https://github.com/edge-toolkit/core/actions/runs/46636190448/job/142603370204. Mesa's opengl32.dll is llvmpipe
+# at https://github.com/edge-toolkit/core/actions/runs/46636190448/job/142603370204. Mesa's opengl32.dll is llvmpipe
 # behind WGL, loading libgallium_wgl.dll beside it, and both link only DLLs Server Core has. The release is a .7z
 # whose LZMA2 Windows' own tar cannot read, so 7-Zip's standalone 7zr.exe unpacks it. 7zr.exe is a 32-bit program, so
 # WOW64 sends what it writes under System32 to SysWOW64; it unpacks into its own directory and cmd copies from there.

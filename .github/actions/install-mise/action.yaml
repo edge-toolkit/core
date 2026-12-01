@@ -67,8 +67,7 @@ runs:
     # tools, as
     #   mise ERROR failed to resolve conda:libclang for windows-arm64: failed to solve libclang for windows-arm64 with
     #   packages released before 2026-11-24T08:44:08.4771274Z (minimum_release_age)
-    # did at https://github.com/edge-toolkit/core/actions/runs/46603675222/job/142491079538 on
-    # https://github.com/edge-toolkit/core/commit/efa0697085f6d826c6f8a431768faabde8b6ed35. The other lanes run on a
+    # did at https://github.com/edge-toolkit/core/actions/runs/46603675222/job/142491079538. The other lanes run on a
     # `lockfile_platforms` entry, so they keep locking.
     - name: Skip lockfile updates on Windows on Arm
       if: runner.os == 'Windows' && runner.arch == 'ARM64'
