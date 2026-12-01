@@ -15,23 +15,31 @@ Collect GPU probe signatures into a registry over HTTPS
 ### Options
 
 - `--registry <REGISTRY>` -- The registry directory submissions are added to, such as `libs/gpu-probe/signatures`
+
 - `--root <ROOT>` -- A directory of static files, such as a probe page, to serve at `/`.
 
   Absent, the server serves only the form, the endpoint and the registry: there is no page to serve.
+
 - `--bind <BIND>` -- The address to listen on: `0.0.0.0` for other devices on the LAN to reach it
 
   Default value: `127.0.0.1`
+
 - `--port <PORT>` -- The port to listen on
 
   Default value: `8444`
+
 - `--cert <CERT>` -- The PEM certificate to serve, generated self-signed with the key when either is missing
+
 - `--key <KEY>` -- The PEM private key of the certificate
+
 - `--public-host <PUBLIC_HOST>` -- Another name to advertise the server at, which a generated certificate covers too
+
 - `--http` -- Serve plain HTTP rather than HTTPS, on a loopback `--bind` unless `--insecure-origin` is given.
 
   A browser treats a loopback origin as secure, so WebGPU still runs there.
 
   `--cert` and `--key` are not read.
+
 - `--insecure-origin` -- Let `--http` serve an address other devices reach, which browsers treat as insecure.
 
   It gives no WebGPU, so it is for a browser that has none anyway or cannot take the certificate.

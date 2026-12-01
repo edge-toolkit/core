@@ -19,8 +19,11 @@ Generate checked-in artifacts (generated/, CHECKS.md, HELP.md) from in-repo sour
 ### Subcommands
 
 - `generate` -- Emit the generated artifacts for one target (default: all)
+
 - `fetch-deps` -- Fetch upstream WASI WIT packages into generated/specs/wit/ at pinned versions
+
 - `checks` -- Write CHECKS.md, the catalogue of every check across every `MISE_ENV`, stamped with today's UTC date
+
 - `help-md` -- Write each binary crate's HELP.md from its clap command tree and its environment config
 
 ## `et-int-gen generate`

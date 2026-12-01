@@ -34,6 +34,7 @@ Plus, attached to the same `Linker` but defined by external WIT packages, each b
   `entry.run` comes from: `request-adapter`, `request-device` and `map-async` are `async func`, a component can only
   await an async import from an async export, so every WASI guest's entrypoint carries the async ABI and the host
   drives it through `Store::run_concurrent`.
+
 - `nn`: `wasi:nn/{tensor, graph, inference, errors}` -- standardised ML inference. The host wires
   `wasmtime-wasi-nn` with the ONNX Runtime backend (`ort` 2.0.0-rc.10, pinned because rc.11+ moved API surface that
   wasmtime-wasi-nn 48 still uses). Guests load model bytes via `graph.load`, build `Tensor`s, and call `compute` --
@@ -44,6 +45,7 @@ Plus, attached to the same `Linker` but defined by external WIT packages, each b
   backend of wasmtime-wasi-nn knows no provider but CUDA, so there is no CoreML path on macOS, and its `openvino` and
   `winml` backends, whose `gpu` target reaches an Intel GPU through OpenVINO and any GPU through DirectX on Windows,
   are not built.
+
 - `lidar`: `et:ws-wasi/serial` -- the serial ports the runner's `SERIAL_PORTS_<NAME>` variables lend a guest, each a
   device the `serialport` crate opens or a port a bridge such as ser2net serves over TCP. It is this repository's own
   interface, in the `serial-host` world rather than `runner`, so that its host bindings link only in a build with the

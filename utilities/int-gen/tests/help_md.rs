@@ -25,6 +25,26 @@ fn clap_trees_carry_no_html_no_skipped_heading_levels_and_only_ascii() {
 }
 
 #[test]
+fn clap_tree_option_lists_are_loose_throughout() {
+    let command = clap::Command::new("demo")
+        .arg(clap::Arg::new("first").long("first").help("One line"))
+        .arg(
+            clap::Arg::new("second")
+                .long("second")
+                .help("Short")
+                .long_help("Short\n\nA paragraph of its own"),
+        )
+        .arg(clap::Arg::new("third").long("third").help("Another line"));
+    let markdown = clap_tree(&command);
+    let lines: Vec<&str> = markdown.lines().collect();
+    let items: Vec<usize> = (1..lines.len())
+        .filter(|&index| lines[index].starts_with("* `"))
+        .collect();
+    assert_eq!(items.len(), 3);
+    assert!(items.iter().all(|&index| lines[index - 1].is_empty()));
+}
+
+#[test]
 fn committed_help_files_match_their_command_trees_and_env_configs() {
     et_int_gen::check_help().unwrap();
 }

@@ -23,3 +23,22 @@ test_files_keep_every_file_in_order if {
 	files := paths.files with input as [{"path": "b", "contents": 1}, {"path": `a\b`, "contents": 2}]
 	[f.path | some f in files] == ["b", "a/b"]
 }
+
+test_a_filter_covers_a_path_its_globs_take_in if {
+	paths.filter_covers([".github/workflows/probe.yaml"], ".github/workflows/probe.yaml")
+	paths.filter_covers([".github/**"], ".github/actions/a/action.yaml")
+	paths.filter_covers(["src/**", ".github/workflows/*.yaml"], ".github/workflows/probe.yaml")
+}
+
+test_a_filter_does_not_cover_a_path_no_glob_takes_in_or_a_negated_one_takes_out if {
+	not paths.filter_covers([".github/*"], ".github/actions/a/action.yaml")
+	not paths.filter_covers(["src/**"], ".github/workflows/probe.yaml")
+	not paths.filter_covers([".github/**", "!.github/actions/**"], ".github/actions/a/action.yaml")
+	not paths.filter_covers(["!.github/**"], ".github/workflows/probe.yaml")
+}
+
+test_the_last_glob_matching_a_path_decides_whether_it_is_covered if {
+	probe := ".github/workflows/probe.yaml"
+	paths.filter_covers([".github/**", "!.github/workflows/**", probe], probe)
+	not paths.filter_covers([probe, "!.github/workflows/**"], probe)
+}

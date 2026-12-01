@@ -217,7 +217,31 @@ RUN mise run build-modules && if exist target rmdir /s /q target
 # Compiled AND run at `docker run` time (precompile keeps no target/), so the
 # multi-GB debug test binaries never bake into a layer -- they live in the
 # ephemeral container and vanish when it exits. Sister to the Linux Dockerfile's
-# `test` stage; wgpu compute on Windows resolves through DX12 / WARP, so no
-# extra runtime packages are needed here.
+# `test` stage.
 FROM precompile AS test
+
+# Supply opengl32.dll, which Server Core leaves out, from Mesa's Windows build.
+# et-gpu-probe opens wgpu's OpenGL backend, whose WGL calls import opengl32.dll directly, so without it its native
+# test binary cannot even be listed:
+#   for `et-gpu-probe::native`, command `'...\native-fb4db7711f5c5cf9.exe' --list --format terse` aborted with code
+#   0xc0000135: The specified module could not be found. (os error 126)
+# on commit https://github.com/edge-toolkit/core/commit/b8a594ea514ff44cadb5342986c68b1eac6e22ed at
+# https://github.com/edge-toolkit/core/actions/runs/46636190448/job/142603370204. Mesa's opengl32.dll is llvmpipe
+# behind WGL, loading libgallium_wgl.dll beside it, and both link only DLLs Server Core has. The release is a .7z
+# whose LZMA2 Windows' own tar cannot read, so 7-Zip's standalone 7zr.exe unpacks it.
+ARG SEVENZIP_URL=https://github.com/ip7z/7zip/releases/download/26.06/7zr.exe
+ARG MESA_BASE=https://github.com/pal1000/mesa-dist-win/releases/download/26.3.1
+ARG MESA_ASSET=mesa3d-26.3.1-release-msvc.7z
+ENV SEVENZIP_URL=${SEVENZIP_URL} `
+    MESA_URL=${MESA_BASE}/${MESA_ASSET}
+RUN curl -fsSL -o 7zr.exe %SEVENZIP_URL% && `
+    certutil -hashfile 7zr.exe SHA256 | findstr /i `
+        "e80db2dad715a6c5adabe292d31ed54e11f4e9b99ca349827b50573b175891bc" >nul && `
+    curl -fsSL -o mesa.7z %MESA_URL% && `
+    certutil -hashfile mesa.7z SHA256 | findstr /i `
+        "64e84cf13d67dd354640bf443ed0445e6a83afd06a5729f0750b3744d633b3f1" >nul && `
+    7zr.exe e -y mesa.7z -oC:\Windows\System32 x64\opengl32.dll x64\libgallium_wgl.dll && `
+    del 7zr.exe mesa.7z && `
+    if not exist C:\Windows\System32\libgallium_wgl.dll exit /b 1
+
 CMD ["mise", "run", "test"]

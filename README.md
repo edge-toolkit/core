@@ -116,7 +116,7 @@ docker build --target server --secret id=gh_token,env=GITHUB_TOKEN -t et-ws-serv
 
 ## Building from source
 
-Please install [`mise`](https://mise.jdx.dev/) 2026.10.15 or later, including the shell integration. It is needed
+Please install [`mise`](https://mise.jdx.dev/) 2026.12.0 or later, including the shell integration. It is needed
 for all use of this repository. [CONTRIBUTING.md](CONTRIBUTING.md) walks through the rest of the setup -- GitHub rate
 limits, the Windows prerequisites, and installing every toolchain -- and the checks a change has to pass.
 

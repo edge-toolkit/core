@@ -775,6 +775,15 @@ vulnerabilities:
     statement: >-
       @simple-git/argv-parser 1.1.1; fixed in 2.0.1.
     expired_at: 2027-01-01
+  # cross-spawn, pulled in by foreground-child, can inject a command when spawning a Windows batch file.
+  # It takes crafted arguments to do it, and the generator spawns nothing from `gen:ws-md`'s input. The fixed release
+  # is inside the seven-day release-age hold.
+  - id: CVE-2026-137199
+    paths:
+      - "npm-asyncapi-generator/3.5.0~*/**/cross-spawn/package.json"
+    statement: >-
+      cross-spawn 7.0.6; fixed in 7.1.0.
+    expired_at: 2027-01-01
 
   # picomatch inside node's bundled npm, inside pnpm, and inside the AsyncAPI generator and its markdown template.
   # A denial of service from a glob pattern with a single-branch repeated extglob. The patterns both package managers

@@ -41,6 +41,16 @@ test_a_paths_filter_missing_the_workflow_is_denied if {
 	reports(gha_combined.deny, "must include the workflow itself") with input as workflow(on)
 }
 
+test_a_glob_taking_in_the_workflow_is_accepted if {
+	on := {"pull_request": {"paths": [".github/workflows/*.yaml"]}, "workflow_dispatch": null}
+	not reports(gha_combined.deny, "must include the workflow itself") with input as workflow(on)
+}
+
+test_a_push_filter_missing_the_workflow_is_denied if {
+	on := {"pull_request": {}, "push": {"paths": ["src/**"]}, "workflow_dispatch": null}
+	reports(gha_combined.deny, "`on.push.paths` must include the workflow itself") with input as workflow(on)
+}
+
 test_a_windows_path_is_still_checked if {
 	windows := [{"path": `.github\workflows\probe.yaml`, "contents": {"on": {"pull_request": {}}}}]
 	reports(gha_combined.deny, "must include `workflow_dispatch:`") with input as windows

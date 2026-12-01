@@ -69,15 +69,23 @@ where
     Pending: Future<Output = Result<Signature, NativeError>>,
 {
     let signature = block_on(measure()).unwrap();
-    // What the adapter behind the device reports itself as: its name, driver and backend.
-    let info = GPU.info();
-    let hardware = format!(
-        "{} | {} {} | {}",
-        info.name, info.driver, info.driver_info, info.backend,
-    );
-    report(interface, &hardware, &signature);
+    report(interface, &gpu_hardware(), &signature);
     assert_eq!(signature.fingerprint(), block_on(measure()).unwrap().fingerprint());
     signature
+}
+
+/// What the adapter behind this machine's GPU reports itself as: its name, driver and backend.
+fn gpu_hardware() -> String {
+    let info = GPU.info();
+    format!(
+        "{} | {} {} | {}",
+        info.name, info.driver, info.driver_info, info.backend
+    )
+}
+
+/// This machine's operating system and CPU architecture, which a CPU signature is measured on.
+fn cpu_hardware() -> String {
+    format!("{} {}", std::env::consts::OS, std::env::consts::ARCH)
 }
 
 #[test]
@@ -140,7 +148,8 @@ fn this_gpu_answers_the_f16_probes_the_same_way_twice_when_it_has_shader_f16() {
 
 // The platforms whose GPU and CPU each have a signature on record: an Apple GPU through Metal, llvmpipe through Vulkan
 // and the Basic Render Driver through Direct3D 12. A machine of one of these platforms with hardware not yet on record
-// fails here, and the fingerprint the tests beside this one print is what gets it recorded.
+// fails here, and prints what it answered, which is what gets it recorded: the tests beside this one print the same,
+// but a failing run cancels them before they finish.
 #[cfg(any(
     all(target_os = "macos", target_arch = "aarch64"),
     all(target_os = "linux", target_arch = "aarch64"),
@@ -151,19 +160,22 @@ fn this_gpu_answers_the_f16_probes_the_same_way_twice_when_it_has_shader_f16() {
 fn the_registry_has_seen_this_gpu_and_this_cpu_on_this_platform() {
     // An adapter that reports no vendor ID, as Metal's does, is held to its platform alone.
     let vendor = et_gpu_probe::GpuVendor::from_id(GPU.info().vendor);
-    let gpu_seen = block_on(GPU.signature()).unwrap().seen().unwrap();
+    let gpu = block_on(GPU.signature()).unwrap();
+    report("wgpu", &gpu_hardware(), &gpu);
+    let cpu = cpu_signature();
+    report(HOST, &cpu_hardware(), &cpu);
+    let gpu_seen = gpu.seen().unwrap();
     assert!(gpu_seen.iter().any(|sighting| {
         sighting.is_here() && (vendor == et_gpu_probe::GpuVendor::Unknown || sighting.gpu == vendor)
     }));
-    let cpu_seen = cpu_signature().seen().unwrap();
+    let cpu_seen = cpu.seen().unwrap();
     assert!(cpu_seen.iter().any(et_gpu_probe::Sighting::is_here));
 }
 
 #[test]
 fn this_cpu_answers_every_probe_the_same_way_twice() {
     let signature = cpu_signature();
-    let hardware = format!("{} {}", std::env::consts::OS, std::env::consts::ARCH);
-    report(HOST, &hardware, &signature);
+    report(HOST, &cpu_hardware(), &signature);
 
     assert_eq!(signature.fingerprint(), cpu_signature().fingerprint());
 }

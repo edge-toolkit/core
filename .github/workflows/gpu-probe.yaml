@@ -13,6 +13,9 @@ name: gpu-probe
 # workspace, such as `ubuntu-slim`, is measured all the same. The Linux binaries are built on Ubuntu 22.04, whose
 # glibc is the oldest of the images, so they run on every newer one. Images are rebuilt weekly, hence the schedule.
 "on":
+  # Only what changes a measurement runs it: the code that measures and the runners it measures through.
+  # The registry, its notes and the probe page are left out, as no job here reads them, and so are the page's files
+  # the server embeds.
   pull_request:
     paths:
       - .github/workflows/gpu-probe.yaml
@@ -20,11 +23,26 @@ name: gpu-probe
       - .github/actions/install-mise/**
       - .github/actions/remove-mise-shim/**
       - .mise/config.msvc.toml
-      - libs/gpu-probe/**
+      - libs/gpu-probe/Cargo.toml
+      - libs/gpu-probe/src/**
+      - libs/ws-runner-common/Cargo.toml
+      - libs/ws-runner-common/src/**
       - modules/web/graphics-info/**
+      - services/ws-wasi-runner/Cargo.toml
+      - services/ws-wasi-runner/src/**
       - services/ws-wasi-runner/tests/nn_probe.rs
+      - services/ws-web-runner/Cargo.toml
+      - services/ws-web-runner/build.rs
+      - services/ws-web-runner/mingw-shim/**
+      - services/ws-web-runner/src/**
       - services/ws-web-runner/tests/modules.rs
-      - utilities/gpu-probe/**
+      - utilities/gpu-probe/Cargo.toml
+      - utilities/gpu-probe/build.rs
+      - utilities/gpu-probe/src/**
+      - "!utilities/gpu-probe/src/*.css"
+      - "!utilities/gpu-probe/src/*.html"
+      - "!utilities/gpu-probe/src/*.mjs"
+      - "!utilities/gpu-probe/src/*.svg"
   schedule:
     - cron: "17 5 * * 2"
   workflow_dispatch:
@@ -50,12 +68,12 @@ jobs:
       contents: read
     runs-on: ${{ matrix.os }}
     timeout-minutes: ${{ matrix.timeout }}
-    # Only rust, as in bench.yaml's gpu-probe job: the build needs the toolchain and nothing of the guest languages.
+    # Only rust, as in bench-gpu-probe.yaml: the build needs the toolchain and nothing of the guest languages.
     env:
       MISE_ENV: rust
     strategy:
       fail-fast: false
-      # `linker` is the linker the target needs from mise, where it needs one, as in bench.yaml.
+      # `linker` is the linker the target needs from mise, where it needs one, as in bench-gpu-probe.yaml.
       matrix:
         include:
           - os: ubuntu-22.04

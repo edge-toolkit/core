@@ -310,6 +310,14 @@ ignore = [
   # walk or matches an attacker's pattern; the patterns here are fixed.
   { id = "GHSA-3g3m-2fjr-6pw4", reason = "expires 2027-01-01" },
   { id = "GHSA-g3hv-75wg-m249", reason = "expires 2027-01-01" },
+  # glob 13.0.7 applies no braceExpandMax limit to its `ignore` patterns, fixed in 14.0.6.
+  # Pulled by @npmcli/map-workspaces 5, @npmcli/package-json 7 and cacache 20 under @npmcli/arborist 9; their glob 14
+  # majors come only with arborist 10, and the generator requires ^9.2.0. The ignore patterns are those packages' own.
+  { id = "GHSA-qxr8-q827-836c", reason = "expires 2027-01-01" },
+  # cross-spawn 7.0.6 lets a crafted argument inject a command when it spawns a batch file on Windows.
+  # Pulled by foreground-child 3.3.1. Fixed in 7.1.0, which is inside the 7-day publish-age hold until 2026-12-05;
+  # the entry can go once a reinstall picks it up. The generator spawns nothing from `gen:ws-md`'s arguments.
+  { id = "GHSA-ghv9-86vm-4v8m", reason = "expires 2027-01-01" },
   # picomatch 2.3.2 and 4.0.7: denial of service from a glob pattern with a single-branch repeated extglob.
   # No picomatch release fixes it yet. It costs time only, and only for a caller that matches an attacker's pattern;
   # the patterns here are the generator's and the template's own.
