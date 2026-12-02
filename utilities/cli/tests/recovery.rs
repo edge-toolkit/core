@@ -185,7 +185,7 @@ fn budgets_persist_and_replacements_do_not_overlap_during_rollouts() {
     let worker = object(&objects, "Deployment", "example-worker");
     assert_eq!(worker["spec"]["strategy"]["type"], "Recreate");
     let vars: std::collections::BTreeMap<_, _> = environment(worker).into_iter().collect();
-    assert_eq!(vars["PYO3_AGENT_ID"], "example-worker");
+    assert_eq!(vars["WS_AGENT_ID"], "example-worker");
     assert_eq!(vars["RECOVERY_JOB_ID"], "example-job");
     assert_eq!(vars["RECOVERY_SUPERVISOR_AGENT_ID"], "recovery-supervisor");
 }
@@ -239,7 +239,7 @@ fn intervention_permissions_are_opt_in_and_other_agents_remain_unchanged() {
     );
     let other = object(&objects, "Deployment", "other-worker");
     assert!(other["spec"]["strategy"].is_null());
-    assert!(!environment(other).iter().any(|(key, _)| key == "PYO3_AGENT_ID"));
+    assert!(!environment(other).iter().any(|(key, _)| key == "WS_AGENT_ID"));
     let pod = &object(&objects, "Deployment", "recovery-supervisor")["spec"]["template"]["spec"];
     assert_eq!(pod["containers"][0]["resources"]["limits"]["memory"], "256Mi");
 }
@@ -374,7 +374,7 @@ fn invalid_bindings_and_policies_fail_before_creating_output() {
         input["recovery"][key] = value;
         rejects(&input, OutputType::K3s);
     }
-    for name in ["PYO3_AGENT_ID", "RECOVERY_JOB_ID", "RECOVERY_SUPERVISOR_AGENT_ID"] {
+    for name in ["WS_AGENT_ID", "RECOVERY_JOB_ID", "RECOVERY_SUPERVISOR_AGENT_ID"] {
         let mut input = scenario();
         input["agents"][0]["env"] = json!({name: "conflicting"});
         rejects(&input, OutputType::K3s);
@@ -408,14 +408,14 @@ fn invalid_bindings_and_policies_fail_before_creating_output() {
 #[test]
 fn matching_identity_settings_are_preserved_and_supervisor_limits_prepare_plugins() {
     let mut input = scenario();
-    input["agents"][0]["env"] = json!({"PYO3_AGENT_ID":"example-worker"});
+    input["agents"][0]["env"] = json!({"WS_AGENT_ID":"example-worker"});
     input["recovery"]["limits"] = json!({"pids": 100_u64});
     let (_root, objects) = generate(&input);
     assert!(objects.iter().any(|item| item["kind"] == "DaemonSet"));
     let vars: std::collections::BTreeMap<_, _> = environment(object(&objects, "Deployment", "example-worker"))
         .into_iter()
         .collect();
-    assert_eq!(vars["PYO3_AGENT_ID"], "example-worker");
+    assert_eq!(vars["WS_AGENT_ID"], "example-worker");
 }
 
 /// Require unsupported scenario generation to fail without creating its output directory.
@@ -484,5 +484,5 @@ fn one_supervisor_binds_multiple_workloads_and_defaults_to_observation() {
     let vars: std::collections::BTreeMap<_, _> = environment(object(&objects, "Deployment", "second-worker"))
         .into_iter()
         .collect();
-    assert_eq!(vars["PYO3_AGENT_ID"], "second-client");
+    assert_eq!(vars["WS_AGENT_ID"], "second-client");
 }

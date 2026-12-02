@@ -8,6 +8,7 @@ use std::time::Duration;
 
 use edge_toolkit::ws::{ClientMessage, ServerMessage};
 use et_core_guest::abi;
+use et_ws_runner_common::config::WsConfig;
 use et_ws_wasi_runner::HostState;
 use et_ws_wasi_runner::bindings::et::ws_wasi::ws::WsError;
 use et_ws_wasi_runner::bindings::wasi::keyvalue::store::Error as StoreError;
@@ -529,6 +530,8 @@ async fn a_core_module_reaches_a_real_hub_through_the_runners_host() {
     );
     let server = et_ws_test_server::start();
     let http_base = et_ws_runner_common::derive_http_base(&server.ws_url).unwrap();
-    let host = HostState::new(&http_base, server.ws_url.clone(), None, false);
+    let mut hub = WsConfig::for_server(&server.ws_url);
+    hub.connect_ack_timeout = None;
+    let host = HostState::new(&http_base, hub, false);
     run(&wasm, host).await.unwrap();
 }

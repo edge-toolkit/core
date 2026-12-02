@@ -22,10 +22,21 @@
     // resulting `globalThis.__ET_*` is how the modules read the host base URL -- a cross-boundary convention like
     // webpack's `__webpack_*` or Python dunders. The coverage path adds `__ET_TEST_COVERAGE` (the on/off flag),
     // `__ET_AGENT_ID` (the module's storage bucket, sniffed from et-connect-ack), and `__etPyCov` (the Pyodide
-    // coverage helper object) to the same convention.
+    // coverage helper object) to the same convention, and the hub socket shim reads `__ET_WS_AGENT_ID` and
+    // `__ET_WS_RECONNECT_TIMEOUT_MS`, the runner's `WS_AGENT_ID` and `WS_RECONNECT_TIMEOUT`.
     "eslint/no-underscore-dangle": [
       "warn",
-      { "allow": ["__ET_HTTP_BASE", "__ET_WS_URL", "__ET_TEST_COVERAGE", "__ET_AGENT_ID", "__etPyCov"] },
+      {
+        "allow": [
+          "__ET_HTTP_BASE",
+          "__ET_WS_URL",
+          "__ET_WS_AGENT_ID",
+          "__ET_WS_RECONNECT_TIMEOUT_MS",
+          "__ET_TEST_COVERAGE",
+          "__ET_AGENT_ID",
+          "__etPyCov",
+        ],
+      },
     ],
     // Worker.postMessage takes no targetOrigin (unlike Window.postMessage), and the rule can't tell them apart.
     // So it false-positives on every worker-side / main-side `worker.postMessage({...})` call we have.

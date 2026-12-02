@@ -18,6 +18,7 @@ rules:
     languages: [generic]
     paths:
       exclude:
+        - "/hk.pkl" # The git hooks, whose steps run its tasks.
         - "/.mise/**" # Tool pin, lockfile entry, and the task that runs it.
         - "/AGENTS.md" # Documents which checks an agent runs for which file types.
         - "/.codacy.yaml" # Names the workflow linters Codacy defers to, as its exclusion rationale.
@@ -55,6 +56,7 @@ rules:
     languages: [generic]
     paths:
       exclude:
+        - "/hk.pkl" # The git hooks, whose steps run its tasks.
         - "/.mise/**" # Tool pin, lockfile entry, and the scan/fix tasks.
         - "/AGENTS.md" # Documents which checks an agent runs for which file types.
         - "/.codacy.yaml" # Names the workflow linters Codacy defers to, as its exclusion rationale.
@@ -88,6 +90,7 @@ rules:
     languages: [generic]
     paths:
       exclude:
+        - "/hk.pkl" # The git hooks, whose steps run its tasks.
         - "/.mise/**" # Tool pin, lockfile entry, and the task that runs it.
         - "/.github/workflows/dependencies.yaml" # Runs the audit on CI.
         - "/config/deny.toml" # Its own config, including which scanner honours which advisory id.
@@ -104,6 +107,7 @@ rules:
     languages: [generic]
     paths:
       exclude:
+        - "/hk.pkl" # The git hooks, whose steps run its tasks.
         - "/.mise/**" # Tool pin and the task that runs it.
         - "/.github/workflows/dependencies.yaml" # Runs the scan on CI.
         - "/AGENTS.md" # Tells an agent which of its two tasks to run to re-check a finding.
@@ -120,6 +124,7 @@ rules:
     languages: [generic]
     paths:
       exclude:
+        - "/hk.pkl" # The git hooks, whose steps run its tasks.
         - "/.mise/**" # Tool pin, lockfile entry, and the format/check tasks.
         - "/AGENTS.md" # Documents which checks an agent runs for which file types.
         - "/config/clang-format.yaml" # Its own config, including the settings held to agree with the C linters.
@@ -135,6 +140,7 @@ rules:
     languages: [generic]
     paths:
       exclude:
+        - "/hk.pkl" # The git hooks, whose steps run its tasks.
         - "/.mise/**" # Tool pin, lockfile entry, and the check/fix tasks.
         - "/AGENTS.md" # Documents which checks an agent runs for which file types.
         - "/.github/workflows/codeql.yaml" # Names the check that keeps the coverage an excluded query gave up.
@@ -153,6 +159,7 @@ rules:
     languages: [generic]
     paths:
       exclude:
+        - "/hk.pkl" # The git hooks, whose steps run its tasks.
         - "/.mise/**" # Names the tool in the task that mirrors its secret scan locally.
         - "/AGENTS.md" # Documents how a finding from an external analyzer must reach a local checker.
         - "/.codacy.yaml" # Its own config, whose path excludes each carry their reason.
@@ -176,6 +183,7 @@ rules:
     languages: [generic]
     paths:
       exclude:
+        - "/hk.pkl" # The git hooks, whose steps run its tasks.
         - "/.mise/**" # The coverage tasks that produce and upload its reports.
         - "/AGENTS.md" # Records which coverage check on a PR is the one that has to pass.
         - "/.deepsource.toml" # Declares the coverage artifact both services read.
@@ -200,6 +208,7 @@ rules:
     languages: [generic]
     paths:
       exclude:
+        - "/hk.pkl" # The git hooks, whose steps run its tasks.
         - "/config/trivyignore-tools.yaml" # Scopes each accepted finding to a tool's install path, which names it.
         - "/.mise/**" # Tool pin, lockfile entries, and the per-format policy tasks.
         - "/AGENTS.md" # Documents which checks an agent runs for which file types.
@@ -223,6 +232,7 @@ rules:
     languages: [generic]
     paths:
       exclude:
+        - "/hk.pkl" # The git hooks, whose steps run its tasks.
         - "/.mise/**" # Tool pin, lockfile entry, and the task that runs it.
         - "/AGENTS.md" # Documents which checks an agent runs for which file types.
         - "/.github/workflows/codeql.yaml" # Names the check that keeps the coverage an excluded query gave up.
@@ -240,6 +250,7 @@ rules:
     languages: [generic]
     paths:
       exclude:
+        - "/hk.pkl" # The git hooks, whose steps run its tasks.
         - "/.mise/**" # The coverage tasks that produce the reports it ingests.
         - "/AGENTS.md" # Documents how a finding from an external analyzer must reach a local checker.
         - "/.deepsource.toml" # Its own config.
@@ -315,6 +326,7 @@ rules:
     languages: [generic]
     paths:
       exclude:
+        - "/hk.pkl" # The git hooks, whose steps run its tasks.
         - "/.mise/**" # Tool pin, lockfile entry, and the task that runs it.
         - "/AGENTS.md" # Documents which checks an agent runs for which file types.
         - "/Dockerfile.nanoserver" # Disables the tool for an image whose build does not need it.
@@ -372,6 +384,7 @@ rules:
     languages: [generic]
     paths:
       exclude:
+        - "/hk.pkl" # The git hooks, whose steps run its tasks.
         - "/.mise/**" # Tool pin, lockfile entry, and the task that runs it.
         - "/Dockerfile.nanoserver" # Disables the tool for an image that cannot install it.
         - "/CHECKS.md" # The generated catalogue of every check, which names each tool by design.
@@ -413,6 +426,7 @@ rules:
     languages: [generic]
     paths:
       exclude:
+        - "/hk.pkl" # The git hooks, whose steps run its tasks.
         - "/config/trivyignore-tools.yaml" # Scopes each accepted finding to a tool's install path, which names it.
         - "/.mise/**" # Tool pin, lockfile entry, and the task that runs it.
         - "/README.md" # Tells a contributor which checks validate the generated manifests.
@@ -448,6 +462,7 @@ rules:
     languages: [generic]
     paths:
       exclude:
+        - "/hk.pkl" # The git hooks, whose steps run its tasks.
         - "/.mise/**" # Tool pin, lockfile entry, and the lychee-check task.
         - "/AGENTS.md" # Documents which checks an agent runs, and keeping its ignores in sync with .gitignore.
         - "/config/lychee.toml" # Its own config.
@@ -468,6 +483,7 @@ rules:
     languages: [generic]
     paths:
       exclude:
+        - "/hk.pkl" # The git hooks, whose steps run its tasks.
         - "/.mise/**" # Tool pin, lockfile entry, and every task that runs the test suite.
         - "/.github/workflows/coverage.yaml" # Runs the suite under it on CI.
         - "/.github/workflows/test.yaml" # Same.
@@ -490,6 +506,7 @@ rules:
     languages: [generic]
     paths:
       exclude:
+        - "/hk.pkl" # The git hooks, whose steps run its tasks.
         - "/config/trivyignore-tools.yaml" # Scopes each accepted finding to a tool's install path, which names it.
         - "/.mise/**" # Tool pin, lockfile entry, and the tasks that scan each ecosystem.
         - "/.github/workflows/dependencies.yaml" # Runs the scan on CI.
@@ -509,6 +526,7 @@ rules:
     languages: [generic]
     paths:
       exclude:
+        - "/hk.pkl" # The git hooks, whose steps run its tasks.
         - "/.mise/**" # Tool pin, lockfile entry, and the format/check tasks.
         - "/AGENTS.md" # Documents how to write JS that both formatters accept.
         - "/config/oxfmtrc.jsonc" # Its own config.
@@ -529,6 +547,7 @@ rules:
     languages: [generic]
     paths:
       exclude:
+        - "/hk.pkl" # The git hooks, whose steps run its tasks.
         - "/config/trivyignore-tools.yaml" # Scopes each accepted finding to a tool's install path, which names it.
         - "/.mise/**" # Tool pin, lockfile entry, and the lint/fix tasks.
         - "/AGENTS.md" # Documents which checks an agent runs for which file types.
@@ -549,6 +568,7 @@ rules:
     languages: [generic]
     paths:
       exclude:
+        - "/hk.pkl" # The git hooks, whose steps run its tasks.
         - "/.mise/**" # Tool pin, lockfile entry, and the Python check task.
         - "/config/pyrefly.toml" # Its own config.
         - "/config/semgrep/no-type-comments.yaml" # The rule keeping annotations the only form it can check.
@@ -586,6 +606,7 @@ rules:
     languages: [generic]
     paths:
       exclude:
+        - "/hk.pkl" # The git hooks, whose steps run its tasks.
         - "/.mise/**" # Tool pin, lockfile entry, and the .NET check task.
         - "/Dockerfile.nanoserver" # Disables the tool for an image whose build does not need it.
         - "/Dockerfile.windows" # Same.
@@ -601,6 +622,7 @@ rules:
     languages: [generic]
     paths:
       exclude:
+        - "/hk.pkl" # The git hooks, whose steps run its tasks.
         - "/.mise/**" # Tool pin, lockfile entry, and the format/check/fix tasks.
         - "/AGENTS.md" # Documents which checks an agent runs for which file types.
         - "/config/conftest/policy/mise_lock/mise_lock.rego" # Allowlists it as a tool locking a glibc build.
@@ -627,6 +649,7 @@ rules:
     languages: [generic]
     paths:
       exclude:
+        - "/hk.pkl" # The git hooks, whose steps run its tasks.
         - "/.mise/**" # Tool pin, lockfile entry, and the task that runs it.
         - "/AGENTS.md" # Documents which checks an agent runs for which file types.
         - "/config/ryl.toml" # Its own config.
@@ -676,6 +699,7 @@ rules:
     languages: [generic]
     paths:
       exclude:
+        - "/hk.pkl" # The git hooks, whose steps run its tasks.
         - "/.mise/**" # Tool pin, the task-body extractor, and the `# shellcheck disable=` pragmas in task bodies.
         - "/AGENTS.md" # Documents which checks an agent runs for which file types.
         - "/.github/workflows/docker-linux.yaml" # Carries those pragmas in its run bodies.
@@ -735,6 +759,7 @@ rules:
     languages: [generic]
     paths:
       exclude:
+        - "/hk.pkl" # The git hooks, whose steps run its tasks.
         - "/.mise/**" # Tool pin, lockfile entry, and the task that runs it.
         - "/README.md" # Tells a contributor which checks validate the generated manifests.
         - "/.codacy.yaml" # Names the manifest checks Codacy defers to, as its exclusion rationale.

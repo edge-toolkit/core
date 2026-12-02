@@ -21,6 +21,7 @@ rules:
     languages: [generic]
     paths:
       exclude:
+        - "/hk.pkl" # The git hooks, each step running one of these tasks.
         - "/.mise/**" # Where the tasks are defined and depend on each other.
         - "/.github/**" # Runs them, and fails a PR on drift between their output and what is committed.
         - "/AGENTS.md" # Documents which generator to run after changing a source of truth.
@@ -55,6 +56,7 @@ rules:
     languages: [generic]
     paths:
       exclude:
+        - "/hk.pkl" # The git hooks, each step running one of these tasks.
         - "/.mise/**" # Where the tasks are defined and depend on each other.
         - "/.github/**" # Builds the modules on CI.
         - "/AGENTS.md" # Documents how to build one module rather than the whole set.
@@ -88,6 +90,7 @@ rules:
     languages: [generic]
     paths:
       exclude:
+        - "/hk.pkl" # The git hooks, each step running one of these tasks.
         - "/.mise/**" # Where the tasks are defined and depend on each other.
         - "/.github/**" # Runs the coverage pipeline and uploads its reports.
         - "/AGENTS.md" # Documents how coverage is collected for each runtime.
@@ -112,6 +115,7 @@ rules:
     languages: [generic]
     paths:
       exclude:
+        - "/hk.pkl" # The git hooks, each step running one of these tasks.
         - "/.mise/**" # Where the tasks are defined and depend on each other.
         - "/.github/**" # Skips the opener one of them uses on a lane that cannot install it.
         - "/AGENTS.md" # Documents how to bring the local collector up.
@@ -147,6 +151,7 @@ rules:
     languages: [generic]
     paths:
       exclude:
+        - "/hk.pkl" # The git hooks, each step running one of these tasks.
         - "/.mise/**" # Where the tasks are defined and depend on each other.
         - "/.github/**" # Runs the install and asset jobs, and records what only a maintainer may run.
         - "/AGENTS.md" # Documents the bootstrap-then-publish sequence for a new cached asset.
@@ -176,6 +181,7 @@ rules:
     languages: [generic]
     paths:
       exclude:
+        - "/hk.pkl" # The git hooks, each step running one of these tasks.
         - "/.mise/**" # Where the tasks are defined and depend on each other.
         - "/.github/**" # Runs the suites on CI.
         - "/AGENTS.md" # Documents which suite covers which language.

@@ -698,6 +698,49 @@ fn r_module_load_fails(#[case] module: &str, #[case] language: Language) {
     );
 }
 
+/// A module's own socket asks for `WS_AGENT_ID`, and rejoins a hub restarted on the same address under that id.
+///
+/// js-math1 connects and then sits waiting for a `math1-input` broadcast, so it holds its connection across the restart
+/// without the test having to drive it. Any module that opens its hub socket would do: the rejoin lives in the runner's
+/// `WebSocket` shim, not in the module.
+#[test_log::test]
+fn module_rejoins_a_restarted_hub_under_the_requested_id() {
+    if !mise_env_includes(Language::Js) {
+        println!("skipping: requires the `js` mise env, not loaded");
+        return;
+    }
+    let budget = std::time::Duration::from_secs(60);
+    // The replacement hub has to come up on the address the runner rejoins, so the port is chosen up front.
+    let port = std::net::TcpListener::bind("127.0.0.1:0")
+        .unwrap()
+        .local_addr()
+        .unwrap()
+        .port();
+    let server = et_ws_test_server::start_on(port);
+    let mut runner = std::process::Command::new(env!("CARGO_BIN_EXE_et-ws-web-runner"))
+        .env("RUNNER_MODULE", served("et-ws-js-math1"))
+        .env("WS_SERVER_URL", &server.ws_url)
+        .env("WS_AGENT_ID", "web-rejoiner")
+        .env("WS_RECONNECT_TIMEOUT", "30s")
+        .env("RUNNER_TIMEOUT", "120s")
+        .spawn()
+        .unwrap();
+
+    let before = et_ws_test_server::wait_for_connected_agents(&server.ws_url, 1, budget);
+    tokio::runtime::Builder::new_current_thread()
+        .enable_all()
+        .build()
+        .unwrap()
+        .block_on(server.stop());
+    let replacement = et_ws_test_server::start_on(port);
+    let after = et_ws_test_server::wait_for_connected_agents(&replacement.ws_url, 1, budget);
+    runner.kill().unwrap();
+    let _status = runner.wait().unwrap();
+
+    assert_eq!(before, ["web-rejoiner"]);
+    assert_eq!(after, ["web-rejoiner"]);
+}
+
 /// Spawn one `et-ws-web-runner` against `ws_url` and return its captured output.
 ///
 /// `timeout_secs` is passed as `RUNNER_TIMEOUT` (a duration, e.g. `120s`); the multi-agent harness bumps it

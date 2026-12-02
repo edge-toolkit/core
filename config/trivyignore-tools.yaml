@@ -393,7 +393,7 @@ vulnerabilities:
     paths:
       - "aqua-gitleaks-gitleaks/8.30.1/gitleaks{,.exe}"
       - "aqua-k3d-io-k3d/5.9.0/k3d{,.exe}"
-      - "aqua-kubernetes-kubernetes-kubectl/1.37.2/kubectl{,.exe}"
+      - "aqua-kubernetes-kubernetes-kubectl/1.37.3/kubectl{,.exe}"
       - "aqua-yannh-kubeconform/0.8.0/kubeconform{,.exe}"
       - "npm-oxlint-tsgolint/0.24.0~*/**/tsgolint{,.exe}"
     statement: >-
@@ -524,7 +524,7 @@ vulnerabilities:
     paths:
       - "aqua-docker-compose/5.7.0/docker-cli-plugin-docker-compose{,.exe}"
       - "aqua-k3d-io-k3d/5.9.0/k3d{,.exe}"
-      - "aqua-kubernetes-kubernetes-kubectl/1.37.2/kubectl{,.exe}"
+      - "aqua-kubernetes-kubernetes-kubectl/1.37.3/kubectl{,.exe}"
       - "aqua-styra-inc-regal/0.43.0/regal{,.exe}"
       - "conftest/0.71.1/conftest{,.exe}"
       - "gh/2.103.3/gh_2.103.3_*/bin/gh{,.exe}"
@@ -561,7 +561,7 @@ vulnerabilities:
     paths:
       - "aqua-gitleaks-gitleaks/8.30.1/gitleaks{,.exe}"
       - "aqua-k3d-io-k3d/5.9.0/k3d{,.exe}"
-      - "aqua-kubernetes-kubernetes-kubectl/1.37.2/kubectl{,.exe}"
+      - "aqua-kubernetes-kubernetes-kubectl/1.37.3/kubectl{,.exe}"
       - "aqua-mvdan-sh/3.14.1/shfmt{,.exe}"
       - "aqua-rhysd-actionlint/1.7.12/actionlint{,.exe}"
       - "aqua-styra-inc-regal/0.43.0/regal{,.exe}"
@@ -625,7 +625,6 @@ vulnerabilities:
       - "aqua-docker-compose/5.7.0/docker-cli-plugin-docker-compose{,.exe}"
       - "aqua-gitleaks-gitleaks/8.30.1/gitleaks{,.exe}"
       - "aqua-k3d-io-k3d/5.9.0/k3d{,.exe}"
-      - "aqua-kubernetes-kubernetes-kubectl/1.37.2/kubectl{,.exe}"
       - "aqua-mvdan-sh/3.14.1/shfmt{,.exe}"
       - "aqua-rhysd-actionlint/1.7.12/actionlint{,.exe}"
       - "aqua-styra-inc-regal/0.43.0/regal{,.exe}"

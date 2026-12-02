@@ -26,6 +26,7 @@ use deno_runtime::web_worker::{WebWorker, WebWorkerOptions, WebWorkerServiceOpti
 use deno_runtime::worker::{MainWorker, WorkerOptions, WorkerServiceOptions};
 use deno_runtime::{BootstrapOptions, WorkerExecutionMode};
 use et_rest_client::ClientInfo as _;
+use et_ws_runner_common::config::WsConfig;
 use sys_traits::impls::RealSys;
 use tracing::error;
 
@@ -36,6 +37,7 @@ use crate::error::JsErrExt as _;
 /// Split by concern under `shims/`; each fragment documents itself.
 const SHIMS: &[&str] = &[
     include_str!("shims/main.js"),
+    include_str!("shims/hub_socket.js"),
     include_str!("shims/document.js"),
     include_str!("shims/events.js"),
     include_str!("shims/wasm_streaming.js"),
@@ -115,8 +117,9 @@ impl deno_core::ModuleLoader for ServerModuleLoader {
 
 /// Render the full shim for a run.
 ///
-/// Emits the per-run URL globals -- the ws-server's HTTP base (used for `location` and module URL resolution) and the
-/// WebSocket URL (exposed on `globalThis.__ET_WS_URL`) -- then concatenates every `shims/*.js` fragment.
+/// Emits the per-run globals -- the ws-server's HTTP base (used for `location` and module URL resolution), the
+/// WebSocket URL (`globalThis.__ET_WS_URL`), and the `WS_AGENT_ID` and `WS_RECONNECT_TIMEOUT` the hub socket shim joins
+/// with -- then concatenates every `shims/*.js` fragment.
 #[cfg_attr(
     not(feature = "coverage"),
     expect(
@@ -124,7 +127,7 @@ impl deno_core::ModuleLoader for ServerModuleLoader {
         reason = "coverage is only read into the shim under the `coverage` feature"
     )
 )]
-fn shim_js(http_base: &str, ws_url: &str, coverage: bool) -> String {
+fn shim_js(http_base: &str, hub: &WsConfig, coverage: bool) -> String {
     // Under the `coverage` feature, ET_TEST_COVERAGE (threaded in as `coverage`) surfaces as the
     // globalThis.__ET_TEST_COVERAGE the coverage shims key off. Without the feature the flag has no effect.
     #[cfg(feature = "coverage")]
@@ -135,8 +138,21 @@ fn shim_js(http_base: &str, ws_url: &str, coverage: bool) -> String {
     };
     #[cfg(not(feature = "coverage"))]
     let coverage_line = "";
-    let prelude =
-        format!("globalThis.__ET_HTTP_BASE = {http_base:?};\nglobalThis.__ET_WS_URL = {ws_url:?};{coverage_line}");
+    let ws_url = &hub.server_url;
+    let agent_id = hub
+        .agent_id
+        .as_ref()
+        .map_or_else(|| "null".to_owned(), |agent_id| format!("{agent_id:?}"));
+    let reconnect_ms = hub
+        .reconnect_timeout
+        .map_or_else(|| "null".to_owned(), |timeout| timeout.as_millis().to_string());
+    let prelude = [
+        format!("globalThis.__ET_HTTP_BASE = {http_base:?};"),
+        format!("globalThis.__ET_WS_URL = {ws_url:?};"),
+        format!("globalThis.__ET_WS_AGENT_ID = {agent_id};"),
+        format!("globalThis.__ET_WS_RECONNECT_TIMEOUT_MS = {reconnect_ms};{coverage_line}"),
+    ]
+    .join("\n");
     let shims = SHIMS.iter().copied();
     #[cfg(feature = "coverage")]
     let shims = shims.chain(COVERAGE_SHIMS.iter().copied());
@@ -218,7 +234,7 @@ fn create_web_worker_cb(
     fs: FileSystemRc,
     sab_store: CrossIsolateStore<SharedRef<BackingStore>>,
     http_base: String,
-    ws_url: String,
+    hub: WsConfig,
     coverage: bool,
 ) -> Arc<CreateWebWorkerCb> {
     Arc::new(move |args| {
@@ -226,7 +242,7 @@ fn create_web_worker_cb(
         let fs = Arc::clone(&fs);
         let sab_store = sab_store.clone();
         let http_base = http_base.clone();
-        let ws_url = ws_url.clone();
+        let hub = hub.clone();
 
         let module_loader: Rc<dyn deno_core::ModuleLoader> = Rc::new(ServerModuleLoader { rest: rest.clone() });
 
@@ -236,7 +252,7 @@ fn create_web_worker_cb(
             Arc::clone(&fs),
             sab_store.clone(),
             http_base.clone(),
-            ws_url.clone(),
+            hub.clone(),
             coverage,
         );
 
@@ -295,7 +311,7 @@ fn create_web_worker_cb(
         // Pre-shim the worker so browser-environment fakes are in place before any module code runs.
         // `bootstrap_from_options` returns a `(WebWorker, SendableWebWorkerHandle)` tuple.
         let (mut worker, handle) = WebWorker::bootstrap_from_options(services, options);
-        let shim = shim_js(&http_base, &ws_url, coverage);
+        let shim = shim_js(&http_base, &hub, coverage);
         // No `Result` channel in this callback, so log and continue.
         if let Err(e) = worker.js_runtime.execute_script("<web-runner-worker-shim>", shim) {
             error!(
@@ -322,7 +338,7 @@ fn create_web_worker_cb(
 pub async fn run_js_module(
     entry_url: &str,
     http_base: &str,
-    ws_url: &str,
+    hub: &WsConfig,
     location_search: &str,
     rest: et_rest_client::Client,
     coverage: bool,
@@ -364,8 +380,7 @@ pub async fn run_js_module(
         ..Default::default()
     };
 
-    let create_web_worker_cb =
-        create_web_worker_cb(rest, fs, sab_store, http_base.to_string(), ws_url.to_string(), coverage);
+    let create_web_worker_cb = create_web_worker_cb(rest, fs, sab_store, http_base.to_string(), hub.clone(), coverage);
     let main_specifier = ModuleSpecifier::parse(entry_url).map_js_err()?;
     let mut worker = MainWorker::bootstrap_from_options::<DenoInNpmPackageChecker, NpmResolver<RealSys>, RealSys>(
         &main_specifier,
@@ -384,7 +399,7 @@ pub async fn run_js_module(
     drop(
         worker
             .js_runtime
-            .execute_script("<web-runner-shim>", shim_js(http_base, ws_url, coverage))?,
+            .execute_script("<web-runner-shim>", shim_js(http_base, hub, coverage))?,
     );
 
     // Coverage capture (compiled in only under the `coverage` feature), run in the wrapper's `finally`.

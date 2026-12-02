@@ -45,24 +45,42 @@ fn web_config_reads_v8_flags_and_reports_its_otlp_group() {
 
 #[test]
 fn pyo3_config_splits_its_python_path_dropping_empty_segments() {
-    let config: pyo3_config::Config = serde_env::from_iter([
-        ("RUNNER_MODULE", "echo"),
-        ("PYO3_PYTHONPATH", "/a::/b"),
-        ("PYO3_AGENT_ID", "agent-7"),
-    ])
-    .unwrap();
+    let config: pyo3_config::Config =
+        serde_env::from_iter([("RUNNER_MODULE", "echo"), ("PYO3_PYTHONPATH", "/a::/b")]).unwrap();
 
     assert_eq!(config.pyo3.python_path(), [PathBuf::from("/a"), PathBuf::from("/b")]);
-    assert_eq!(config.pyo3.agent_id.as_deref(), Some("agent-7"));
     assert!(config.otlp().is_none());
 }
 
 #[test]
-fn pyo3_config_rejoins_without_a_bound_unless_told_how_long() {
-    let unbounded: pyo3_config::Config = serde_env::from_iter([("RUNNER_MODULE", "echo")]).unwrap();
-    let bounded: pyo3_config::Config =
-        serde_env::from_iter([("RUNNER_MODULE", "echo"), ("PYO3_RECONNECT_TIMEOUT", "30s")]).unwrap();
+fn every_runner_reads_the_agent_id_to_request() {
+    let env = [("RUNNER_MODULE", "echo"), ("WS_AGENT_ID", "agent-7")];
+    let pyo3: pyo3_config::Config = serde_env::from_iter(env).unwrap();
+    let wasi: wasi_config::Config = serde_env::from_iter(env).unwrap();
+    let web: web_config::Config = serde_env::from_iter(env).unwrap();
 
-    assert_eq!(unbounded.pyo3.reconnect_timeout, None);
-    assert_eq!(bounded.pyo3.reconnect_timeout, Some(Duration::from_secs(30)));
+    assert_eq!(pyo3.ws.agent_id.as_deref(), Some("agent-7"));
+    assert_eq!(wasi.ws.agent_id.as_deref(), Some("agent-7"));
+    assert_eq!(web.ws.agent_id.as_deref(), Some("agent-7"));
+}
+
+#[test]
+fn a_runner_rejoins_without_a_bound_unless_told_how_long() {
+    let unbounded: web_config::Config = serde_env::from_iter([("RUNNER_MODULE", "echo")]).unwrap();
+    let bounded: web_config::Config =
+        serde_env::from_iter([("RUNNER_MODULE", "echo"), ("WS_RECONNECT_TIMEOUT", "30s")]).unwrap();
+
+    assert_eq!(unbounded.ws.agent_id, None);
+    assert_eq!(unbounded.ws.reconnect_timeout, None);
+    assert!(unbounded.ws.rejoins());
+    assert_eq!(bounded.ws.reconnect_timeout, Some(Duration::from_secs(30)));
+    assert!(bounded.ws.rejoins());
+}
+
+#[test]
+fn a_zero_reconnect_timeout_turns_rejoining_off() {
+    let config: wasi_config::Config =
+        serde_env::from_iter([("RUNNER_MODULE", "echo"), ("WS_RECONNECT_TIMEOUT", "0s")]).unwrap();
+
+    assert!(!config.ws.rejoins());
 }

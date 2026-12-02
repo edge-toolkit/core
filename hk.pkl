@@ -5,18 +5,45 @@
 // The schema version matches the hk pinned in .mise/config.toml, whose cache already holds it; bump both together.
 amends "package://github.com/jdx/hk/releases/download/v2.14.0/hk@2.14.0#/Config.pkl"
 
+// Several checks regenerate files in place and compare the result with git, so a step cancelled midway leaves a
+// half-written file behind for the next run to trip over: every step runs to completion and failures are reported
+// together.
+fail_fast = false
+
 local function task(name: String): Command = new Command { argv = List("mise", "run", name) }
 
-// Every check that finishes in a few seconds, which is all of them but semgrep.
+// Every check that finishes in a few seconds and reads only the working tree.
 local fast = new Mapping<String, Step> {
   ["actionlint"] {
     glob = List(".github/**/*.yaml", ".github/**/*.yml")
     check = task("actionlint-check")
   }
+  ["agent-lint"] {
+    check = task("agent-lint-check")
+  }
+  ["ast-grep"] {
+    check = task("ast-grep-check")
+    fix = task("ast-grep-fix")
+  }
+  ["ast-grep-rule-tests"] {
+    glob = "config/ast-grep/**"
+    check = task("ast-grep-check-rule-tests")
+  }
   ["cargo-fmt"] {
     glob = "**/*.rs"
     check = task("cargo-fmt-check")
     fix = task("cargo-fmt")
+  }
+  ["checks-md"] {
+    check = task("checks-md-check")
+  }
+  ["conftest"] {
+    check = task("conftest-check")
+  }
+  ["dockerignore"] {
+    glob = List("**/.gitignore", ".dockerignore")
+    check = task("dockerignore-check")
+    exclusive = true
   }
   ["dprint"] {
     glob = List(
@@ -32,15 +59,30 @@ local fast = new Mapping<String, Step> {
   ["gitleaks"] {
     check = task("gitleaks-check")
   }
+  ["gpu-probe-signatures"] {
+    check = task("gpu-probe-signatures-check")
+    exclusive = true
+  }
   ["hadolint"] {
     glob = "**/Dockerfile*"
     check = task("hadolint-check")
   }
+  ["j2lint"] {
+    glob = List("**/*.j2", "**/*.jinja", "**/*.jinja2")
+    check = task("j2lint-check")
+  }
   ["jscpd"] {
     check = task("jscpd-check")
   }
+  ["kubeconform"] {
+    check = task("kubeconform-check")
+  }
   ["ls-lint"] {
     check = task("ls-lint-check")
+  }
+  ["readme-mise-version"] {
+    glob = List("README.md", "CONTRIBUTING.md", ".mise/config.toml")
+    check = task("readme-mise-version-check")
   }
   ["regal"] {
     glob = "**/*.rego"
@@ -52,6 +94,18 @@ local fast = new Mapping<String, Step> {
     check = task("rumdl-check")
     fix = task("rumdl-fix")
   }
+  ["ryl"] {
+    glob = List("**/*.yaml", "**/*.yml")
+    check = task("ryl-check")
+  }
+  ["shellcheck"] {
+    glob = ".mise/**"
+    check = task("shellcheck-check")
+  }
+  ["shellcheck-mise"] {
+    glob = ".mise/config*.toml"
+    check = task("shellcheck-mise-check")
+  }
   ["shfmt-mise"] {
     glob = ".mise/config*.toml"
     check = task("shfmt-mise-check")
@@ -61,6 +115,10 @@ local fast = new Mapping<String, Step> {
     glob = "**/*.toml"
     check = task("taplo-fmt-check")
     fix = task("taplo-fmt")
+  }
+  ["taplo-schema"] {
+    glob = "**/*.toml"
+    check = task("taplo-check")
   }
   ["typos"] {
     check = task("typos-check")
@@ -72,11 +130,67 @@ local fast = new Mapping<String, Step> {
   }
 }
 
-// Every check, adding semgrep's half-minute run to the fast set.
+// Every check in `check:rust`, adding to the fast set the slow ones: a compile, the network, a full tool install,
+// and the drift checks that compare a regeneration against what git has committed, so fail on uncommitted work.
 local all = (fast) {
+  ["action-validator"] {
+    glob = List(".github/**/*.yaml", ".github/**/*.yml")
+    check = task("action-validator-check")
+  }
+  ["branch-up-to-date"] {
+    check = task("branch-up-to-date-check")
+  }
+  ["cargo-check"] {
+    check = task("cargo-check")
+  }
+  ["cargo-clippy"] {
+    check = task("cargo-clippy-check")
+    fix = task("cargo-clippy-fix")
+  }
+  ["cargo-clippy-wasm"] {
+    check = task("cargo-clippy-wasm-check")
+  }
+  ["cargo-doc"] {
+    check = task("cargo-doc-check")
+  }
+  ["cargo-shear"] {
+    check = task("cargo-shear-check")
+    fix = task("cargo-shear-fix")
+  }
+  ["gen-help"] {
+    check = task("gen-help-check")
+    exclusive = true
+  }
+  ["gen-specs"] {
+    check = task("gen-specs-check")
+    exclusive = true
+  }
+  ["lychee"] {
+    check = task("lychee-check")
+  }
+  ["mise-lock"] {
+    check = task("mise-lock-check")
+  }
+  ["repo"] {
+    check = task("repo-check")
+  }
   ["semgrep"] {
     check = task("semgrep-check")
     fix = task("semgrep-fix")
+  }
+  ["semgrep-rule-tests"] {
+    glob = List("config/semgrep/**", "config/semgrep-tests/**")
+    check = task("semgrep-check-rule-tests")
+  }
+  ["trivy"] {
+    check = task("trivy-check")
+  }
+  ["trivy-tools"] {
+    check = task("trivy-tools-check")
+  }
+  ["verification"] {
+    check = task("verification-check")
+    exclusive = true
   }
 }
 
@@ -98,7 +212,10 @@ hooks {
   ["fix"] {
     fix = true
     steps = (all) {
+      ["ast-grep"] { exclusive = true }
+      ["cargo-clippy"] { exclusive = true }
       ["cargo-fmt"] { exclusive = true }
+      ["cargo-shear"] { exclusive = true }
       ["dprint"] { exclusive = true }
       ["regal"] { exclusive = true }
       ["rumdl"] { exclusive = true }

@@ -59,6 +59,14 @@ A guest opens a port by the name the variable's suffix gives it, lowercased: `SE
 ser2net serves over TCP. serde-env also records each `_`-separated prefix of a longer name with an empty device, which
 lends nothing. Only under the `lidar` cargo feature, which is what lends ports.
 
+### `WS_AGENT_ID`
+
+Type: string.
+
+`WS_AGENT_ID` -- request this `agent_id` on the first connect; unset gets a fresh one.
+
+`None` is not a failure: the hub assigns an id, which the runner then holds for every rejoin.
+
 ### `WS_CONNECT_ACK_TIMEOUT`
 
 Type: string. Default: `5s`.
@@ -67,6 +75,15 @@ How long `crate::connect_and_register` waits for the server's `et-connect-ack`.
 
 Read from `WS_CONNECT_ACK_TIMEOUT` as a duration (e.g. `5s`, `500ms`). Unset defaults to 5s; `none`/`off`/`disabled`
 waits forever (retry until the server answers).
+
+### `WS_RECONNECT_TIMEOUT`
+
+Type: string.
+
+`WS_RECONNECT_TIMEOUT` -- how long to keep trying to rejoin a hub the runner has lost (e.g. `30s`, `5m`).
+
+The runner rejoins under the id it held, and gives up once this has passed without a hub. Unset keeps trying until the
+hub is back; `0s` does not rejoin, so the runner's connection ends with the hub's.
 
 ### `WS_SERVER_URL`
 

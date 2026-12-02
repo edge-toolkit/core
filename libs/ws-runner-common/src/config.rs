@@ -41,7 +41,7 @@ macro_rules! runner_config {
         $vis struct $name {
             /// `RUNNER_*` settings (`RUNNER_MODULE`, `RUNNER_TIMEOUT`).
             pub runner: $crate::config::RunnerConfig,
-            /// `WS_*` settings (`WS_SERVER_URL`).
+            /// `WS_*` settings (`WS_SERVER_URL`, `WS_AGENT_ID`, `WS_RECONNECT_TIMEOUT`).
             #[serde(default)]
             pub ws: $crate::config::WsConfig,
             /// `OTLP_*` settings; `None` logs to stderr instead of exporting.
@@ -91,6 +91,37 @@ pub struct WsConfig {
     )]
     #[cfg_attr(feature = "env-schema", schemars(with = "Option<String>", extend("default" = "5s")))]
     pub connect_ack_timeout: Option<Duration>,
+
+    /// `WS_AGENT_ID` -- request this `agent_id` on the first connect; unset gets a fresh one.
+    ///
+    /// `None` is not a failure: the hub assigns an id, which the runner then holds for every rejoin.
+    #[serde(default)]
+    pub agent_id: Option<String>,
+
+    /// `WS_RECONNECT_TIMEOUT` -- how long to keep trying to rejoin a hub the runner has lost (e.g. `30s`, `5m`).
+    ///
+    /// The runner rejoins under the id it held, and gives up once this has passed without a hub. Unset keeps trying
+    /// until the hub is back; `0s` does not rejoin, so the runner's connection ends with the hub's.
+    #[serde(default, with = "jiff::fmt::serde::unsigned_duration::friendly::compact::optional")]
+    #[cfg_attr(feature = "env-schema", schemars(with = "Option<String>"))]
+    pub reconnect_timeout: Option<Duration>,
+}
+
+impl WsConfig {
+    /// The defaults, pointed at the hub `server_url` names.
+    #[must_use]
+    pub fn for_server(server_url: &str) -> Self {
+        Self {
+            server_url: server_url.to_owned(),
+            ..Self::default()
+        }
+    }
+
+    /// Whether a lost hub is rejoined at all, which `WS_RECONNECT_TIMEOUT=0s` turns off.
+    #[must_use]
+    pub fn rejoins(&self) -> bool {
+        self.reconnect_timeout != Some(Duration::ZERO)
+    }
 }
 
 #[expect(

@@ -278,12 +278,23 @@ Changelog 1.1.0.
   `gpu-memory-fill.json`.
 - **Breaking:** `et-ws-pyo3-runner` no longer exits when it loses its hub. It rejoins under the agent id it held, so it
   keeps its storage bucket and receives the direct messages queued for it, and the module's `on_connect` runs again.
-  `PYO3_RECONNECT_TIMEOUT` bounds how long it keeps trying before exiting with an error, which is until the hub is back
+  `WS_RECONNECT_TIMEOUT` bounds how long it keeps trying before exiting with an error, which is until the hub is back
   when unset; `0s` restores stopping with the connection. Frames the module sends while it is offline wait in memory and
   go out in order once it has rejoined. A hub refusing its address as it rejoins, as one does after an eviction, stops
   it cleanly. `et-ws-runner-common`'s `connect_and_register` no longer retries an upgrade the hub answers
   `403 Forbidden`, returning the new `ConnectError::Refused` at once, and `et-recovery-supervisor` ends supervision on
   it instead of retrying.
+- **Breaking:** every runner, not only `et-ws-pyo3-runner`, reads `WS_AGENT_ID` and `WS_RECONNECT_TIMEOUT`, and
+  `PYO3_AGENT_ID` is gone: set `WS_AGENT_ID` instead, which `et-cli` now generates for a recovery workload.
+  `et-ws-wasi-runner` and `et-ws-web-runner` rejoin a lost hub under the id they held, as the pyo3 runner does. A wasi
+  guest sees its websocket `connecting` meanwhile, its `send` waits for the new connection, and `recv` hands it the
+  new `et-connect-ack`; it is `closed` once the rejoin gives up. A web module's own `WebSocket` to the hub stays open
+  through the outage, holding what it sends, and receives the new `et-connect-ack`; it sees the close only when the
+  rejoin gives up, and, unable to see the `403`, an evicted one keeps trying until `WS_RECONNECT_TIMEOUT`. Anything
+  that stops the hub to end a wasi or web runner must set `WS_RECONNECT_TIMEOUT=0s` or `RUNNER_TIMEOUT`.
+  `et-ws-runner-common` gains `join`, which picks the id and the time to wait for a first join or a rejoin, and moves
+  the settings into `WsConfig`; `et-ws-pyo3-runner`'s `AgentConfig` is replaced by it, and the wasi and web runners'
+  `run_module` and `HostState::new` take it in place of the URL and ack timeout.
 - **Breaking:** duration settings are read by jiff rather than the unmaintained humantime: `RUNNER_TIMEOUT`,
   `WS_CONNECT_ACK_TIMEOUT`, `WS_CONNECTION_TIMEOUT` and the `HTTP_*` timeouts and keep-alive. `15s`, `500ms` and
   `1m30s` read as before, and an ISO 8601 duration such as `PT15S` is now accepted too. Days, weeks, months and years

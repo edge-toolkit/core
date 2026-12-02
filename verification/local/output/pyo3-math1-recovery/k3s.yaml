@@ -247,12 +247,12 @@ spec:
               value: "@edge-toolkit/et-ws-pyo3-math1"
             - name: WS_SERVER_URL
               value: ws://ws-server:8080/ws
-            - name: PYO3_AGENT_ID
-              value: example-worker
             - name: RECOVERY_JOB_ID
               value: example-job
             - name: RECOVERY_SUPERVISOR_AGENT_ID
               value: recovery-supervisor
+            - name: WS_AGENT_ID
+              value: example-worker
           image: et-ws-pyo3-runner:latest
           imagePullPolicy: IfNotPresent
           name: example-worker

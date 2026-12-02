@@ -42,6 +42,11 @@ use tokio_tungstenite::{connect_async, tungstenite};
 const TORCH_EXCHANGE_BUDGET: Duration = Duration::from_mins(3);
 /// Overall `run_exchange` budget for the quick (non-torch) cases, which register within a second.
 const EXCHANGE_BUDGET: Duration = Duration::from_secs(30);
+/// How long a device case waits for its runner to register, before its exchange budget starts.
+///
+/// A runner's cold start on a contended Windows coverage lane has run past a minute, all of it before `on_connect`
+/// gives the module its bucket. Counted apart, so the exchange that follows keeps its whole budget.
+const REGISTRATION_BUDGET: Duration = Duration::from_mins(3);
 /// Wait for a single reply frame within an exchange step.
 const REPLY_TIMEOUT: Duration = Duration::from_secs(10);
 /// Exponential-backoff bounds for the peer-registration poll.
@@ -56,7 +61,7 @@ const POLL_DRAIN_WINDOW: Duration = Duration::from_millis(250);
 const RUNNER_EXIT_TIMEOUT: Duration = Duration::from_secs(30);
 const RUST_LOG: &str = "RUST_LOG";
 /// How long a runner keeps trying to rejoin a hub it has lost.
-const RECONNECT_TIMEOUT: &str = "PYO3_RECONNECT_TIMEOUT";
+const RECONNECT_TIMEOUT: &str = "WS_RECONNECT_TIMEOUT";
 
 type ControlSocket = tokio_tungstenite::WebSocketStream<tokio_tungstenite::MaybeTlsStream<tokio::net::TcpStream>>;
 
@@ -497,7 +502,15 @@ where
     let server = et_ws_test_server::start();
     let scoped = format!("{}{module}", et_org::NPM_SCOPE);
     let mut runner = spawn_runner(&scoped, &[published_module_dir(module)], &server.ws_url, envs);
-    let outcome = verify(server.storage_dir.path());
+    let registered = et_ws_test_server::wait_for_connected_agents(&server.ws_url, 1, REGISTRATION_BUDGET);
+    let outcome: Result<(), Box<dyn Error>> = if registered.is_empty() {
+        Err(format!("{module}'s runner never registered").into())
+    } else {
+        match verify(server.storage_dir.path()) {
+            Ok(()) => Ok(()),
+            Err(err) => Err(err.into()),
+        }
+    };
     let stopped = tokio::runtime::Builder::new_current_thread()
         .enable_all()
         .build()?

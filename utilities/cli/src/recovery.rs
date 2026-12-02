@@ -207,7 +207,7 @@ fn validate_workload(
 /// Stable runner identity and shared job settings made available to recovery-aware modules.
 pub(crate) fn bindings(settings: &RecoverySettings, workload: &Workload) -> BTreeMap<String, String> {
     BTreeMap::from([
-        ("PYO3_AGENT_ID".into(), workload.agent_id.clone()),
+        ("WS_AGENT_ID".into(), workload.agent_id.clone()),
         ("RECOVERY_JOB_ID".into(), settings.job_id.clone()),
         ("RECOVERY_SUPERVISOR_AGENT_ID".into(), "recovery-supervisor".into()),
     ])

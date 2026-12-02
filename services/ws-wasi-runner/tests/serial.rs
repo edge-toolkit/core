@@ -7,6 +7,7 @@
 use std::io::{Read as _, Write as _};
 use std::net::{SocketAddr, TcpListener};
 
+use et_ws_runner_common::config::WsConfig;
 use et_ws_wasi_runner::HostState;
 use et_ws_wasi_runner::bindings::serial_host::et::ws_wasi::serial::{Host as _, HostPort, SerialError};
 use et_ws_wasi_runner::host::serial::Port;
@@ -18,7 +19,7 @@ const BAUD_RATE: u32 = 230_400;
 
 /// A host lending `ports`, each a name and the device behind it.
 fn host_lending(ports: &[(&str, &str)]) -> HostState {
-    let mut state = HostState::new("http://127.0.0.1:9", "ws://127.0.0.1:9/ws".to_owned(), None, false);
+    let mut state = HostState::new("http://127.0.0.1:9", WsConfig::for_server("ws://127.0.0.1:9/ws"), false);
     state.serial_ports = ports
         .iter()
         .map(|&(name, device)| (name.to_owned(), device.to_owned()))
