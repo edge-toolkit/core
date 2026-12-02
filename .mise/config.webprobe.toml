@@ -17,10 +17,26 @@
 # The gpu-probe-webkit task drives it to run the probe page under WebKit where Safari itself is not available;
 # `playwright install webkit` downloads the browser for the host, which the task does before it runs.
 "npm:playwright" = "latest"
+# BrowserStack's Local wrapper (MIT), which gpu-probe-browserstack opens a tunnel to the LAN server with.
+# It fetches BrowserStack's own BrowserStackLocal binary, free to use though not open source, into ~/.browserstack on
+# first use.
+"npm:browserstack-local" = "latest"
 
 [vars]
 # The address a server binds to for other devices on the LAN to reach it: every IPv4 interface.
 lan_bind = "0.0.0.0"
+# What the gpu-probe-browserstack tasks run, each with its own device: browserstack.mjs, against the LAN server.
+# Its last tag trims the newline after the command, so each task appends its flags to it. They cannot be named here:
+# mise expands every `$name` in a var as it loads the config, before any flag is set.
+gpu_probe_browserstack = """
+if ! curl -ksf https://localhost:8444/ >/dev/null; then
+  echo "no gpu-probe server answers on port 8444; start it with mise run gpu-probe-server-lan" >&2
+  exit 1
+fi
+export GPU_PROBE_PLAYWRIGHT_BASE="$(mise where npm:playwright)/node_modules/anchor.js"
+export GPU_PROBE_BROWSERSTACK_LOCAL_BASE="$(mise where npm:browserstack-local)/node_modules/anchor.js"
+node utilities/gpu-probe/browserstack.mjs{{ "" -}}
+"""
 # The command every gpu-probe server task starts the server with, before the arguments it passes.
 gpu_probe_server = "cargo run -p et-gpu-probe-server --bin et-gpu-probe-server --"
 # The arguments the gpu-probe server tasks share: the registry, the probe page, and the certificate they serve.
@@ -70,7 +86,8 @@ shell = "{{ vars.task_shell }}"
 #   user agent: Mozilla/5.0 (iPad; CPU OS 9_3_6 like Mac OS X) AppleWebKit/601.1.46 (KHTML, like Gecko) Version/9.0
 # It starts from the compat build's WebAssembly, which has nothing past the first WebAssembly release: wasm-bindgen
 # gives it glue for a bundler, wasm2js turns it into JavaScript under the name the glue imports it by, esbuild bundles
-# that with the page's script and the polyfills such a browser needs, and swc lowers the bundle to ES5.
+# that with the page's script and the polyfills such a browser needs, and swc lowers the bundle to ES5. The polyfills
+# are published packages the legacy directory declares, installed from the root lockfile alone.
 [tasks.build-gpu-probe-page-legacy]
 depends = ["build-gpu-probe-page-compat"]
 description = "Build the GPU probe page's script as ES5, with no WebAssembly, into utilities/gpu-probe/static/legacy"
@@ -79,6 +96,7 @@ name=et_int_gpu_probe_web
 stage=target/gpu-probe-legacy
 legacy=utilities/gpu-probe/legacy
 out=utilities/gpu-probe/static/legacy
+pnpm install --frozen-lockfile --filter "./$legacy"
 coreutils rm -rf "$stage"
 coreutils mkdir -p "$stage/pkg" "$out"
 wasm-bindgen --target bundler --out-dir "$stage/pkg" "target/gpu-probe-compat/wasm32-unknown-unknown/release/$name.wasm"
@@ -265,7 +283,7 @@ arg "[angle]" help="The ANGLE backend Chrome runs WebGL on: vulkan (default), gl
 flag "--device <device>" help="The machine the rows name, such as its make and model"
 flag "--environment <settings>" help="Driver settings to start Chrome under, as NAME=value separated by spaces"
 flag "--headless" help="Run Chrome with no display, through EGL, and with no WebGPU; it takes --submit"
-flag "--submit" help="Drive Chrome through chromedriver and submit every probe set, rather than open it for a person"
+flag "--submit" help="Drive Chrome through chromedriver and submit what the registry lacks, not open it for a person"
 """
 
 [tasks.gpu-probe-browser]
@@ -568,7 +586,7 @@ flag "--fingerprinting-protection" help="Turn on privacy.fingerprintingProtectio
 flag "--high-performance-gpu" help="Run WebGL on the high-performance GPU, for one built on Chromium"
 flag "--webgpu" help="Turn WebGPU on, past its GPU blocklist, for one built on Firefox"
 flag "--port <port>" help="The port to serve the page on for the run, 8097 if not given"
-flag "--submit" help="Submit every probe set from the page and print how each went, rather than open it for a person"
+flag "--submit" help="Submit what the registry lacks from the page and print how each went, not open it for a person"
 """
 
 [tasks.gpu-probe-server]
@@ -586,6 +604,32 @@ run = "{{ vars.gpu_probe_server }} {{ vars.gpu_probe_server_args }} --bind {{ va
 depends = ["build-gpu-probe-page", "build-gpu-probe-page-legacy"]
 description = "Collect GPU probe signatures over plain HTTP from other devices on the LAN, on 0.0.0.0:8445"
 run = "{{ vars.gpu_probe_server }} {{ vars.gpu_probe_server_args }} {{ vars.gpu_probe_lan_http_args }}"
+
+# Run the probe page on a real Android phone on BrowserStack, against the gpu-probe-server-lan server running here.
+# BrowserStack's credentials come from BROWSERSTACK_USERNAME and BROWSERSTACK_ACCESS_KEY, which belong in the
+# untracked .mise/config.local.toml's [env]. The device is named as BrowserStack's Playwright device list names it.
+[tasks.gpu-probe-browserstack-android]
+description = "Run the probe page on a real BrowserStack Android phone through a tunnel to the LAN server"
+run = '{{ vars.gpu_probe_browserstack }} "$usage_device" "$usage_os_version" "$usage_browser" "${usage_submit:-}"'
+shell = "{{ vars.task_shell }}"
+usage = """
+flag "--device <device>" default="Google Pixel 11" help="the phone, as BrowserStack's device list names it"
+flag "--os-version <os_version>" default="17.0" help="its Android version, as that list gives it"
+flag "--browser <browser>" default="chrome" help="the browser, which BrowserStack offers only as chrome there"
+flag "--submit" help="submit what the served registry lacks"
+"""
+
+# Run the probe page on a real iPhone or iPad on BrowserStack, as gpu-probe-browserstack-android does on Android.
+[tasks.gpu-probe-browserstack-ios]
+description = "Run the probe page on a real BrowserStack iPhone or iPad through a tunnel to the LAN server"
+run = '{{ vars.gpu_probe_browserstack }} "$usage_device" "$usage_os_version" "$usage_browser" "${usage_submit:-}"'
+shell = "{{ vars.task_shell }}"
+usage = """
+flag "--device <device>" default="iPhone 17" help="the iPhone or iPad, as BrowserStack's device list names it"
+flag "--os-version <os_version>" default="26" help="its iOS version, as that list gives it"
+flag "--browser <browser>" default="safari" help="safari or chrome"
+flag "--submit" help="submit what the served registry lacks"
+"""
 
 # Drive the probe page under WebKit, the engine behind Safari, on a host where Safari is not available.
 # It uses the WebKit build Playwright bundles, serves the page (unless one is already up on 8099), installs the WebKit
@@ -642,14 +686,22 @@ node utilities/gpu-probe/webkit.mjs
 shell = "{{ vars.task_shell }}"
 usage = """
 flag "--fingerprint" help="read the fingerprint verdict instead of filling the GPU"
-flag "--submit" help="submit every probe set to the served registry, labelled as Playwright WebKit and its version"
+flag "--submit" help="submit what the served registry lacks, labelled as Playwright WebKit and its version"
 """
 
 # Everything build-gpu-probe-site needs, and nothing more, for a host that builds only the site.
 # The Vercel deploy's install command runs this after installing mise, so what the site needs is decided here, not in
-# Vercel's settings. mise must be on PATH, as for any task that runs it, and this env loaded, so once mise is installed
-# the command goes on with `export PATH="$HOME/.local/bin:$PATH" MISE_ENV=webprobe && mise trust --all && mise run
-# install-gpu-probe-site-tools`. A bare `rust` brings both toolchains, stable for the usual build and nightly with
+# Vercel's settings. It installs the mise release CI does, `min_version` in .mise/config.toml: a later one can read
+# this config otherwise, as 2026.11.15 did, re-resolving every platform mise.lock records and failing on one with
+#   mise ERROR failed to resolve github:uutils/coreutils for linux-arm64: No matching asset found for pattern: ...
+# The release is fetched and checked against its SHASUMS256.txt as the Dockerfile does, then put on PATH, as for any
+# task that runs mise, with this env loaded. The whole command is
+#   v="v$(grep '^min_version' .mise/config.toml | cut -d'"' -f2)" && a="mise-$v-linux-x64.tar.gz" &&
+#   u="https://github.com/jdx/mise/releases/download/$v" && (cd /tmp && curl -fsSLO "$u/$a" &&
+#   curl -fsSLO "$u/SHASUMS256.txt" && sha256sum -c --ignore-missing SHASUMS256.txt && tar -xzf "$a" &&
+#   mkdir -p ~/.local/bin && install -m 0755 mise/bin/mise ~/.local/bin/mise) &&
+#   export PATH="$HOME/.local/bin:$PATH" MISE_ENV=webprobe && mise trust --all && mise run install-gpu-probe-site-tools
+# A bare `rust` brings both toolchains, stable for the usual build and nightly with
 # rust-src for the compat build's std. node is there because esbuild's npm package runs its binary through a node
 # script. A Rust build links its build scripts with the host's C compiler, which no mise tool supplies and Vercel's
 # image lacks, so a host with none is given gcc by its package manager; Vercel's image is Amazon Linux, whose manager
@@ -661,7 +713,7 @@ if ! command -v cc >/dev/null; then
   dnf install -y gcc
 fi
 tools="rust aqua:rustwasm/wasm-pack github:uutils/coreutils github:wasm-bindgen/wasm-bindgen"
-tools="$tools github:WebAssembly/binaryen github:swc-project/swc node npm:core-js npm:esbuild ripgrep"
+tools="$tools github:WebAssembly/binaryen github:swc-project/swc node npm:core-js npm:esbuild pnpm ripgrep"
 # shellcheck disable=SC2086 # $tools is several tool names, split by design.
 mise install $tools
 """

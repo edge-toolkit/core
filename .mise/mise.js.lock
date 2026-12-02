@@ -60,7 +60,7 @@ url = "https://github.com/oxc-project/oxc/releases/download/apps_v1.73.0/oxlint-
 
 [[tools."npm:@asyncapi/generator"]]
 version = "3.5.0"
-aube = { path = "locks/mise.js/npm-asyncapi-generator/3.5.0~39db1ca7", digest = "sha256:b2ec519d6f84ae6cb6a226f687fdad610b056965eab1c638422b2228fc007415" }
+aube = { path = "locks/mise.js/npm-asyncapi-generator/3.5.0~39db1ca7", digest = "sha256:e2d494917e95d0ef4960b57cb494bef90e196d3c978eda9d893e915070f37e83" }
 backend = "npm:@asyncapi/generator"
 specifiers = ["latest"]
 
@@ -69,7 +69,7 @@ trust_policy_excludes = '["rollup@2.80.0"]'
 
 [[tools."npm:@asyncapi/markdown-template"]]
 version = "2.0.0"
-aube = { path = "locks/mise.js/npm-asyncapi-markdown-template/2.0.0~34f72aac", digest = "sha256:e0410cb2792e7efbfece5781f27fa41176de916ed7bde108aa5348a7c81b2c9c" }
+aube = { path = "locks/mise.js/npm-asyncapi-markdown-template/2.0.0~34f72aac", digest = "sha256:57cf1e1e3960ee9f747de3409d2b274bb8fb5f3396d55a7396bde9bc019e289d" }
 backend = "npm:@asyncapi/markdown-template"
 specifiers = ["2.0.0"]
 

@@ -124,6 +124,15 @@ fn a_known_signature_seen_somewhere_new_gains_a_row_before_its_results() {
 
 /// The known `webgpu-split` signature of [`REGISTRY`], seen at its entry's row with `extra` fields added.
 fn known_seen_with(extra: &[(&str, &str)]) -> Submission {
+    answering(
+        "webgpu-split",
+        &[("multiply_add", "33800000"), ("fma", "33800000")],
+        extra,
+    )
+}
+
+/// A signature through `interface` giving `results`, seen at the row of [`REGISTRY`]'s known one with `extra` added.
+fn answering(interface: &str, results: &[(&str, &str)], extra: &[(&str, &str)]) -> Submission {
     let seen = [
         ("browser", "chrome"),
         ("os", "macos"),
@@ -132,16 +141,14 @@ fn known_seen_with(extra: &[(&str, &str)]) -> Submission {
         ("backend", "metal"),
         ("window", "normal"),
     ];
-    let results = vec![
-        ("multiply_add".to_owned(), "33800000".to_owned()),
-        ("fma".to_owned(), "33800000".to_owned()),
-    ];
-    let row = seen
-        .iter()
-        .chain(extra)
-        .map(|(field, value)| ((*field).to_owned(), (*value).to_owned()))
-        .collect();
-    Submission::signature("webgpu-split", "ignored", results, row)
+    let owned = |pairs: &[(&str, &str)]| -> Vec<(String, String)> {
+        pairs
+            .iter()
+            .map(|(name, value)| ((*name).to_owned(), (*value).to_owned()))
+            .collect()
+    };
+    let row = owned(&seen).into_iter().chain(owned(extra)).collect();
+    Submission::signature(interface, "ignored", owned(results), row)
 }
 
 #[test]
@@ -212,11 +219,428 @@ fn a_browser_version_is_matched_by_its_major_version() {
         );
     }
     assert_eq!(text(&registry), recorded);
-    // The next major version is a sighting of its own.
+}
+
+/// The known `webgpu-split` signature of [`REGISTRY`] seen from Chrome `version`, beside `extra` fields.
+fn known_at(version: &str, extra: &[(&str, &str)]) -> Submission {
+    let mut fields = vec![("browser_version", version)];
+    fields.extend_from_slice(extra);
+    known_seen_with(&fields)
+}
+
+#[test]
+fn another_major_version_answering_the_same_widens_the_row_to_a_range() {
+    let (_dir, registry) = registry(REGISTRY);
+    let laptop = [("device", "a laptop")];
     assert_eq!(
-        registry.register(&at_version("158.0.8127.37")).unwrap(),
+        registry.register(&known_at("157.0.8103.79", &laptop)).unwrap(),
         Outcome::Sighted("Known GPU".to_owned()),
     );
+    let rows = text(&registry).matches("      - ").count();
+    assert_eq!(
+        registry.register(&known_at("159.0.1", &laptop)).unwrap(),
+        Outcome::Widened("Known GPU".to_owned(), "157.0.8103.79 to 159.0.1".to_owned()),
+    );
+    let widened = text(&registry);
+    assert!(widened.contains("        browser_version: \"157.0.8103.79 to 159.0.1\"\n        os: macos\n"));
+    assert_eq!(widened.matches("      - ").count(), rows);
+    // Every major version inside the range is on record, and one before it widens the range back.
+    assert_eq!(
+        registry.register(&known_at("158.0.2", &laptop)).unwrap(),
+        Outcome::Present("Known GPU".to_owned()),
+    );
+    assert_eq!(
+        registry.register(&known_at("155.0.1", &laptop)).unwrap(),
+        Outcome::Widened("Known GPU".to_owned(), "155.0.1 to 159.0.1".to_owned()),
+    );
+    // A sighting differing in more than the version is one of its own.
+    assert_eq!(
+        registry
+            .register(&known_at("160.0.1", &[("device", "a desktop")]))
+            .unwrap(),
+        Outcome::Sighted("Known GPU".to_owned()),
+    );
+}
+
+#[test]
+fn versions_written_differently_are_not_made_into_a_range() {
+    let (_dir, registry) = registry(REGISTRY);
+    for version in ["157.0.1", "Claude 6.2 (Chromium 158.0.1)", "unknown"] {
+        assert_eq!(
+            registry.register(&known_at(version, &[])).unwrap(),
+            Outcome::Sighted("Known GPU".to_owned()),
+        );
+    }
+}
+
+#[test]
+fn a_range_is_not_widened_across_a_release_another_entry_records_answering_otherwise() {
+    let otherwise = concat!(
+        "  - interface: webgpu-split\n",
+        "    label: \"Otherwise\"\n",
+        "    seen:\n",
+        "      - browser: chrome\n",
+        "        browser_version: \"158.0.1\"\n",
+        "        os: macos\n",
+        "        cpu_arch: aarch64\n",
+        "        gpu: apple\n",
+        "        backend: metal\n",
+        "        window: normal\n",
+        "    results:\n",
+        "      multiply_add: \"0\"\n",
+    );
+    let (_dir, registry) = registry(&[REGISTRY, otherwise].concat());
+    assert_eq!(
+        registry.register(&known_at("157.0.1", &[])).unwrap(),
+        Outcome::Sighted("Known GPU".to_owned()),
+    );
+    assert_eq!(
+        registry.register(&known_at("159.0.1", &[])).unwrap(),
+        Outcome::Sighted("Known GPU".to_owned()),
+    );
+}
+
+#[test]
+fn a_release_has_one_answer_whichever_order_its_sightings_are_filed_in() {
+    let otherwise = || {
+        answering(
+            "webgpu-split",
+            &[("multiply_add", "0")],
+            &[("browser_version", "158.0.1")],
+        )
+    };
+    let (_dir, first) = registry(REGISTRY);
+    let (_other_dir, second) = registry(REGISTRY);
+    for registered in [known_at("157.0.1", &[]), known_at("159.0.1", &[]), otherwise()] {
+        let _outcome = first.register(&registered).unwrap();
+    }
+    for registered in [known_at("157.0.1", &[]), otherwise(), known_at("159.0.1", &[])] {
+        let _outcome = second.register(&registered).unwrap();
+    }
+    // The range made before the other answer was filed is split back into its two ends.
+    let filed = text(&first);
+    assert!(!filed.contains(" to "));
+    assert!(filed.contains("        browser_version: \"157.0.1\"\n"));
+    assert!(filed.contains("        browser_version: \"159.0.1\"\n"));
+    assert_eq!(filed, text(&second));
+}
+
+#[test]
+fn a_range_taking_in_a_release_another_entry_answers_otherwise_is_refused() {
+    for held in ["157.0.8103.78 to 159.0.8127.36", "158.0.1"] {
+        let otherwise = answering("webgpu-split", &[("multiply_add", "0")], &[("browser_version", held)]);
+        let (_dir, registry) = registry(REGISTRY);
+        assert_eq!(registry.register(&otherwise).unwrap(), Outcome::Added(3));
+        let before = text(&registry);
+        let refused = registry.register(&known_at("158.0.1 to 160.0.1", &[])).unwrap_err();
+        assert!(matches!(&refused, RegisterError::Contradicted(range) if range == "158.0.1 to 160.0.1"));
+        assert!(refused.is_rejection());
+        assert_eq!(text(&registry), before);
+        assert_eq!(
+            registry.register(&known_at("160.0.1 to 161.0.1", &[])).unwrap(),
+            Outcome::Sighted("Known GPU".to_owned()),
+        );
+    }
+}
+
+#[test]
+fn a_range_is_not_widened_across_a_release_a_row_naming_more_records_answering_otherwise() {
+    let laptop = [("browser_version", "158.0.1"), ("device", "a laptop")];
+    let (_dir, registry) = registry(REGISTRY);
+    assert_eq!(
+        registry
+            .register(&answering("webgpu-split", &[("multiply_add", "0")], &laptop))
+            .unwrap(),
+        Outcome::Added(3),
+    );
+    for version in ["157.0.1", "159.0.1"] {
+        assert_eq!(
+            registry.register(&known_at(version, &[])).unwrap(),
+            Outcome::Sighted("Known GPU".to_owned()),
+        );
+    }
+}
+
+#[test]
+fn an_answer_through_another_interface_does_not_stop_a_range() {
+    let (_dir, registry) = registry(REGISTRY);
+    let elsewhere = answering(
+        "webgpu-clear",
+        &[("multiply_add", "0")],
+        &[("browser_version", "158.0.1")],
+    );
+    assert_eq!(registry.register(&elsewhere).unwrap(), Outcome::Added(3));
+    assert_eq!(
+        registry.register(&known_at("157.0.1", &[])).unwrap(),
+        Outcome::Sighted("Known GPU".to_owned()),
+    );
+    assert_eq!(
+        registry.register(&known_at("159.0.1", &[])).unwrap(),
+        Outcome::Widened("Known GPU".to_owned(), "157.0.1 to 159.0.1".to_owned()),
+    );
+}
+
+/// The rows of one entry, a sighting from Chrome at each of `versions` that are otherwise the same.
+fn chrome_rows(versions: &[&str]) -> String {
+    let rest = concat!(
+        "        os: macos\n        cpu_arch: aarch64\n",
+        "        gpu: apple\n        backend: metal\n        window: normal\n",
+    );
+    versions.iter().fold(String::default(), |rows, version| {
+        [
+            &rows,
+            "      - browser: chrome\n        browser_version: \"",
+            version,
+            "\"\n",
+            rest,
+        ]
+        .concat()
+    })
+}
+
+/// A registry of [`REGISTRY`] with its known signature seen at `rows` instead, compacted, and what compacting made.
+fn compacting(rows: &[String]) -> (tempfile::TempDir, Registry, Vec<Outcome>) {
+    let (dir, registry) = registry(&known_rows(&rows.concat(), ""));
+    let outcomes = registry.compact().unwrap();
+    (dir, registry, outcomes)
+}
+
+/// [`REGISTRY`] with its known signature seen at `rows` instead, and `more` after it.
+fn known_rows(rows: &str, more: &str) -> String {
+    let start = REGISTRY.find("      - browser: chrome\n").unwrap();
+    let end = REGISTRY.find("    results:\n").unwrap();
+    [REGISTRY.get(..start).unwrap(), rows, REGISTRY.get(end..).unwrap(), more].concat()
+}
+
+#[test]
+fn compacting_merges_rows_differing_only_in_the_browser_release_into_ranges() {
+    let rows = [
+        chrome_rows(&["159.0.1", "Claude 6.2 (Chromium 156.0.1)", "157.0.1"]),
+        chrome_rows(&["158.0.1"]),
+    ];
+    let (_dir, registry, outcomes) = compacting(&rows);
+    assert_eq!(
+        outcomes,
+        [
+            Outcome::Widened("Known GPU".to_owned(), "157.0.1 to 159.0.1".to_owned()),
+            // The 158 row is one the widened row then records, so it is dropped rather than widened into it.
+            Outcome::Deduplicated("Known GPU".to_owned()),
+        ],
+    );
+    let compacted = text(&registry);
+    assert_eq!(compacted.matches("      - browser: chrome\n").count(), 2);
+    assert!(compacted.contains("        browser_version: \"157.0.1 to 159.0.1\"\n"));
+    assert!(compacted.contains("        browser_version: \"Claude 6.2 (Chromium 156.0.1)\"\n"));
+    assert!(compacted.starts_with("# The header, kept as it is.\n"));
+    assert_eq!(registry.compact().unwrap(), []);
+    assert_eq!(text(&registry), compacted);
+}
+
+/// A withheld `webgpu` entry labelled `label`, giving `reason`, seen in `browser` on macOS.
+fn withheld_entry(label: &str, reason: &str, browser: &str) -> String {
+    format!(
+        concat!(
+            "  - interface: webgpu\n    label: \"{}\"\n    seen:\n      - browser: {}\n        os: macos\n",
+            "        cpu_arch: aarch64\n        gpu: apple\n        backend: unknown\n        window: normal\n",
+            "    blocked: true\n    reason: \"{}\"\n",
+        ),
+        label, browser, reason,
+    )
+}
+
+#[test]
+fn compacting_merges_entries_withholding_an_interface_for_the_same_reason() {
+    let long = ["LibreWolf on macOS, ", &"an Apple M5 Pro MacBook Pro ".repeat(4)].concat();
+    let note = "  # Firefox keeps WebGPU behind a preference.\n";
+    let entries = [
+        withheld_entry(long.trim_end(), "WebGPU is unavailable", "librewolf"),
+        note.to_owned(),
+        withheld_entry("Firefox on macOS", "WebGPU is disabled", "firefox"),
+    ];
+    let (_dir, registry) = registry(&[REGISTRY, &entries.concat()].concat());
+    let merged = "webgpu withheld by librewolf and tor-browser on macos";
+    assert_eq!(registry.compact().unwrap(), [Outcome::Merged(merged.to_owned())]);
+    let compacted = text(&registry);
+    assert_eq!(compacted.matches("  - interface: webgpu\n").count(), 2);
+    assert!(compacted.contains(&format!(
+        "    label: \"{merged}\"\n    seen:\n      - browser: tor-browser\n"
+    )));
+    assert!(compacted.contains("      - browser: librewolf\n"));
+    assert!(compacted.contains("    reason: \"WebGPU is disabled\"\n"));
+    assert!(!compacted.contains("LibreWolf on macOS"));
+    assert!(compacted.contains(&format!(
+        "{note}  - interface: webgpu\n    label: \"Firefox on macOS\"\n"
+    )));
+    assert_eq!(registry.compact().unwrap(), []);
+}
+
+#[test]
+fn compacting_drops_a_row_another_row_of_its_entry_records() {
+    let laptop = chrome_rows(&["157.0.1"]).replace("        window:", "        device: \"a laptop\"\n        window:");
+    let rows = [chrome_rows(&["157.0.1"]), laptop, chrome_rows(&["157.0.1"])];
+    let (_dir, registry, outcomes) = compacting(&rows);
+    // Both the bare row and its repeat are recorded by the one naming the device.
+    let dropped = Outcome::Deduplicated("Known GPU".to_owned());
+    assert_eq!(outcomes.len(), 2);
+    assert!(outcomes.iter().all(|outcome| *outcome == dropped));
+    let compacted = text(&registry);
+    assert_eq!(compacted.matches("      - browser: chrome\n").count(), 1);
+    assert!(compacted.contains("        device: \"a laptop\"\n"));
+}
+
+#[test]
+fn compacting_leaves_apart_rows_another_entry_records_a_release_between() {
+    let otherwise = [
+        "  - interface: webgpu-split\n    label: \"Otherwise\"\n    seen:\n",
+        &chrome_rows(&["158.0.1"]),
+    ];
+    let between = [
+        otherwise.concat(),
+        "    results:\n      multiply_add: \"0\"\n".to_owned(),
+    ]
+    .concat();
+    let (_dir, registry) = registry(&known_rows(&chrome_rows(&["157.0.1", "159.0.1"]), &between));
+    assert_eq!(registry.compact().unwrap(), []);
+}
+
+#[test]
+fn compacting_a_file_not_yet_made_changes_nothing() {
+    let dir = tempfile::tempdir().unwrap();
+    let registry = Registry::new(dir.path().join("absent.yaml"));
+    assert_eq!(registry.compact().unwrap(), []);
+    assert!(!registry.path().exists());
+}
+
+#[test]
+fn a_long_range_is_folded_within_the_line_width_and_widened_again() {
+    let (_dir, registry) = registry(REGISTRY);
+    let version = |major: u32| format!("An Embedding Browser 5.11492.0.{major} (Chromium {major}.0.8078.75)");
+    for major in [155, 157] {
+        let _outcome = registry.register(&known_at(&version(major), &[])).unwrap();
+    }
+    // The range is too long for one line, so it carries on onto lines deeper than the row's fields.
+    let carried = |text: &str| text.lines().filter(|line| line.starts_with("          ")).count();
+    assert!(carried(&text(&registry)) > 0);
+    assert_eq!(
+        registry.register(&known_at(&version(158), &[])).unwrap(),
+        Outcome::Widened("Known GPU".to_owned(), format!("{} to {}", version(155), version(158))),
+    );
+    let widened = text(&registry);
+    assert!(widened.lines().all(|line| line.len() <= 120));
+    assert!(!widened.contains(&version(157)));
+}
+
+#[test]
+fn a_row_laid_out_where_its_version_cannot_be_rewritten_gains_a_row_beside_it() {
+    let flow = concat!(
+        "signatures:\n",
+        "  - interface: webgpu-split\n",
+        "    label: \"Known GPU\"\n",
+        "    seen:\n",
+        "      - {browser: chrome, browser_version: \"157.0.1\", os: macos, cpu_arch: aarch64,\n",
+        "        gpu: apple, backend: metal, window: normal}\n",
+        "    results:\n",
+        "      multiply_add: \"33800000\"\n",
+        "      fma: \"33800000\"\n",
+    );
+    let (_dir, registry) = registry(flow);
+    assert_eq!(
+        registry.register(&known_at("158.0.1", &[])).unwrap(),
+        Outcome::Sighted("Known GPU".to_owned()),
+    );
+}
+
+/// A file holding one `canvas-browserleaks` entry giving `results`, seen in Firefox.
+fn browserleaks_registry(results: &str) -> String {
+    let row = "      - browser: firefox\n        os: macos\n        cpu_arch: aarch64\n        gpu: unknown\n";
+    let rest = "        backend: unknown\n        window: normal\n";
+    let entry = [
+        "  - interface: canvas-browserleaks\n    label: \"Firefox\"\n    seen:\n",
+        row,
+        rest,
+    ]
+    .concat();
+    ["signatures:\n", &entry, "    results:\n", results].concat()
+}
+
+/// A `canvas-browserleaks` signature giving the PNG hash `md5` of the pixels `pixels`, seen in `browser`.
+fn drawn(md5: &str, pixels: &str, browser: &str) -> Submission {
+    let results = vec![
+        ("md5".to_owned(), md5.to_owned()),
+        ("pixels".to_owned(), pixels.to_owned()),
+    ];
+    let seen = [
+        ("browser", browser),
+        ("os", "macos"),
+        ("cpu_arch", "aarch64"),
+        ("gpu", "unknown"),
+        ("backend", "unknown"),
+        ("window", "normal"),
+    ]
+    .iter()
+    .map(|(field, value)| ((*field).to_owned(), (*value).to_owned()))
+    .collect();
+    Submission::signature("canvas-browserleaks", "New", results, seen)
+}
+
+#[test]
+fn the_same_pixels_encoded_otherwise_by_the_same_browser_are_one_answer() {
+    let (_dir, registry) = registry(&browserleaks_registry("      md5: \"aa\"\n      pixels: \"p1\"\n"));
+    assert_eq!(
+        registry.register(&drawn("bb", "p1", "firefox")).unwrap(),
+        Outcome::Present("Firefox".to_owned()),
+    );
+    // Another browser encoding the same pixels otherwise, or the same browser drawing others, is another answer.
+    assert_eq!(
+        registry.register(&drawn("bb", "p1", "chrome")).unwrap(),
+        Outcome::Added(2),
+    );
+    assert_eq!(
+        registry.register(&drawn("cc", "p2", "firefox")).unwrap(),
+        Outcome::Added(3),
+    );
+}
+
+#[test]
+fn an_entry_recording_no_pixels_matches_its_encoding_alone() {
+    let (_dir, registry) = registry(&browserleaks_registry("      md5: \"aa\"\n"));
+    assert_eq!(
+        registry.register(&drawn("aa", "p1", "chrome")).unwrap(),
+        Outcome::Sighted("Firefox".to_owned()),
+    );
+    assert_eq!(
+        registry.register(&drawn("bb", "p1", "firefox")).unwrap(),
+        Outcome::Added(2),
+    );
+}
+
+#[test]
+fn an_entry_already_recording_the_sighting_is_taken_before_an_earlier_one_holding_it() {
+    let chrome = browserleaks_registry("      md5: \"aa\"\n")
+        .replace("browser: firefox", "browser: chrome")
+        .replace("\"Firefox\"", "\"Chrome\"");
+    let firefox = browserleaks_registry("      md5: \"aa\"\n      pixels: \"p1\"\n").replace("signatures:\n", "");
+    let (_dir, registry) = registry(&[chrome, firefox].concat());
+    let before = text(&registry);
+    assert_eq!(
+        registry.register(&drawn("aa", "p1", "firefox")).unwrap(),
+        Outcome::Present("Firefox".to_owned()),
+    );
+    assert_eq!(text(&registry), before);
+}
+
+#[test]
+fn results_named_as_the_canvas_ones_through_another_interface_are_not_one_drawing() {
+    let canvas = browserleaks_registry("      md5: \"aa\"\n      pixels: \"p1\"\n");
+    let (_dir, registry) = registry(&canvas.replace("interface: canvas-browserleaks", "interface: webgpu-split"));
+    let drawing = drawn("bb", "p1", "firefox");
+    let elsewhere = Submission::signature(
+        "webgpu-split",
+        "New",
+        drawing.results.pairs().to_vec(),
+        drawing.seen.clone(),
+    );
+    assert_eq!(registry.register(&elsewhere).unwrap(), Outcome::Added(2));
 }
 
 #[test]
@@ -242,8 +666,10 @@ fn a_repeat_of_a_known_row_changes_nothing() {
 #[test]
 fn a_known_withheld_interface_seen_somewhere_new_gains_a_row_before_blocked() {
     let (_dir, registry) = registry(REGISTRY);
+    // Matched by its reason, whatever the submission's label says of where it was seen.
     let blocked = submission(json!({
-        "interface": "webgpu", "label": "Tor Browser", "blocked": true, "reason": "absent", "seen": row("firefox"),
+        "interface": "webgpu", "label": "Firefox on Linux", "blocked": true, "reason": "WebGPU is unavailable",
+        "seen": row("firefox"),
     }));
     assert_eq!(
         registry.register(&blocked).unwrap(),
@@ -251,6 +677,11 @@ fn a_known_withheld_interface_seen_somewhere_new_gains_a_row_before_blocked() {
     );
     let updated = text(&registry);
     assert!(updated.find("      - browser: firefox\n").unwrap() < updated.find("    blocked: true\n").unwrap());
+    // Another reason is another answer, so another entry.
+    let otherwise = submission(json!({
+        "interface": "webgpu", "label": "Tor Browser", "blocked": true, "reason": "absent", "seen": row("firefox"),
+    }));
+    assert_eq!(registry.register(&otherwise).unwrap(), Outcome::Added(3));
 }
 
 #[test]
@@ -271,6 +702,18 @@ fn each_outcome_says_what_became_of_the_submission() {
     assert_eq!(Outcome::Added(3).to_string(), "added as entry 3 of its interface");
     assert_eq!(Outcome::Sighted("G".to_owned()).to_string(), "added a sighting to: G");
     assert_eq!(Outcome::Present("G".to_owned()).to_string(), "already present: G");
+    assert_eq!(
+        Outcome::Widened("G".to_owned(), "1 to 2".to_owned()).to_string(),
+        "widened a sighting to browser versions 1 to 2 of: G",
+    );
+    assert_eq!(
+        Outcome::Merged("G".to_owned()).to_string(),
+        "merged an entry withheld for the same reason into: G",
+    );
+    assert_eq!(
+        Outcome::Deduplicated("G".to_owned()).to_string(),
+        "dropped a row another row records from: G",
+    );
 }
 
 #[test]
@@ -490,7 +933,7 @@ fn writers_that_share_no_registry_value_lose_none_of_each_others_rows() {
             let registry = Registry::new(path.clone());
             std::thread::spawn(move || {
                 let mut seen = row("firefox");
-                seen["browser_version"] = json!(format!("{writer}"));
+                seen["device"] = json!(format!("machine {writer}"));
                 let results = json!({"multiply_add": "33800000", "fma": "33800000"});
                 let sighting = json!({"interface": "webgpu-split", "label": "L", "results": results, "seen": seen});
                 registry.register(&submission(sighting)).unwrap()
@@ -503,7 +946,7 @@ fn writers_that_share_no_registry_value_lose_none_of_each_others_rows() {
     let after = fs_err::read_to_string(&path).unwrap();
     for writer in 0_u32..8 {
         assert!(
-            after.contains(&format!("browser_version: \"{writer}\"")),
+            after.contains(&format!("device: \"machine {writer}\"")),
             "row {writer} was lost",
         );
     }

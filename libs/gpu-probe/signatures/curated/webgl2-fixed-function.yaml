@@ -39,15 +39,6 @@ signatures:
         gpu_version: "Intel(R) HD Graphics, or similar"
         backend: unknown
         device: "Dell Precision 5570"
-        window: normal
-      - browser: firefox
-        browser_version: "160.0"
-        os: linux
-        cpu_arch: unknown
-        gpu: unknown
-        gpu_version: "Intel(R) HD Graphics, or similar"
-        backend: unknown
-        device: "Dell Precision 5570"
         defence: "privacy.fingerprintingProtection on"
         window: normal
       - browser: brave
@@ -150,6 +141,17 @@ signatures:
         gpu_version: "Mesa Intel(R) HD Graphics 4400 (HSW GT2)"
         backend: opengl-es
         device: "ASUS TP300L"
+        window: normal
+      - browser: chrome
+        browser_version: "157.0.8103.78"
+        os: linux
+        os_version: "Pop!_OS 24.04"
+        cpu_arch: x86_64
+        cpu_version: "12th Gen Intel(R) Core(TM) i7-12800H"
+        gpu: intel
+        gpu_version: "Mesa Intel(R) Iris(R) Xe Graphics (ADL GT2)"
+        backend: opengl-es
+        device: "Dell Precision 5570"
         window: normal
     results:
       blend_multiply: "00000033"
@@ -266,16 +268,7 @@ signatures:
         device: "M5 Pro MacBook Pro"
         window: normal
       - browser: safari
-        browser_version: "27.2"
-        os: ios
-        cpu_arch: unknown
-        gpu: unknown
-        gpu_version: "Apple GPU"
-        backend: unknown
-        device: "iOS Simulator on M5 Pro MacBook Pro"
-        window: normal
-      - browser: safari
-        browser_version: "26.4"
+        browser_version: "26.4 to 27.2"
         os: ios
         cpu_arch: unknown
         gpu: unknown
@@ -312,6 +305,39 @@ signatures:
         backend: unknown
         device: "Playwright WebKit 27.2 (headless)"
         window: normal
+      - browser: chromium
+        browser_version: "Claude 6.28899.6 (Chromium 156.0.8078.100)"
+        os: macos
+        os_version: "27.2.1"
+        cpu_arch: aarch64
+        gpu: apple
+        gpu_version: "Apple M5 Pro GPU"
+        backend: metal
+        device: "M5 Pro MacBook Pro"
+        window: normal
+      - browser: brave
+        browser_version: "158.0.0.0"
+        os: macos
+        os_version: "27.2.1"
+        cpu_arch: aarch64
+        cpu_version: "Apple M5 Pro"
+        gpu: unknown
+        backend: unknown
+        device: "M5 Pro MacBook Pro"
+        defence: "Shields farbling, on as Brave ships"
+        reported: "Brave"
+        window: normal
+      - browser: firefox
+        browser_version: "161.0"
+        os: macos
+        os_version: "27.2.1"
+        cpu_arch: aarch64
+        cpu_version: "Apple M5 Pro"
+        gpu: apple
+        backend: metal
+        device: "M5 Pro MacBook Pro"
+        reported: "ANGLE (Apple, ANGLE Metal Renderer: Apple M1), or similar"
+        window: normal
     results:
       blend_multiply: "00000033"
       blend_half_float: "00003c00"
@@ -323,10 +349,12 @@ signatures:
       raster_left_edge_fine: "000000f8"
       raster_right_edge_coarse: "0000000f"
   - interface: webgl2-fixed-function
-    label: "Mali-G76 through opengl-es on android, SM-G973F -- WebGL 2 on chrome"
+    label: "ARM Mali-G76 on a Galaxy S10 (SM-G973F), Mali-G715 on a Pixel 8, Mali-G720-Immortalis MC12 on a Galaxy Tab
+      S10 Plus (SM-X826B) and Mali-G57 MC3 on a Galaxy M32 (SM-M326B), through OpenGL ES on Android -- WebGL 2 on
+      Chrome"
     seen:
       - browser: chrome
-        browser_version: "157.0.8103.80"
+        browser_version: "157.0.8103.80 to 158.0.8127.44"
         os: android
         os_version: "12.0.0"
         cpu_arch: unknown
@@ -336,14 +364,34 @@ signatures:
         device: "SM-G973F"
         window: normal
       - browser: chrome
-        browser_version: "158.0.8127.44"
+        browser_version: "152.0.7977.54"
         os: android
-        os_version: "12.0.0"
+        os_version: "14.0.0"
         cpu_arch: unknown
         gpu: arm
-        gpu_version: "Mali-G76"
+        gpu_version: "Mali-G715"
         backend: opengl-es
-        device: "SM-G973F"
+        device: "Pixel 8"
+        window: normal
+      - browser: chrome
+        browser_version: "152.0.7977.54"
+        os: android
+        os_version: "15.0.0"
+        cpu_arch: unknown
+        gpu: arm
+        gpu_version: "Mali-G720-Immortalis MC12"
+        backend: opengl-es
+        device: "SM-X826B"
+        window: normal
+      - browser: chrome
+        browser_version: "152.0.7977.54"
+        os: android
+        os_version: "11.0.0"
+        cpu_arch: unknown
+        gpu: arm
+        gpu_version: "Mali-G57 MC3"
+        backend: opengl-es
+        device: "SM-M326B"
         window: normal
     results:
       blend_multiply: "00000032"
@@ -356,8 +404,10 @@ signatures:
       raster_left_edge_fine: "000000f8"
       raster_right_edge_coarse: "0000000f"
   - interface: webgl2-fixed-function
-    label: "ANGLE Metal Renderer: AMD Radeon Pro 5300M through metal on macos, MacBook Pro (16-inch, 2019) -- WebGL 2 on
-      chrome"
+    label: "AMD Radeon Pro 5300M through Metal on macOS, MacBook Pro (16-inch, 2019); AMD Radeon (TM) Graphics through
+      Direct3D 11, OpenGL and Vulkan on Windows, HP EliteBook 645 G10; AMD Radeon RX 580 through Vulkan on Linux, ASUS
+      TUF H370-PRO GAMING; and Samsung Xclipse 940 through Vulkan on Android, Galaxy S24 (SM-S921B) -- WebGL 2 on
+      Chrome, Chromium, Edge, Firefox 160 and Safari 27.2"
     seen:
       - browser: chrome
         browser_version: "158.0.8127.37"
@@ -491,6 +541,16 @@ signatures:
         device: "ASUS TUF H370-PRO GAMING"
         environment: "EGL_PLATFORM=wayland INTEL_DEBUG=nofc"
         window: normal
+      - browser: chrome
+        browser_version: "152.0.7977.54"
+        os: android
+        os_version: "16.0.0"
+        cpu_arch: unknown
+        gpu: "samsung"
+        gpu_version: "Samsung Xclipse 940"
+        backend: vulkan
+        device: "SM-S921B"
+        window: normal
     results:
       blend_multiply: "00000033"
       blend_half_float: "00003c00"
@@ -511,15 +571,6 @@ signatures:
         gpu: nvidia
         gpu_version: "NVIDIA RTX A1000 Laptop GPU"
         backend: vulkan
-        device: "Dell Precision 5570"
-        window: normal
-      - browser: firefox
-        browser_version: "160.0"
-        os: linux
-        cpu_arch: unknown
-        gpu: unknown
-        gpu_version: "NVIDIA GeForce 8800 GTX, or similar"
-        backend: unknown
         device: "Dell Precision 5570"
         window: normal
       - browser: gnome-web
@@ -733,6 +784,24 @@ signatures:
         device: "iPhone 17"
         reported: "Apple GPU"
         window: normal
+      - browser: safari
+        browser_version: "26.6"
+        os: ios
+        cpu_arch: unknown
+        gpu: unknown
+        gpu_version: "Apple GPU"
+        backend: unknown
+        device: "iPhone 17"
+        window: normal
+      - browser: chrome
+        browser_version: "149.0.7827.137"
+        os: ios
+        cpu_arch: unknown
+        gpu: unknown
+        gpu_version: "Apple GPU"
+        backend: unknown
+        device: "iPhone 17"
+        window: normal
     results:
       blend_multiply: "00000033"
       blend_half_float: "00003c01"
@@ -744,7 +813,8 @@ signatures:
       raster_left_edge_fine: "000000f8"
       raster_right_edge_coarse: "0000000f"
   - interface: webgl2-fixed-function
-    label: "Qualcomm Adreno (TM) 530 through OpenGL ES on Android, Sony Xperia XZ (F8331) -- WebGL 2 on Chrome 133 and Firefox 160"
+    label: "Qualcomm Adreno (TM) 530, 610 and 750 through OpenGL ES on Android, Sony Xperia XZ (F8331), CPH2727 and
+      OnePlus 13R (CPH2691) -- WebGL 2 on Chrome 133, 152, 157 and 158, and on Firefox 160 on the Xperia XZ"
     seen:
       - browser: chrome
         browser_version: "133.0.6943.137"
@@ -774,6 +844,26 @@ signatures:
         gpu_version: "Adreno (TM) 610"
         backend: opengl-es
         device: "CPH2727"
+        window: normal
+      - browser: chrome
+        browser_version: "158.0.8127.42"
+        os: android
+        os_version: "16.0.0"
+        cpu_arch: unknown
+        gpu: qualcomm
+        gpu_version: "Adreno (TM) 610"
+        backend: opengl-es
+        device: "CPH2727"
+        window: normal
+      - browser: chrome
+        browser_version: "152.0.7977.54"
+        os: android
+        os_version: "15.0.0"
+        cpu_arch: unknown
+        gpu: qualcomm
+        gpu_version: "Adreno (TM) 750"
+        backend: opengl-es
+        device: "CPH2691"
         window: normal
     results:
       blend_multiply: "00000033"
@@ -810,10 +900,10 @@ signatures:
       raster_left_edge_fine: "000000f0"
       raster_right_edge_coarse: "0000000f"
   - interface: webgl2-fixed-function
-    label: "Mali-G76 through opengl-es on android, SM-G973F -- WebGL 2 on chromium"
+    label: "ARM Mali-G76 through OpenGL ES on Android, Galaxy S10 (SM-G973F) -- WebGL 2 on Samsung Internet 31"
     seen:
-      - browser: chromium
-        browser_version: "SamsungBrowser 31.0 (Chromium 148.0.0.47)"
+      - browser: samsung-internet
+        browser_version: "31"
         os: android
         os_version: "12.0.0"
         cpu_arch: unknown
@@ -829,6 +919,40 @@ signatures:
       filter_third: "3eaa0000"
       filter_fine: "00000200"
       filter_srgb: "3ddd0dd1"
+      raster_right_edge_fine: "00000007"
+      raster_left_edge_fine: "000000f8"
+      raster_right_edge_coarse: "0000000f"
+  - interface: webgl2-fixed-function
+    label: "PowerVR C-Series CXTP-48-1536 MC1 through Vulkan on a Pixel 11, and PowerVR D-Series DXT-48-1536 through
+      OpenGL ES on a Pixel 10, on Android -- WebGL 2 on Chrome"
+    seen:
+      - browser: chrome
+        browser_version: "152.0.7977.54"
+        os: android
+        os_version: "17.0.0"
+        cpu_arch: unknown
+        gpu: imgtec
+        gpu_version: "PowerVR C-Series CXTP-48-1536 MC1"
+        backend: vulkan
+        device: "Pixel 11"
+        window: normal
+      - browser: chrome
+        browser_version: "152.0.7977.54"
+        os: android
+        os_version: "16.0.0"
+        cpu_arch: unknown
+        gpu: imgtec
+        gpu_version: "PowerVR D-Series DXT-48-1536"
+        backend: opengl-es
+        device: "Pixel 10"
+        window: normal
+    results:
+      blend_multiply: "00000032"
+      blend_half_float: "00003c01"
+      blend_srgb: "000000e1"
+      filter_third: "3eaa0aa1"
+      filter_fine: "00000000"
+      filter_srgb: "3ddd0000"
       raster_right_edge_fine: "00000007"
       raster_left_edge_fine: "000000f8"
       raster_right_edge_coarse: "0000000f"

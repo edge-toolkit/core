@@ -4,7 +4,9 @@
 
 use std::collections::BTreeMap;
 
-use et_gpu_probe_server::machine::{Machine, environment};
+use et_gpu_probe_server::machine::{
+    Dmi, Machine, detected_device, dmi_device, environment, mac_device, windows_device,
+};
 use pretty_assertions::assert_eq;
 use temp_env::with_vars;
 
@@ -51,9 +53,91 @@ fn a_machine_off_a_runner_is_named_as_given_and_gives_its_release_cpu_and_day() 
 }
 
 #[test]
-fn a_machine_off_a_runner_named_nothing_gives_no_device() {
+fn a_machine_off_a_runner_named_nothing_is_named_as_its_system_names_it() {
     let machine = with_vars(UNSET, || Machine::here("")).unwrap();
-    assert_eq!(machine.fields().get("device"), None);
+    let detected = detected_device();
+    let expected = (!detected.is_empty()).then_some(&detected);
+    assert_eq!(machine.fields().get("device"), expected);
+}
+
+#[test]
+fn an_apple_silicon_mac_is_named_by_its_chip_and_an_intel_one_by_its_model() {
+    let profile = |fields: &str| format!(r#"{{"SPHardwareDataType": [{{{fields}}}]}}"#);
+    let silicon = profile(r#""chip_type": "Apple M5 Pro", "machine_model": "Mac17,8", "machine_name": "MacBook Pro""#);
+    assert_eq!(mac_device(&silicon), "M5 Pro MacBook Pro");
+    let intel = profile(
+        r#""cpu_type": "8-Core Intel Core i9", "machine_model": "MacBookPro16,1", "machine_name": "MacBook Pro""#,
+    );
+    assert_eq!(mac_device(&intel), "MacBook Pro (MacBookPro16,1)");
+    assert_eq!(mac_device(&profile(r#""machine_name": "Mac mini""#)), "Mac mini");
+    assert_eq!(mac_device(&profile(r#""chip_type": "Apple M4""#)), "");
+    assert_eq!(mac_device("not JSON"), "");
+}
+
+/// What the DMI table says of a machine.
+fn dmi(vendor: &str, product: &str, version: &str, board_vendor: &str, board: &str) -> Dmi {
+    Dmi::new(vendor, product, version, board_vendor, board)
+}
+
+#[test]
+fn a_pc_is_named_by_its_makers_short_name_and_its_product() {
+    assert_eq!(
+        dmi_device(&dmi("Dell Inc.\n", "Precision 5570\n", "", "", "")),
+        "Dell Precision 5570",
+    );
+    assert_eq!(
+        dmi_device(&dmi("HP", "HP EliteBook 645 14 inch G10", "", "", "")),
+        "HP EliteBook 645 14 inch G10",
+    );
+    assert_eq!(
+        dmi_device(&dmi("NVIDIA", "NVIDIA DGX Spark", "", "", "")),
+        "NVIDIA DGX Spark",
+    );
+    assert_eq!(
+        dmi_device(&dmi("Framework", "Laptop 13", "", "", "")),
+        "Framework Laptop 13",
+    );
+    assert_eq!(dmi_device(&dmi("", "Laptop 13", "", "", "")), "Laptop 13");
+}
+
+#[test]
+fn a_lenovo_is_named_by_the_version_it_is_sold_as() {
+    let lenovo = dmi("LENOVO", "20XW0026US", "ThinkPad X1 Carbon Gen 9", "", "");
+    assert_eq!(dmi_device(&lenovo), "Lenovo ThinkPad X1 Carbon Gen 9");
+    assert_eq!(
+        dmi_device(&dmi("LENOVO", "20XW0026US", "", "", "")),
+        "Lenovo 20XW0026US",
+    );
+}
+
+#[test]
+fn a_machine_built_from_parts_is_named_by_its_motherboard() {
+    let built = dmi(
+        "System manufacturer",
+        "System Product Name",
+        "System Version",
+        "ASUSTeK COMPUTER INC.",
+        "TUF H370-PRO GAMING",
+    );
+    assert_eq!(dmi_device(&built), "ASUS TUF H370-PRO GAMING");
+    let unnamed_board = dmi("To be filled by O.E.M.", "Default string", "", "", "B450M");
+    assert_eq!(dmi_device(&unnamed_board), "B450M");
+    let board_vendor_alone = dmi("Micro-Star International Co., Ltd.", "", "", "", "MAG B550");
+    assert_eq!(dmi_device(&board_vendor_alone), "MSI MAG B550");
+    assert_eq!(dmi_device(&dmi("Gigabyte", "", "", "", "")), "");
+    assert_eq!(dmi_device(&Dmi::default()), "");
+}
+
+#[test]
+fn a_windows_pc_is_named_from_the_bios_key_of_its_registry() {
+    let output = concat!(
+        "\r\nHKEY_LOCAL_MACHINE\\HARDWARE\\DESCRIPTION\\System\\BIOS\r\n",
+        "    BaseBoardManufacturer    REG_SZ    HP\r\n",
+        "    SystemManufacturer    REG_SZ    HP\r\n",
+        "    SystemProductName    REG_SZ    HP EliteBook 645 14 inch G10 Notebook PC\r\n",
+    );
+    assert_eq!(windows_device(output), "HP EliteBook 645 14 inch G10 Notebook PC");
+    assert_eq!(windows_device(""), "");
 }
 
 #[test]

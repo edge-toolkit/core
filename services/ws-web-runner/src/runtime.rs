@@ -2,9 +2,9 @@
 //!
 //! `MainWorker` (from `deno_runtime`) wires the standard web platform onto `globalThis` via its bootstrap: timers,
 //! `fetch`, `WebSocket`, `Headers`/`Request`/`Response`, crypto, `localStorage`, `Event`/`EventTarget`, `URL`, `Blob`,
-//! `File`, base64, performance, and console. On top of that we add a custom module loader that fetches from the
-//! ws-server, plus the browser-environment shims that wasm-bindgen, dart2js, and Pyodide modules expect -- one concern
-//! per `shims/*.js` fragment, concatenated by `shim_js()`.
+//! `File`, base64, performance, and console. On top of that we add a custom module loader that fetches from the ws-
+//! server, plus the browser-environment shims that wasm-bindgen, dart2js, and Pyodide modules expect -- one concern per
+//! `shims/*.js` fragment, concatenated by `shim_js()`.
 
 use std::rc::Rc;
 use std::sync::Arc;
@@ -206,9 +206,9 @@ try {{
 
 /// Build the `CreateWebWorkerCb` that spawns child `WebWorker`s on fresh OS threads.
 ///
-/// The closure captures the bits a worker needs (REST client to build its own module loader, the `fs`, the
-/// cross-isolate `SharedArrayBuffer` store) and recurses by handing itself (cloned `Arc`) to each child so workers can
-/// spawn grand-children.
+/// The closure captures the bits a worker needs (REST client to build its own module loader, the `fs`, the cross-
+/// isolate `SharedArrayBuffer` store) and recurses by handing itself (cloned `Arc`) to each child so workers can spawn
+/// grand-children.
 #[expect(
     clippy::too_many_lines,
     reason = "one closure assembling every option a Deno WebWorker is created with"
@@ -312,7 +312,7 @@ fn create_web_worker_cb(
 /// `MainWorker` brings the standard web-platform globals (fetch, WebSocket, timers, etc.); `shim_js` layers the
 /// browser-environment fakes browser-targeted WASM expects on top. `create_web_worker_cb` hooks `new Worker(...)` to
 /// spawn fresh `WebWorker`s on their own threads sharing a `BackingStore` store for `SharedArrayBuffer` cross-isolate
-/// transfer.
+/// transfer. The module's `location` is the ws-server's HTTP base, carrying `location_search` as its query.
 #[expect(
     clippy::future_not_send,
     clippy::single_call_fn,
@@ -323,6 +323,7 @@ pub async fn run_js_module(
     entry_url: &str,
     http_base: &str,
     ws_url: &str,
+    location_search: &str,
     rest: et_rest_client::Client,
     coverage: bool,
 ) -> Result<(), CoreError> {
@@ -353,9 +354,11 @@ pub async fn run_js_module(
         v8_code_cache: None,
     };
 
+    let mut location = ModuleSpecifier::parse(http_base).map_js_err()?;
+    location.set_query((!location_search.is_empty()).then_some(location_search));
     let bootstrap = BootstrapOptions {
         close_on_idle: true,
-        location: Some(ModuleSpecifier::parse(http_base).map_js_err()?),
+        location: Some(location),
         mode: WorkerExecutionMode::Run,
         user_agent: concat!(env!("CARGO_PKG_NAME"), "/", env!("CARGO_PKG_VERSION")).to_string(),
         ..Default::default()

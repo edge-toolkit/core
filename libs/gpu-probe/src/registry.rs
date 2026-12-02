@@ -14,8 +14,9 @@ use crate::sighting::{RowError, Sighting};
 /// be counted on to have. The file is in this crate's own directory, which is what the variable names, and a published
 /// copy of the crate has no repository root to find it from instead.
 #[expect(
+    clippy::large_include_file,
     clippy::unwrap_used,
-    reason = "the text is this crate's own file, which the task that writes it only ever writes as JSON"
+    reason = "the registry is this crate's own file, only ever written as JSON, and is compiled in however large"
 )]
 static REGISTRY: LazyLock<Value> = LazyLock::new(|| {
     // The registry is compiled in, so its path is resolved at build time rather than from the working directory.

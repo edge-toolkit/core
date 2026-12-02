@@ -10,6 +10,9 @@ timeout = 20
 # Cache results on disk (.lycheecache) so reruns skip recently-checked URLs.
 cache = true
 max_cache_age = "2d"
+# A transient status is never reused from the cache.
+# The task's rerun of a failed pass therefore checks those URLs again and takes every other result from the cache.
+cache_exclude_status = ["500..", 408]
 
 # Treat GitHub's anonymous throttle (429) as reachable.
 # The link is valid -- we're just rate-limited.
@@ -61,15 +64,10 @@ exclude = [
   '^https://cdn\.jsdelivr\.net/npm/?$',
   # Kubernetes API address; reachable only from inside the cluster.
   '^https://kubernetes\.default\.svc/?$',
-  # The README's OSS Insight activity panel, which sometimes answers 500.
-  # It is drawn on each request and serves the image on the next one, but no lychee release yet retries a 5xx, so the
-  # check reported
-  #   [500] https://next.ossinsight.io/widgets/official/compose-last-28-days-stats/thumbnail.png?repo_id=1197863845
-  #   (at 13:2) | Rejected status code: 500 Internal Server Error
-  # at https://github.com/edge-toolkit/core/actions/runs/44671195982/job/136072314116 on
-  # https://github.com/edge-toolkit/core/commit/ce8af067b0e27a45745402bdf71584b29c8bd634. The analysis page the panel
-  # links to is still checked. Drop this once a lychee release carries https://github.com/lycheeverse/lychee/pull/2324.
-  '^https://next\.ossinsight\.io/widgets/official/compose-last-28-days-stats/thumbnail\.png\?',
+  # BrowserStack Local's name for this machine, which answers only through a tunnel a gpu-probe-browserstack task opens.
+  '^https://bs-local\.com/',
+  # BrowserStack's WebDriver hub, which answers only commands under /session; the base alone is a 404.
+  '^https://hub-cloud\.browserstack\.com/wd/hub$',
   # The README's Open Hub project page, which only an interactive browser can open.
   # Cloudflare answers every other client with a bot challenge (`cf-mitigated: challenge`), so the check reported
   #   [403] https://openhub.net/p/edge-toolkit (at 15:1) | Rejected status code: 403 Forbidden

@@ -13,6 +13,7 @@ use actix_web::{HttpRequest, HttpResponse, web};
 use serde_json::json;
 use tracing::info;
 
+use crate::machine::{HERE, Machine, is_own_address};
 use crate::registry::{RegistryTree, Submission};
 
 /// The paste-and-register page served at `/submit`.
@@ -65,6 +66,7 @@ pub fn configure(config: &mut web::ServiceConfig, registry: web::Data<RegistryTr
                 .app_data(json_body(status_refused))
                 .route(web::post().to(status)),
         )
+        .route("/machine", web::get().to(machine))
         .route("/signatures.yaml", web::get().to(signatures))
         .route("/signatures.json", web::get().to(signatures_json));
     if let Some(root) = root {
@@ -155,6 +157,42 @@ async fn status(request: HttpRequest, report: web::Json<StatusReport>) -> HttpRe
         info!("{peer} page status: {line}");
     }
     HttpResponse::NoContent().finish()
+}
+
+/// What the server knows of the machine it runs on, for a probe page opened on that same machine.
+///
+/// A page opened elsewhere -- a phone on the LAN -- is answered `{"local": false}` alone, as the server's machine
+/// is not the one it runs on. One whose request comes from one of the server's own addresses is answered `{"local":
+/// true}` with the system `os` and CPU architecture `cpu_arch` as a row names them, the logical `cores`, and each field
+/// [`Machine::here`] gives a row: the system's release, the CPU, and the device as its system names it. The page fills
+/// these in for its visitor.
+#[expect(
+    clippy::future_not_send,
+    reason = "actix runs each handler on its worker's own thread, and the request it takes is not Send"
+)]
+async fn machine(request: HttpRequest) -> HttpResponse {
+    let local = match request.peer_addr().map(|peer| is_own_address(peer.ip())) {
+        Some(Ok(own)) => own,
+        None => false,
+        Some(Err(error)) => return HttpResponse::InternalServerError().body(error.to_string()),
+    };
+    if !local {
+        return HttpResponse::Ok().json(json!({ "local": false }));
+    }
+    match Machine::here("") {
+        Ok(here) => {
+            let (system, cpu_arch) = HERE;
+            let cores = std::thread::available_parallelism().map_or(0, std::num::NonZero::get);
+            HttpResponse::Ok().json(json!({
+                "local": true,
+                "os": system,
+                "cpu_arch": cpu_arch,
+                "cores": cores,
+                "fields": here.fields(),
+            }))
+        }
+        Err(error) => HttpResponse::InternalServerError().body(error.to_string()),
+    }
 }
 
 /// The status lines a probe page posts once its run is over.

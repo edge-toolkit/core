@@ -151,6 +151,70 @@ fn module_runs_successfully(#[case] module: &str, #[case] language: Language) {
     collect_module_coverage(&server);
 }
 
+/// The graphics-info module fills the GPU's memory under Deno when its query asks, and logs how that ended.
+///
+/// It fills up to `GPU_PROBE_MEMORY_FILL` mebibytes, 256 where that is unset and with no bound where it is 0, and logs
+/// the mebibytes and buffers it reached beside the WebGPU error that stopped it, word for word, or the problem that
+/// left it no device. A small bound keeps a run on a shared runner short; 0 is for measuring a machine by hand. The
+/// outcome is read from the log rather than storage: on a GB10 the hub had dropped the agent by the time an unbounded
+/// fill ended, and refused its upload with a 403.
+#[test]
+fn graphics_info_fills_gpu_memory() {
+    if !mise_env_includes(Language::Rust) {
+        println!("skipping et-ws-graphics-info: requires the `rust` mise env, not loaded");
+        return;
+    }
+    let env: FillEnv = serde_env::from_env().unwrap();
+    let search = format!("memory-fill={}", env.gpu.probe_memory_fill);
+    let server = et_ws_test_server::start();
+    // The module logs each buffer as it takes it, so its output is shown whatever the outcome: it is how far a fill the
+    // system killed got.
+    let output = run_runner_with_query("et-ws-graphics-info", &server.ws_url, 900, &search);
+    let stdout = String::from_utf8_lossy(&output.stdout);
+    println!("--- stdout ---\n{stdout}");
+    println!("--- stderr ---\n{}", String::from_utf8_lossy(&output.stderr));
+    assert!(output.status.success());
+    let outcome = stdout
+        .lines()
+        .find_map(|line| line.split_once("[graphics-info] memory fill: {"))
+        .map(|(_, rest)| format!("{{{rest}"))
+        .unwrap();
+    let fill: serde_json::Value = serde_json::from_str(&outcome).unwrap();
+    println!("graphics-info memory fill: {fill}");
+    assert!(fill["mib"].is_u64() || fill["problem"].is_string());
+    #[cfg(feature = "coverage")]
+    collect_module_coverage(&server);
+}
+
+/// The variables [`graphics_info_fills_gpu_memory`] reads.
+#[derive(Default, serde::Deserialize)]
+struct FillEnv {
+    /// The `GPU_*` variables.
+    #[serde(default)]
+    gpu: FillGpu,
+}
+
+/// The `GPU_*` variables [`graphics_info_fills_gpu_memory`] reads.
+#[derive(serde::Deserialize)]
+struct FillGpu {
+    /// `GPU_PROBE_MEMORY_FILL`: the most the fill holds, in mebibytes, or 0 for no bound.
+    #[serde(default = "default_memory_fill")]
+    probe_memory_fill: u32,
+}
+
+impl Default for FillGpu {
+    fn default() -> Self {
+        Self {
+            probe_memory_fill: default_memory_fill(),
+        }
+    }
+}
+
+/// The mebibytes the graphics-info fill holds where `GPU_PROBE_MEMORY_FILL` is unset: one default-sized buffer.
+const fn default_memory_fill() -> u32 {
+    256
+}
+
 /// Propose what the graphics-info module stored of every WebGPU probe set, found under the hub's `storage` root.
 ///
 /// Each set that answered becomes a submission seen at a row of this machine, running Deno through this runner, and is
@@ -636,9 +700,14 @@ fn r_module_load_fails(#[case] module: &str, #[case] language: Language) {
 
 /// Spawn one `et-ws-web-runner` against `ws_url` and return its captured output.
 ///
-/// `timeout_secs` is passed as `RUNNER_TIMEOUT` (a duration, e.g. `120s`); the multi-agent harness bumps it because two
-/// cold V8 starts contending for the same box widen the discovery window past the single-agent budget.
+/// `timeout_secs` is passed as `RUNNER_TIMEOUT` (a duration, e.g. `120s`); the multi-agent harness bumps it
+/// because two cold V8 starts contending for the same box widen the discovery window past the single-agent budget.
 fn run_runner(module: &str, ws_url: &str, timeout_secs: u32) -> std::process::Output {
+    run_runner_with_query(module, ws_url, timeout_secs, "")
+}
+
+/// [`run_runner`], giving the module `location_search` as the query it sees as `location.search`.
+fn run_runner_with_query(module: &str, ws_url: &str, timeout_secs: u32, location_search: &str) -> std::process::Output {
     let bin = env!("CARGO_BIN_EXE_et-ws-web-runner");
     // ET_TEST_COVERAGE, when set by the coverage workflow, is inherited by the child (Command keeps the parent env), so
     // the Pyodide shims collect coverage into ws-server storage -- no explicit forwarding needed.
@@ -647,6 +716,7 @@ fn run_runner(module: &str, ws_url: &str, timeout_secs: u32) -> std::process::Ou
         .env("WS_SERVER_URL", ws_url)
         .env("RUNNER_TIMEOUT", format!("{timeout_secs}s"))
         .env("DENO_WEBGPU_BACKEND", deno_backend())
+        .env("LOCATION_SEARCH", location_search)
         .output()
         .unwrap()
 }

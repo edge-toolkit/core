@@ -43,7 +43,7 @@ const FIXED_FUNCTION_PROBES: [&str; 9] = [
 #[test]
 fn the_canvas_fingerprints_name_their_hash_words() {
     assert_eq!(result_names(CANVAS), ["lane0", "lane1", "lane2", "lane3"]);
-    assert_eq!(result_names(CANVAS_BROWSERLEAKS), ["md5"]);
+    assert_eq!(result_names(CANVAS_BROWSERLEAKS), ["md5", "pixels"]);
 }
 
 #[test]

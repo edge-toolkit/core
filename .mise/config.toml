@@ -176,6 +176,8 @@ ripgrep = "latest"
 # goawk: the awk that tasks invoke as `goawk` in place of the host's awk.
 "github:benhoyt/goawk" = "latest"
 "github:caldempsey/parfit" = "latest"
+# recur: retries a command with exponential backoff and jitter, used by lychee-check alone.
+"github:dbohdan/recur" = "latest"
 "github:grok-rs/waitup" = "latest"
 # jscpd: the cross-language copy/paste detector behind jscpd-check.
 # Upstream ships prebuilt tarballs for every tier-1 and tier-2 triple, so the github (ubi) backend covers all five
@@ -2814,10 +2816,13 @@ shell = "{{ vars.task_shell }}"
 #
 # One scan of the whole installs directory rather than one per tool, so each finding is reported at a path that
 # starts with the tool's install directory, which is what lets config/trivyignore.yaml scope an accepted finding
-# to the one tool it was reviewed for. Every install the current config does not select is skipped: older
-# versions left behind by a bump, the version-alias symlinks, tools from a `MISE_ENV` that is not loaded, and the
-# operator's own global tools. So the scan sees exactly the tool set `mise install` produced for this checkout,
-# and loading more envs (`MISE_ENV`, as `install-all` does) widens it to their tools.
+# to the one tool it was reviewed for. The tools are read with every env loaded, as `install-all` loads them, so a
+# tool in an env the caller's `MISE_ENV` leaves out is still scanned wherever it is installed. Every other install is
+# skipped: older versions left behind by a bump, the version-alias symlinks, and the operator's own global tools.
+#
+# `--fresh-db` deletes trivy's vulnerability and Java databases first, so the scan downloads them as a CI runner does.
+# A local database is refreshed only once its next-update time passes, so an advisory published since it was fetched
+# fails CI while a local run still passes.
 #
 # Only HIGH and CRITICAL fail it, and only the vulnerability scanner runs: the secret scanner reports the test
 # keys every toolchain ships in its own test suites, none of which is a credential of ours. Known findings are
@@ -2831,8 +2836,12 @@ shell = "{{ vars.task_shell }}"
 description = "Fail on HIGH or CRITICAL vulnerabilities inside the mise-installed tools"
 run = """
 ignorefile="$PWD/config/trivyignore-tools.yaml"
+if [ "${usage_fresh_db:-false}" = true ]; then
+  trivy clean --vuln-db --java-db
+fi
 # The root is mise's config_root rather than `$PWD`, which bash spells `/c/...` on Windows.
-keep=$(mise ls --current --installed --json | yq -p json -o tsv '.[] | .[] | [.install_path, .source.path]' |
+installed=$(MISE_ENV="$ALL_LANGS,webprobe" mise ls --current --installed --json)
+keep=$(echo "$installed" | yq -p json -o tsv '.[] | .[] | [.install_path, .source.path]' |
   repo_root='{{ config_root }}' goawk -f .mise/trivy-tools-check.awk)
 if [ -z "$keep" ]; then
   echo "trivy-tools-check: mise reports no installed tool from this repository's config" >&2
@@ -2851,6 +2860,7 @@ done
 trivy rootfs "$@" .
 """
 shell = "{{ vars.task_shell }}"
+usage = 'flag "--fresh-db" help="Delete the local vulnerability databases first, so the scan starts as CI does"'
 
 [tasks.repo-check]
 description = "Repository-wide checks no file-at-a-time linter can do (commit hashes, typos ignores, ...)"
@@ -2883,18 +2893,27 @@ dashboard='^https://codecov\\.io/gh/edge-toolkit/core$'
 # A file the branch adds 404s there until it merges, and one the branch deletes still resolves there, so the live
 # check reports the first and misses the second. The file URL takes the same cross-platform form as taplo-check's.
 blob='^https://github\\.com/edge-toolkit/core/blob/main/(.*)$ '"file:///${PWD#/}/\\$1"
-# Commit URLs are left to the last pass, the only one that accepts a 503.
-# github.com sometimes answers an anonymous request for a commit page with a 503 whose whole body is "The server is
-# unavailable at this time. Please wait a few minutes before you try again.", then serves the page seconds later.
-# No lychee release yet retries a rejected status other than 429, so `max_retries` never reaches the 503 and each one
-# failed the run, as
+# Commit URLs are left to the last pass, which reads them from every input.
+commit='^https://github\\.com/[^/]+/[^/]+/commit/[0-9a-f]{7}'
+# Each pass is rerun with backoff while lychee exits 2, its code for a link that failed.
+# Some hosts answer a request with a 5xx and serve the same URL seconds later, and no lychee release yet retries a
+# rejected status other than 429, so `max_retries` never reaches it. github.com answers an anonymous request for a
+# commit page that way, with a 503 whose whole body is "The server is unavailable at this time. Please wait a few
+# minutes before you try again.", which failed the run as
 #   [503] https://github.com/edge-toolkit/core/commit/1e323acb7fc433b66efed904b3b30ab3216dbf90 (at 794:26) |
 #   Rejected status code: 503 Service Unavailable
-# did for 17 URLs at https://github.com/edge-toolkit/core/actions/runs/44655339345/job/136020043372 on
-# https://github.com/edge-toolkit/core/commit/52a65e4960a9936a0f795e0c63ddc9762af6294a. A hash naming no commit
-# still fails, since github.com answers it with 404. Drop the 503 once a lychee release carries
-# https://github.com/lycheeverse/lychee/pull/2324, which retries every transient status.
-commit='^https://github\\.com/[^/]+/[^/]+/commit/[0-9a-f]{7}'
+# did for 17 URLs at https://github.com/edge-toolkit/core/actions/runs/44655339345/job/136020043372. The README's
+# OSS Insight panel, drawn on each request, did the same with a 500 as
+#   [500] https://next.ossinsight.io/widgets/official/compose-last-28-days-stats/thumbnail.png?repo_id=1197863845
+#   (at 13:2) | Rejected status code: 500 Internal Server Error
+# at https://github.com/edge-toolkit/core/actions/runs/44671195982/job/136072314116.
+# A rerun checks again only what the cache holds no lasting result for, which `cache_exclude_status` in the lychee
+# config makes the transient statuses. Any other exit code is a usage or input error that a rerun cannot fix, so it
+# ends the run at once. Drop the rerun once a lychee release carries https://github.com/lycheeverse/lychee/pull/2324,
+# which retries every transient status itself.
+links() {
+  recur --attempts 4 --delay 10s --backoff 2s --max-delay 2m --jitter 0,5s --condition 'code != 2' -- lychee "$@"
+}
 # The Markdown files are named by git, not globbed.
 # lychee walks a glob through target/ before `exclude_path` drops anything, and follows a symlink there out of the
 # repo. A scratch mise state dir links its trusted-config entries to the home directory, and the walk looped through
@@ -2910,7 +2929,7 @@ done)
 with_globs() {
   # $md is a newline-separated path list, split into one argument per path by design.
   # shellcheck disable=SC2086
-  lychee --config "$cfg" "$@" $md 'libs/**/*.rs' 'modules/**/*.rs' 'services/**/*.rs' 'utilities/**/*.rs'
+  links --config "$cfg" "$@" $md 'libs/**/*.rs' 'modules/**/*.rs' 'services/**/*.rs' 'utilities/**/*.rs'
 }
 set -- --exclude "$dashboard" --exclude "$commit" --remap "$blob"
 with_globs "$@"
@@ -2918,7 +2937,7 @@ with_globs "$@"
 src=$(git ls-files -- libs services utilities | rg '\\.(py|js|mjs|ts|dart|kt|cs|java|zig|c|cpp|h)$')
 # $src is a newline-separated path list, split into one argument per path by design.
 # shellcheck disable=SC2086
-lychee --config "$cfg" "$@" $src
+links --config "$cfg" "$@" $src
 # Everything except the commit URLs is excluded on the last pass, by `--exclude .*` with `--include` winning.
 # The config, workflow and Dockerfile inputs hold links this repo does not otherwise own -- release-asset bases
 # joined to a filename at run time, doc placeholders, a regex quoted inside a comment -- and none of them is a URL a
@@ -2930,7 +2949,7 @@ gha=".github/workflows/*.yaml .github/actions/*/*.yaml"
 # The flag patterns stay quoted while the glob lists are deliberately split and expanded by the shell.
 # `--exclude .*` unquoted is a glob the shell resolves against the working directory, which hands lychee every
 # dotfile as an input -- including its own `.lycheecache`, whose every line then reads as a broken URL.
-set -- --scheme https --accept '200..=299,429,503' --exclude '.*' --include "$commit"
+set -- --scheme https --exclude '.*' --include "$commit"
 # shellcheck disable=SC2086
 with_globs "$@" $src $conf $gha Dockerfile*
 """

@@ -17,6 +17,21 @@
     select {
       font: inherit;
     }
+    fieldset#questions {
+      display: block;
+    }
+    .ask {
+      margin: 0.6rem 0;
+    }
+    .ask label {
+      font-weight: 600;
+      margin-right: 0.5rem;
+    }
+    .ask .where {
+      display: block;
+      font-size: 0.85rem;
+      opacity: 0.8;
+    }
     section {
       border-top: 1px solid #8886;
       margin-top: 1rem;
@@ -58,6 +73,60 @@
       border-radius: 0.4rem;
       padding: 0.5rem 0.8rem;
     }
+    table.facts {
+      border-collapse: collapse;
+      width: 100%;
+      margin: 0.5rem 0;
+    }
+    table.facts th,
+    table.facts td {
+      text-align: left;
+      vertical-align: top;
+      padding: 0.25rem 0.6rem 0.25rem 0;
+      border-bottom: 1px solid #8883;
+      overflow-wrap: anywhere;
+    }
+    table.facts th {
+      font-weight: 600;
+      white-space: nowrap;
+    }
+    table.facts .source,
+    .side {
+      color: #888;
+      font-size: 0.85rem;
+    }
+    table.facts th .chip {
+      display: block;
+      width: max-content;
+      margin-top: 0.2rem;
+      font-weight: normal;
+    }
+    .chip {
+      display: inline-block;
+      padding: 0 0.45rem;
+      border-radius: 0.6rem;
+      font-size: 0.85rem;
+      white-space: nowrap;
+    }
+    .chip.good {
+      background: #2a72;
+      color: var(--good, #2a7);
+    }
+    .chip.partial,
+    .chip.new {
+      background: #c802;
+      color: #b70;
+    }
+    .chip.bad {
+      background: #c332;
+      color: var(--bad);
+    }
+    .chip.unknown {
+      background: #8882;
+    }
+    #send ul {
+      padding-left: 1.2rem;
+    }
     </style>
   </head>
   <body>
@@ -81,14 +150,6 @@
       </svg>
     </a>
     <h1>GPU Probe</h1>
-    <p class="lede">
-      This page runs small probes on your device's GPU through WebGL and WebGPU
-      -- shader arithmetic, clears, blending and canvas drawing -- and reads
-      back the exact results, which differ slightly between GPUs, drivers and
-      browsers. It says whether the registry already knows your device. The
-      results are sent only when you choose to, though a probe server serving
-      this page is told how the run went, its canvas results among it.
-    </p>
     <nav id="tabs" role="tablist">
       <button
         id="tab-fingerprint"
@@ -110,110 +171,161 @@
       </button>
     </nav>
     <div id="view-fingerprint" role="tabpanel">
+      <p class="lede">
+        Probes the GPU through WebGL and WebGPU, and names what the results
+        identify.
+      </p>
       <div id="progress" class="card">
         <span id="spinner" class="spinner" aria-hidden="true"></span>
         <p id="status" role="status">Loading the probes...</p>
+        <details id="submitted" hidden>
+          <summary>What each probe set added</summary>
+          <pre id="submitted-lines"></pre>
+        </details>
       </div>
       <p id="memory" hidden></p>
-      <div id="verdict" class="card" hidden>
+      <section id="facts-card" class="card" hidden>
+        <h2>What your browser reports</h2>
+        <table id="identity-table" class="facts"></table>
+        <ul id="fact-conflicts" class="note bad" hidden></ul>
+        <details>
+          <summary id="facts-summary">Every fact the page read</summary>
+          <div id="facts-groups"></div>
+        </details>
+      </section>
+      <section id="verdict" class="card" hidden>
         <h2 id="verdict-title"></h2>
         <p id="verdict-detail"></p>
-        <ul id="verdict-devices"></ul>
-        <p id="verdict-welcome"></p>
-      </div>
-      <p>
-        <label for="device">Your device</label>
-        <input id="device" size="36" placeholder="its make and model">
-      </p>
-      <details id="row-details">
-        <summary>Where this was measured</summary>
-        <form id="seen">
-          <fieldset>
-            <legend>
-              The part of a registry row every GPU below shares
-            </legend>
-            <label for="browser">browser</label><input id="browser">
-            <label for="browser_version">browser_version</label><input
-              id="browser_version"
-            >
-            <label for="os">os</label><input id="os" list="os-names">
-            <datalist id="os-names">
-              <option>linux</option>
-              <option>macos</option>
-              <option>windows</option>
-              <option>android</option>
-              <option>ios</option>
-            </datalist>
-            <label for="os_version">os_version</label><input id="os_version">
-            <label for="cpu_arch">cpu_arch</label><input id="cpu_arch">
-            <label for="window">window</label><input
-              id="window"
-              list="window-names"
-              value="normal"
-            >
-            <datalist id="window-names">
-              <option>normal</option>
-              <option>private</option>
-            </datalist>
-            <label for="defence">defence</label><input id="defence" size="40">
-            <label for="environment">environment</label><input
-              id="environment"
-              size="40"
-            >
-          </fieldset>
-        </form>
-      </details>
-      <p>
-        <button id="submit-all" disabled hidden>Submit every probe set</button>
-      </p>
-      <div id="propose" hidden>
-        <h2>Send the results</h2>
+        <table id="comparison" class="facts">
+          <tbody id="comparison-rows"></tbody>
+        </table>
+        <p id="comparison-note" class="note"></p>
+      </section>
+      <section id="send" class="card" hidden>
+        <h2 id="send-title">Send what is new</h2>
         <p id="judged"></p>
-        <details id="sightings" hidden>
-          <summary>Known signatures first seen here</summary>
-          <ul id="sightings-list"></ul>
-        </details>
+        <ul id="sightings-list"></ul>
+        <p id="withheld" class="note" hidden></p>
+        <fieldset id="questions">
+          <legend>About this machine</legend>
+          <p class="note" id="machine-note" hidden></p>
+          <p class="note" id="questions-intro"></p>
+          <div class="ask" id="ask-device">
+            <label for="device">Device</label><input
+              id="device"
+              size="32"
+              placeholder="make and model"
+              aria-describedby="where-device"
+            >
+            <span class="where" id="where-device"></span>
+          </div>
+          <div class="ask" id="ask-os_version" hidden>
+            <label for="os_version">System version</label><input
+              id="os_version"
+              size="20"
+              aria-describedby="where-os_version"
+            >
+            <span class="where" id="where-os_version"></span>
+          </div>
+          <div class="ask" id="ask-cpu_version" hidden>
+            <label for="cpu_version">Processor</label><input
+              id="cpu_version"
+              size="28"
+              aria-describedby="where-cpu_version"
+            >
+            <span class="where" id="where-cpu_version"></span>
+          </div>
+          <div class="ask" id="ask-fork" hidden>
+            <label for="fork">Which Firefox</label>
+            <select id="fork" aria-describedby="where-fork">
+              <option value="firefox">Firefox</option>
+              <option value="librewolf">LibreWolf</option>
+              <option value="mullvad-browser">Mullvad Browser</option>
+              <option value="tor-browser">Tor Browser</option>
+            </select>
+            <span class="where" id="where-fork">
+              These all report themselves as Firefox. The name is on the app's
+              icon and in the menu (three lines) under Help, About.
+            </span>
+          </div>
+          <div class="ask" id="ask-fork_version" hidden>
+            <label for="fork_version">Its version</label><input
+              id="fork_version"
+              size="12"
+              aria-describedby="where-fork_version"
+            >
+            <span class="where" id="where-fork_version"></span>
+          </div>
+          <div class="ask" id="ask-window">
+            <label><input
+                id="private"
+                type="checkbox"
+                aria-describedby="where-private"
+              > This is a private (incognito) window</label>
+            <span class="where" id="where-private">
+              A private window is the one opened from the browser's menu as
+              Private or Incognito, usually with a dark frame or a mask icon.
+            </span>
+          </div>
+          <div class="ask" id="ask-defence" hidden>
+            <label for="defence-choice">Fingerprinting protection</label>
+            <select id="defence-choice" aria-describedby="where-defence">
+            </select>
+            <span class="where" id="where-defence"></span>
+          </div>
+          <input id="browser" type="hidden">
+          <input id="browser_version" type="hidden">
+          <input id="os" type="hidden">
+          <input id="cpu_arch" type="hidden" value="unknown">
+          <input id="window" type="hidden" value="normal">
+          <input id="defence" type="hidden">
+          <input id="environment" type="hidden">
+        </fieldset>
+        <div id="propose" hidden>
+          <p id="iphone-note" hidden class="note bad">
+            On an iPhone or iPad with the GitHub app installed, these links open
+            in the app, which drops the filled-in results and leaves the file
+            empty. Long-press a link and choose "Open in Safari", or download
+            the file below and email it.
+          </p>
+          <ol id="proposals"></ol>
+          <p id="more" hidden class="note">
+            GitHub takes one file from a link, and a link only so long, so the
+            GPUs are split across files: each link opens a pull request of its
+            own.
+          </p>
+          <details>
+            <summary>How sending works</summary>
+            <p>
+              Each link opens GitHub's page for adding a file to the registry,
+              with these results filled in, which needs a GitHub account. GitHub
+              makes a copy of the repository for you, and opens a pull request
+              with the file when you press "Propose changes".
+            </p>
+            <p>
+              Without a GitHub account, download each file instead and email it
+              to
+              <a
+                href="mailto:john.vandenberg@curtin.edu.au?subject=GPU%20Probe%20results"
+              >john.vandenberg@curtin.edu.au</a>.
+            </p>
+            <p>
+              To submit more data than a browser can measure, read the
+              <a
+                href="https://github.com/edge-toolkit/core/blob/main/libs/gpu-probe/README.md"
+              >et-gpu-probe README</a>.
+            </p>
+          </details>
+        </div>
         <p>
-          <label><input type="checkbox" id="everything"> Also send the probe
-            sets the registry already records</label>
+          <button id="submit-all" disabled hidden>Submit to this server</button>
         </p>
-        <p id="iphone-note" hidden class="note bad">
-          On an iPhone or iPad with the GitHub app installed, these links open
-          in the app, which drops the filled-in results and leaves the file
-          empty. Long-press a link and choose "Open in Safari", or download the
-          file below and email it.
-        </p>
-        <ol id="proposals"></ol>
-        <p id="more" hidden class="note">
-          GitHub takes one file from a link, and a link only so long, so the
-          GPUs are split across files: each link opens a pull request of its
-          own.
-        </p>
-        <details>
-          <summary>How sending works</summary>
-          <p>
-            Each link opens GitHub's page for adding a file to the registry,
-            with these results filled in, which needs a GitHub account. GitHub
-            makes a copy of the repository for you, and opens a pull request
-            with the file when you press "Propose changes".
-          </p>
-          <p>
-            Without a GitHub account, download each file instead and email it to
-            <a
-              href="mailto:john.vandenberg@curtin.edu.au?subject=GPU%20Probe%20results"
-            >john.vandenberg@curtin.edu.au</a>.
-          </p>
-          <p>
-            To submit more data than a browser can measure, read the
-            <a
-              href="https://github.com/edge-toolkit/core/blob/main/libs/gpu-probe/README.md"
-            >et-gpu-probe README</a>.
-          </p>
-        </details>
-      </div>
-      <h2 id="gpus-heading" hidden>What each GPU answered</h2>
-      <p id="missing" class="note" hidden></p>
-      <div id="gpus"></div>
+      </section>
+      <details id="gpus-section" hidden>
+        <summary id="gpus-heading">What each GPU answered</summary>
+        <p id="missing" class="note" hidden></p>
+        <div id="gpus"></div>
+      </details>
     </div>
     <div id="view-memory" role="tabpanel" hidden>
       <div class="card">
@@ -281,7 +393,12 @@
             instead (<a href="https://bugs.webkit.org/show_bug.cgi?id=333438"
             >WebKit bug 333438</a>, likely fixed by
             <a href="https://github.com/WebKit/WebKit/pull/40155"
-            >PR #40155</a>).
+            >PR #40155</a>). Chrome and Edge do not either: they lose the device
+            instead, which ends WebGPU in every tab, not only this one (<a
+              href="https://issues.chromium.org/issues/40941407"
+            >Chromium issue 40941407</a>). On the Android phones tested, a run
+            ended the foreground app or crashed the phone, which can take other
+            apps with it.
           </p>
         </div>
         <div id="oom-unsupported" hidden>

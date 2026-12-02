@@ -180,6 +180,13 @@ jobs:
           LANE: ${{ matrix.os }}
         run: mise run flakiness-upload rust "$LANE" target/nextest/ci/junit.xml
 
+      # `mise run test` runs the JavaScript unit tests too, as test:js, which writes its own JUnit report.
+      - name: Upload JavaScript test results to flakiness.io (OIDC)
+        if: ${{ !cancelled() && hashFiles('target/jstest/junit-js.xml') != '' }}
+        env:
+          LANE: ${{ matrix.os }}
+        run: mise run flakiness-upload javascript "$LANE" target/jstest/junit-js.xml
+
   # Alternate-compiler Windows lanes, one per mise target env (.mise/config.<compiler>.toml).
   # `msvc` builds et-ws-web-runner against the native rusty_v8 prebuilt with the portable MSVC toolchain;
   # `mingw` links that msvc archive into an x86_64-pc-windows-gnu binary with winlibs GCC. Separate from

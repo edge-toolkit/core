@@ -9,18 +9,40 @@
 )]
 
 use std::collections::BTreeMap;
+use std::net::IpAddr;
+#[cfg(target_os = "linux")]
+use std::path::Path;
+#[cfg(any(target_os = "macos", windows))]
+use std::process::Command;
+use std::sync::OnceLock;
 
-use sysinfo::{CpuRefreshKind, RefreshKind, System};
+#[cfg(any(target_os = "macos", windows))]
+use command_error::CommandExt as _;
+use sysinfo::{CpuRefreshKind, Networks, RefreshKind, System};
 
 use crate::config::{self, Config};
 use crate::registry::row;
 
+/// The operating system and CPU architecture this runs on, as a registry row names them.
+pub const HERE: (&str, &str) = (std::env::consts::OS, std::env::consts::ARCH);
+
+/// What firmware writes where it was never told a value, which names nothing.
+const PLACEHOLDERS: [&str; 7] = [
+    "",
+    "default string",
+    "o.e.m.",
+    "system manufacturer",
+    "system product name",
+    "system version",
+    "to be filled by o.e.m.",
+];
+
 /// The environment variables that are driver settings, by the prefix each starts with.
 ///
 /// Each can change what a GPU answers without anything else about the row changing -- `INTEL_DEBUG=nofc` turns Mesa's
-/// Intel fast clears off, `VK_ICD_FILENAMES` picks the Vulkan driver, `__EGL_VENDOR_LIBRARY_FILENAMES` the vendor
-/// glvnd loads for OpenGL, `WGPU_BACKEND` the API wgpu opens -- so each is as much a part of where a signature was seen
-/// as the driver's version.
+/// Intel fast clears off, `VK_ICD_FILENAMES` picks the Vulkan driver, `__EGL_VENDOR_LIBRARY_FILENAMES` the vendor glvnd
+/// loads for OpenGL, `WGPU_BACKEND` the API wgpu opens -- so each is as much a part of where a signature was seen as
+/// the driver's version.
 pub const DRIVER_SETTINGS: [&str; 24] = [
     "AMD_", "ANV_", "DRI_", "DXVK_", "EGL_", "GALLIUM_", "INTEL_", "IRIS_", "LIBGL_", "LP_", "MESA_", "METAL_", "MTL_",
     "MVK_", "NV_", "RADV_", "RUSTICL_", "VK_", "WGPU_", "ZINK_", "__EGL_", "__GLX_", "__GL_", "__NV_",
@@ -47,6 +69,9 @@ pub enum MachineError {
     /// The environment could not be read.
     #[error("the environment could not be read: {0}")]
     Env(#[from] serde_env::Error),
+    /// The machine's network interfaces could not be listed.
+    #[error("the network interfaces could not be listed: {0}")]
+    Networks(#[from] sysinfo::Error),
 }
 
 /// The fields a row takes from the machine a measurement ran on, each one known.
@@ -59,13 +84,19 @@ pub struct Machine {
 impl Machine {
     /// This machine, named `device` unless it is a GitHub Actions runner, which is named by its image instead.
     ///
-    /// An empty `device` names the machine `GPU_PROBE_DEVICE` gives. A field whose value the system does not give is
-    /// left out, as is `device` when neither names one and this is no runner, and `environment` when no driver setting
-    /// is in force.
+    /// An empty `device` names the machine `GPU_PROBE_DEVICE` gives, and with neither, the make and model its system
+    /// names, as [`detected_device`] reads them. A field whose value the system does not give is left out, as is
+    /// `device` when nothing names one and this is no runner, and `environment` when no driver setting is in force.
     pub fn here(device: &str) -> Result<Self, MachineError> {
         let env = config::load()?;
         let date = jiff::Timestamp::now().to_zoned(jiff::tz::TimeZone::UTC).date();
-        let mut machine = Self::from_parts(&env, device, &os_version(), &cpu_version(), &date.to_string());
+        // Neither naming one, the machine is named as its system names it.
+        let named = if device.trim().is_empty() && env.gpu.probe_device.trim().is_empty() {
+            detected_device()
+        } else {
+            device.to_owned()
+        };
+        let mut machine = Self::from_parts(&env, &named, &os_version(), &cpu_version(), &date.to_string());
         let settings = environment(
             std::env::vars_os().filter_map(|(name, value)| Some((name.into_string().ok()?, value.into_string().ok()?))),
         );
@@ -163,6 +194,205 @@ fn os_version() -> String {
         return [System::name().unwrap_or_default(), version].join(" ");
     }
     version
+}
+
+/// Whether `address` is one of this machine's own: a loopback address, or one its network interfaces hold.
+pub fn is_own_address(address: IpAddr) -> Result<bool, MachineError> {
+    let address = address.to_canonical();
+    if address.is_loopback() {
+        return Ok(true);
+    }
+    Ok(Networks::new_with_refreshed_list()?
+        .values()
+        .flat_map(sysinfo::NetworkData::ip_networks)
+        .any(|network| network.addr == address))
+}
+
+/// This machine's make and model as its system names it, or empty where it names none, read once.
+///
+/// macOS gives it through `system_profiler`, Linux through the DMI table firmware fills in, and Windows through the
+/// BIOS key of its registry: [`mac_device`], [`dmi_device`] and [`windows_device`] read each.
+#[must_use]
+pub fn detected_device() -> String {
+    static DETECTED: OnceLock<String> = OnceLock::new();
+    DETECTED.get_or_init(read_device).clone()
+}
+
+/// The make and model macOS names, from `system_profiler`'s hardware overview.
+#[cfg(target_os = "macos")]
+fn read_device() -> String {
+    Command::new("system_profiler")
+        .args(["SPHardwareDataType", "-json"])
+        .output_checked()
+        .map_or_else(
+            |_failed| String::default(),
+            |output| mac_device(&String::from_utf8_lossy(&output.stdout)),
+        )
+}
+
+/// The make and model Linux names, from the DMI table firmware fills in.
+#[cfg(target_os = "linux")]
+fn read_device() -> String {
+    let field = |name: &str| fs_err::read_to_string(Path::new("/sys/class/dmi/id").join(name)).unwrap_or_default();
+    dmi_device(&Dmi::new(
+        &field("sys_vendor"),
+        &field("product_name"),
+        &field("product_version"),
+        &field("board_vendor"),
+        &field("board_name"),
+    ))
+}
+
+/// The make and model Windows names, from the BIOS key of its registry.
+#[cfg(windows)]
+fn read_device() -> String {
+    Command::new("reg")
+        .args(["query", r"HKLM\HARDWARE\DESCRIPTION\System\BIOS"])
+        .output_checked()
+        .map_or_else(
+            |_failed| String::default(),
+            |output| windows_device(&String::from_utf8_lossy(&output.stdout)),
+        )
+}
+
+/// No make and model, on a system with nowhere this reads one from.
+#[cfg(not(any(target_os = "macos", target_os = "linux", windows)))]
+fn read_device() -> String {
+    String::default()
+}
+
+/// The make and model in `profile`, the JSON `system_profiler SPHardwareDataType -json` prints.
+///
+/// An Apple silicon Mac is named by its chip then its name, `M5 Pro MacBook Pro`, as the registry names Macs: the name
+/// alone is shared by every size and year. An Intel Mac, whose name the chip does not tell apart, is named with its
+/// model identifier, `MacBook Pro (MacBookPro16,1)`. Empty where the JSON names no machine.
+#[must_use]
+pub fn mac_device(profile: &str) -> String {
+    let overview = serde_json::from_str::<serde_json::Value>(profile).unwrap_or_default();
+    let field = |name: &str| {
+        overview
+            .pointer(&format!("/SPHardwareDataType/0/{name}"))
+            .and_then(serde_json::Value::as_str)
+            .unwrap_or_default()
+            .trim()
+            .to_owned()
+    };
+    let name = field("machine_name");
+    if name.is_empty() {
+        return String::default();
+    }
+    if let Some(chip) = field("chip_type").strip_prefix("Apple ") {
+        return format!("{chip} {name}");
+    }
+    let model = field("machine_model");
+    if model.is_empty() {
+        return name;
+    }
+    format!("{name} ({model})")
+}
+
+/// What the DMI table says of a machine, each field as the firmware gives it.
+#[derive(Debug, Default)]
+#[non_exhaustive]
+pub struct Dmi {
+    /// Who made the system, `sys_vendor`.
+    pub vendor: String,
+    /// The system's product name, `product_name`.
+    pub product: String,
+    /// The product's version, `product_version`, where Lenovo puts the name it sells the machine by.
+    pub version: String,
+    /// Who made the motherboard, `board_vendor`.
+    pub board_vendor: String,
+    /// The motherboard's name, `board_name`, which names a machine built from parts.
+    pub board: String,
+}
+
+impl Dmi {
+    /// The table giving `vendor`, `product`, `version`, `board_vendor` and `board`, in the order the fields are named.
+    #[must_use]
+    pub fn new(vendor: &str, product: &str, version: &str, board_vendor: &str, board: &str) -> Self {
+        Self {
+            vendor: vendor.to_owned(),
+            product: product.to_owned(),
+            version: version.to_owned(),
+            board_vendor: board_vendor.to_owned(),
+            board: board.to_owned(),
+        }
+    }
+}
+
+/// The make and model `dmi` names: the maker's short name, then the product, `Dell Precision 5570`.
+///
+/// A Lenovo's product name is a part number, so its product version, `ThinkPad X1 Carbon Gen 9`, names it instead. A
+/// machine built from parts, whose firmware leaves the system's fields as placeholders, is named by its motherboard,
+/// `ASUS TUF H370-PRO GAMING`. Empty where nothing is named.
+#[must_use]
+pub fn dmi_device(dmi: &Dmi) -> String {
+    let given = |text: &str| {
+        let trimmed = text.trim();
+        (!PLACEHOLDERS.contains(&trimmed.to_ascii_lowercase().as_str())).then(|| trimmed.to_owned())
+    };
+    let lenovo = maker(&dmi.vendor) == "Lenovo";
+    let product = if lenovo { given(&dmi.version) } else { None }.or_else(|| given(&dmi.product));
+    match (given(&dmi.vendor), product) {
+        (Some(vendor), Some(product)) => made_by(&vendor, &product),
+        (None, Some(product)) => product,
+        (vendor, None) => match (given(&dmi.board_vendor).or(vendor), given(&dmi.board)) {
+            (Some(board_vendor), Some(board)) => made_by(&board_vendor, &board),
+            (None, Some(board)) => board,
+            (Some(_) | None, None) => String::default(),
+        },
+    }
+}
+
+/// The make and model the output of `reg query HKLM\HARDWARE\DESCRIPTION\System\BIOS` names.
+///
+/// It reads the system's maker and product, then its motherboard's, as [`dmi_device`] does.
+#[must_use]
+pub fn windows_device(output: &str) -> String {
+    let value = |name: &str| {
+        output
+            .lines()
+            .find_map(|line| {
+                let mut parts = line.trim().splitn(3, "    ");
+                (parts.next() == Some(name)).then(|| parts.nth(1).unwrap_or_default().trim().to_owned())
+            })
+            .unwrap_or_default()
+    };
+    dmi_device(&Dmi::new(
+        &value("SystemManufacturer"),
+        &value("SystemProductName"),
+        &value("SystemVersion"),
+        &value("BaseBoardManufacturer"),
+        &value("BaseBoardProduct"),
+    ))
+}
+
+/// The short name a maker is known by, for the long one firmware gives: `Dell Inc.` is Dell.
+fn maker(vendor: &str) -> String {
+    let lower = vendor.trim().to_ascii_lowercase();
+    let known = [
+        ("asus", "ASUS"),
+        ("dell", "Dell"),
+        ("hewlett-packard", "HP"),
+        ("hp", "HP"),
+        ("lenovo", "Lenovo"),
+        ("micro-star", "MSI"),
+        ("gigabyte", "Gigabyte"),
+    ];
+    known
+        .iter()
+        .find(|(prefix, _)| lower.starts_with(prefix))
+        .map_or_else(|| vendor.trim().to_owned(), |(_, short)| (*short).to_owned())
+}
+
+/// `product` beside its maker's short name, unless the product already starts with it.
+fn made_by(vendor: &str, product: &str) -> String {
+    let short = maker(vendor);
+    if product.to_ascii_lowercase().starts_with(&short.to_ascii_lowercase()) {
+        return product.to_owned();
+    }
+    format!("{short} {product}")
 }
 
 /// The CPU's model as the system names it, such as `Apple M5 Pro` or `AMD EPYC 7763 64-Core Processor`.

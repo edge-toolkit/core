@@ -7,6 +7,25 @@ Changelog 1.1.0.
 
 ### Added
 
+- Filing a GPU probe sighting that differs from a registry row only in a release outside its `browser_version` range
+  widens that row, through `gpu-probe-fold`, `gpu-probe` and the probe server's `/register` alike, unless another
+  entry records a release inside the widened range answering otherwise. `registry::Outcome` gains `Widened`.
+  `gpu-probe-fold` also compacts what is already filed, through `RegistryTree::compact`: rows that differ only in a
+  release become one range, a row another row of its entry records is dropped, and entries withholding an interface
+  for the same reason are merged into one. `registry::Outcome` gains `Merged` and `Deduplicated`.
+- **Breaking:** a `canvas-browserleaks` signature records `pixels`, the hash of the canvas's values, beside `md5`,
+  the hash of its PNG: `et-gpu-probe`'s `CANVAS_BROWSERLEAKS_RESULTS` names both, and a file of submissions gives
+  both values on that interface's line. Firefox 161 encodes the same pixels as other PNG bytes from one session to the
+  next, so results differing only in `md5`, giving the same `pixels`, are matched as one answer where the entry
+  records that browser already; an entry recorded with no `pixels` is matched by its `md5` alone.
+- **Breaking:** a withheld interface is matched to a registry entry by its `reason` rather than its `label`, in
+  `et-gpu-probe-server` and the probe page alike, so a submission whose label differs is a sighting of the entry
+  giving the same reason.
+- `et-gpu-probe-server` names the machine it runs on as its system does, through `machine::detected_device`:
+  `system_profiler` on macOS, the DMI table on Linux, the BIOS registry key on Windows. `gpu-probe` rows carry it
+  where neither `--device` nor `GPU_PROBE_DEVICE` names one. The server's new `/machine` route gives it, with the
+  system's release, the CPU and its cores, to a probe page whose request comes from one of the server's own addresses,
+  and the page fills them in.
 - `et-gpu-probe` says how much memory a GPU has, two ways. `native::Gpu::api_memory` reads it from the API beneath
   wgpu -- Vulkan's device-local heaps and their `VK_EXT_memory_budget` budget, Metal's recommended working set, or
   DXGI's dedicated video memory -- and says whether it is unified with the system's. `native::Gpu::walk_memory`
@@ -250,6 +269,13 @@ Changelog 1.1.0.
 
 ### Changed
 
+- **Breaking:** a GPU probe registry row's `browser_version` may be a range, its first and last release joined by
+  `to`, as `157.0.8103.80 to 158.0.8127.44`, which takes in every major version between. A reader of
+  `signatures.json` or the curated YAML that compares `browser_version` as one release must read a range.
+- **Breaking:** `et_ws_web_runner::run_module` takes the query its module sees as `location.search`, which
+  `et-ws-web-runner` reads from `LOCATION_SEARCH`; pass `""` for none. `et-ws-graphics-info` reads `memory-fill=<MiB>`
+  from it (0 for no bound, `dirty` for non-compressible data) and stores how the fill ended, in the device's words, as
+  `gpu-memory-fill.json`.
 - **Breaking:** `et-ws-pyo3-runner` no longer exits when it loses its hub. It rejoins under the agent id it held, so it
   keeps its storage bucket and receives the direct messages queued for it, and the module's `on_connect` runs again.
   `PYO3_RECONNECT_TIMEOUT` bounds how long it keeps trying before exiting with an error, which is until the hub is back

@@ -327,10 +327,31 @@ ignore = [
   # ignore-walk 8 require ^9 or ^10. The generator's own minimatch is 3.1.5, older than the flaw, and nothing in the
   # tree calls escape(): glob only re-exports it.
   { id = "GHSA-c859-jr93-m5j4", reason = "expires 2027-01-01" },
-  # tar 7.5.22: synchronous extraction never finishes once any entry of the archive fails.
+  # tar 7.5.23: synchronous extraction never finishes once any entry of the archive fails.
   # Fixed only in 8.0.0, and pacote 21 and node-gyp 12 under @npmcli/arborist 9 require ^7. They unpack a package
   # the generator installs from the registry, which `gen:ws-md` never asks for: it renders a local template.
   { id = "GHSA-25mm-r35j-6hgm", reason = "expires 2027-01-01" },
+  # tar 7.5.23: symlinks escaping the extraction directory, forged PAX headers, and extraction hangs and crashes.
+  # Each is fixed only in 8.0.0 or 8.0.2, which the same ^7 ranges shut out, except GHSA-ph3c-p786-j4rp, fixed in
+  # 7.5.24, which the seven-day release-age hold admits from 2026-12-03. Every one needs an archive extracted, and the
+  # tree unpacks nothing `gen:ws-md` runs, as above.
+  { id = "GHSA-3wwj-8j6r-q339", reason = "expires 2027-01-01" },
+  { id = "GHSA-4pf9-5fpx-xmr6", reason = "expires 2027-01-01" },
+  { id = "GHSA-6wwr-g865-f46r", reason = "expires 2027-01-01" },
+  { id = "GHSA-72fp-85cc-g945", reason = "expires 2027-01-01" },
+  { id = "GHSA-7c32-79xj-j3jp", reason = "expires 2027-01-01" },
+  { id = "GHSA-98v3-7xjr-fg83", reason = "expires 2027-01-01" },
+  { id = "GHSA-ffhw-4r4q-5cwv", reason = "expires 2027-01-01" },
+  { id = "GHSA-gvrf-jx37-rjv5", reason = "expires 2027-01-01" },
+  { id = "GHSA-hqgx-p3r3-2cfg", reason = "expires 2027-01-01" },
+  { id = "GHSA-jmj2-9c5q-vw73", reason = "expires 2027-01-01" },
+  { id = "GHSA-mhqm-9wj8-w7r4", reason = "expires 2027-01-01" },
+  { id = "GHSA-mpg7-vg3p-wc3m", reason = "expires 2027-01-01" },
+  { id = "GHSA-p96f-8xj2-g85p", reason = "expires 2027-01-01" },
+  { id = "GHSA-ph3c-p786-j4rp", reason = "expires 2027-01-01" },
+  { id = "GHSA-qv2w-fc3h-pm27", reason = "expires 2027-01-01" },
+  { id = "GHSA-rgjp-p5j7-w36x", reason = "expires 2027-01-01" },
+  { id = "GHSA-wpwg-r92p-fjjh", reason = "expires 2027-01-01" },
   # hipstr 0.6.0 carries an unsound `Send` impl for its `Local` backend, and the yank that answered it.
   # That backend holds its reference count in a `Cell`, so a `Local`-backed string or byte string moved across
   # threads races on it. Fixed in 0.8.1, and every affected release, 0.5.0 through 0.8.0, was yanked for it; the two

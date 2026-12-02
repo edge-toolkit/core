@@ -1784,6 +1784,40 @@ url = "https://github.com/caldempsey/parfit/releases/download/v0.4.4/parfit-x86_
 url_api = "https://api.github.com/repos/caldempsey/parfit/releases/assets/404472615"
 provenance = "github-attestations"
 
+[[tools."github:dbohdan/recur"]]
+version = "3.3.0"
+backend = "github:dbohdan/recur"
+specifiers = ["latest"]
+
+[tools."github:dbohdan/recur"."platforms.linux-arm64"]
+checksum = "sha256:775b69bfc32e24f0bb1682a3a28dac5eb956b8e2ecc48823106ad5a2de5e24ea"
+checksum_source = "mise-versions"
+url = "https://github.com/dbohdan/recur/releases/download/v3.3.0/recur-v3.3.0-linux-arm64"
+url_api = "https://api.github.com/repos/dbohdan/recur/releases/assets/420490426"
+
+[tools."github:dbohdan/recur"."platforms.linux-x64"]
+checksum = "sha256:6b24252baecc2dca9607f2b5a6694f496d8344e6db2142c1c232daadfdc06f62"
+checksum_source = "mise-versions"
+url = "https://github.com/dbohdan/recur/releases/download/v3.3.0/recur-v3.3.0-linux-amd64"
+url_api = "https://api.github.com/repos/dbohdan/recur/releases/assets/420490453"
+
+[tools."github:dbohdan/recur"."platforms.macos-arm64"]
+checksum = "sha256:1afe94c5f2a026d09c2e1c7b012c6832eab027f2d1e6b5e5e864cdad0edb8106"
+url = "https://github.com/dbohdan/recur/releases/download/v3.3.0/recur-v3.3.0-darwin-arm64"
+url_api = "https://api.github.com/repos/dbohdan/recur/releases/assets/420490435"
+
+[tools."github:dbohdan/recur"."platforms.macos-x64"]
+checksum = "sha256:0159535e031d942616653effc6b20537425959ebbbd65dd8c6deff4e04b8494b"
+checksum_source = "mise-versions"
+url = "https://github.com/dbohdan/recur/releases/download/v3.3.0/recur-v3.3.0-darwin-amd64"
+url_api = "https://api.github.com/repos/dbohdan/recur/releases/assets/420490457"
+
+[tools."github:dbohdan/recur"."platforms.windows-x64"]
+checksum = "sha256:6e03ddc8898ec852de498e46606cc576883c15184978f4a92e086264a81d627c"
+checksum_source = "mise-versions"
+url = "https://github.com/dbohdan/recur/releases/download/v3.3.0/recur-v3.3.0-windows-amd64.exe"
+url_api = "https://api.github.com/repos/dbohdan/recur/releases/assets/420490341"
+
 [[tools."github:esp-rs/espflash"]]
 version = "4.7.0"
 backend = "github:esp-rs/espflash"

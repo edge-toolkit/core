@@ -15,12 +15,18 @@ pub use crate::error::RunnerError;
 
 /// Download, prepare, and run the browser-targeted JS module for `module_name`.
 ///
-/// The ws-server must be running and serving modules at the derived HTTP base.
+/// The ws-server must be running and serving modules at the derived HTTP base. `location_search` is the query the
+/// module sees as `location.search`, without its leading `?`; empty gives it none.
 #[expect(
     clippy::future_not_send,
     reason = "MainWorker is !Send; the caller must use a current_thread tokio runtime"
 )]
-pub async fn run_module(module_name: &str, ws_url: &str, coverage: bool) -> Result<(), RunnerError> {
+pub async fn run_module(
+    module_name: &str,
+    ws_url: &str,
+    location_search: &str,
+    coverage: bool,
+) -> Result<(), RunnerError> {
     // Ensure a rustls crypto provider is installed (needed by deno_tls/deno_fetch). MainWorker bootstrap installs one
     // but the workspace `et-rest-client` we use ahead of MainWorker (to fetch package.json) also wants a provider, so
     // install eagerly here.
@@ -35,7 +41,7 @@ pub async fn run_module(module_name: &str, ws_url: &str, coverage: bool) -> Resu
 
     info!(%entry_url, "running module JS");
 
-    runtime::run_js_module(&entry_url, &http_base, ws_url, rest, coverage).await?;
+    runtime::run_js_module(&entry_url, &http_base, ws_url, location_search, rest, coverage).await?;
     Ok(())
 }
 

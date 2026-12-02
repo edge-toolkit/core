@@ -13,6 +13,12 @@ pub struct Config {
     /// `--liftoff-only`, `--jitless`).
     #[serde(default)]
     pub v8_flags: Option<String>,
+    /// Query string given to the module as `location.search`, from `LOCATION_SEARCH`, without its leading `?`.
+    ///
+    /// A module that reads its options from its page's query, as a browser gives it one, reads them from this under the
+    /// runner: `memory-fill=0` asks `et-ws-graphics-info` to fill the GPU's memory. Empty gives the module no query.
+    #[serde(default)]
+    pub location_search: String,
     /// Runtime activation of the browser-module coverage capture, read from `ET_TEST_COVERAGE`.
     ///
     /// Only present under the `coverage` cargo feature -- the capture code is compiled in only there. When the feature

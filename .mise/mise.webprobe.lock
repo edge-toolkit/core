@@ -65,6 +65,12 @@ checksum = "sha256:a976214b54e7bb108adb83954ba0ce0535f82563add5ff5a28b0e05f88882
 url = "https://github.com/swc-project/swc/releases/download/v1.16.22/swc-win32-x64-msvc.exe"
 url_api = "https://api.github.com/repos/swc-project/swc/releases/assets/713036827"
 
+[[tools."npm:browserstack-local"]]
+version = "1.5.16"
+aube = { path = "locks/mise.webprobe/npm-browserstack-local/1.5.16", digest = "sha256:67643f0bbc91daa3ef66e760699ab34b5b0f2f7d5f77ffe6412fa42ed508d00c" }
+backend = "npm:browserstack-local"
+specifiers = ["latest"]
+
 [[tools."npm:core-js"]]
 version = "3.51.0"
 aube = { path = "locks/mise.webprobe/npm-core-js/3.51.0", digest = "sha256:cc26c4cb15ead38ade4f04782e60ff6fe3b218f990d7aa036f5e39511d4bf334" }

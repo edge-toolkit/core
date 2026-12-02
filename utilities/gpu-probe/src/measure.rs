@@ -23,12 +23,9 @@ use futures_executor::block_on;
 use serde_json::{Map, Value};
 
 use crate::built_info;
-use crate::machine::Machine;
+use crate::machine::{HERE, Machine};
 use crate::registry::{Outcome, RegisterError, RegistryTree, Submission, row};
 use crate::submitted::{ProposeError, name_of, propose};
-
-/// The operating system and CPU architecture this runs on, as a registry row names them.
-const HERE: (&str, &str) = (std::env::consts::OS, std::env::consts::ARCH);
 
 /// The most a memory walk allocates on one adapter: 1 GiB.
 ///

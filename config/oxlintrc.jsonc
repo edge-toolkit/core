@@ -91,9 +91,10 @@
       },
     },
     {
-      // webkit.mjs is a Node script -- the Playwright driver -- so `process` is a host-provided global.
-      // It is declared here the same way the browser host globals are declared for the module shims.
-      "files": ["**/utilities/gpu-probe/webkit.mjs"],
+      // webkit.mjs and browserstack.mjs are Node scripts, so `process` is a host-provided global.
+      // They are the Playwright drivers; it is declared here the same way the browser host globals are declared for
+      // the module shims.
+      "files": ["**/utilities/gpu-probe/webkit.mjs", "**/utilities/gpu-probe/browserstack.mjs"],
       "globals": { "process": "readonly" },
     },
   ],

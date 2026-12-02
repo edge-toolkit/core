@@ -239,6 +239,58 @@ async fn status_as(body: &str, content_type: &str) -> StatusCode {
     served::call_service(&app, request).await.status()
 }
 
+/// What `/machine` answers a page whose request comes from `peer`, or from no address known.
+#[expect(
+    clippy::future_not_send,
+    reason = "actix serves in process on the test's own thread, and its service is not Send"
+)]
+async fn machine_from(peer: Option<&str>) -> Value {
+    let app = service(workspace().path().join("registry"), None).await;
+    let request = served::TestRequest::get().uri("/machine");
+    let request = match peer {
+        Some(address) => request.peer_addr(address.parse().unwrap()),
+        None => request,
+    };
+    served::call_and_read_body_json(&app, request.to_request()).await
+}
+
+#[actix_rt::test]
+async fn a_page_on_the_servers_own_machine_is_told_what_machine_that_is() {
+    let answer = machine_from(Some("127.0.0.1:50000")).await;
+    assert_eq!(answer["local"], Value::Bool(true));
+    assert_eq!(answer["os"], std::env::consts::OS);
+    assert_eq!(answer["cpu_arch"], std::env::consts::ARCH);
+    assert!(answer["cores"].as_u64().is_some_and(|cores| cores > 0));
+    assert!(
+        answer["fields"]["cpu_version"]
+            .as_str()
+            .is_some_and(|cpu| !cpu.is_empty())
+    );
+    assert_eq!(machine_from(Some("[::1]:50000")).await["local"], Value::Bool(true));
+}
+
+#[actix_rt::test]
+async fn a_page_on_another_machine_is_told_nothing_of_the_servers() {
+    for peer in [Some("203.0.113.9:50000"), None] {
+        assert_eq!(machine_from(peer).await, serde_json::json!({ "local": false }));
+    }
+}
+
+#[test]
+fn an_address_the_machines_interfaces_hold_is_its_own() {
+    use et_gpu_probe_server::machine::is_own_address;
+    assert!(is_own_address(IpAddr::V4(Ipv4Addr::LOCALHOST)).unwrap());
+    assert!(!is_own_address(IpAddr::V4(Ipv4Addr::new(203, 0, 113, 9))).unwrap());
+    let interfaces = sysinfo::Networks::new_with_refreshed_list().unwrap();
+    let held = interfaces
+        .values()
+        .flat_map(sysinfo::NetworkData::ip_networks)
+        .map(|network| network.addr);
+    for address in held {
+        assert!(is_own_address(address).unwrap());
+    }
+}
+
 #[actix_rt::test]
 async fn a_page_status_is_logged_and_answered_with_no_content() {
     let lines = r#"{"status": ["Submitted.", "Canvas 2D, canvas: already present"]}"#;

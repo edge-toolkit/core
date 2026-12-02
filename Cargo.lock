@@ -6057,6 +6057,7 @@ dependencies = [
  "actix-web",
  "built",
  "clap",
+ "command-error",
  "cuda-core",
  "document-features",
  "edge-toolkit",

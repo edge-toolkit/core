@@ -4,6 +4,15 @@
 
 ## Environment variables
 
+### `LOCATION_SEARCH`
+
+Type: string. Default: empty.
+
+Query string given to the module as `location.search`, from `LOCATION_SEARCH`, without its leading `?`.
+
+A module that reads its options from its page's query, as a browser gives it one, reads them from this under the runner:
+`memory-fill=0` asks `et-ws-graphics-info` to fill the GPU's memory. Empty gives the module no query.
+
 ### `OTLP_AUTH_PASSWORD`
 
 Type: string.

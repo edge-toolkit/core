@@ -391,9 +391,10 @@ pub fn browserleaks(paths: &ReadPaths) -> Result<Value, CanvasError> {
         let reason = "randomised: toDataURL altered a scene whose every value is known (noise keyed to the session)";
         return Ok(withheld(CANVAS_BROWSERLEAKS, reason, &describe));
     }
+    let [md5, pixels] = CANVAS_BROWSERLEAKS_RESULTS;
     Ok(signature(
         CANVAS_BROWSERLEAKS,
-        &[(CANVAS_BROWSERLEAKS_RESULTS[0].to_owned(), first.hash)],
+        &[(md5.to_owned(), first.hash), (pixels.to_owned(), first.pixels)],
         &describe,
     ))
 }
@@ -436,6 +437,8 @@ struct Reads {
 
 impl Reads {
     /// The reads as a page shows them, opening with `place`.
+    ///
+    /// The fingerprint the first read gives comes next, its MD5 and pixel hash joined as the signature joins them.
     fn line(&self, place: &str) -> String {
         let Self {
             hash,
@@ -444,7 +447,7 @@ impl Reads {
             pixels,
         } = self;
         let changed = against_pixels.changed;
-        format!("{place}: {hash} then {again} on a second read; pixels {pixels}, the PNG differing in {changed} values")
+        format!("{place}: {hash}-{pixels}, then {again} on a second read; the PNG differing in {changed} values")
     }
 }
 

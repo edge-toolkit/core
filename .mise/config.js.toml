@@ -106,6 +106,12 @@ url = "https://github.com/oxc-project/oxc/releases/download/apps_v{{version}}/ox
 # on commit https://github.com/edge-toolkit/core/commit/01a91eb959de4f050289124a6b448c6a372ecfdd at
 # https://github.com/edge-toolkit/core/actions/runs/39880984044/job/120178425913 (check windows-latest lane).
 # Inside the install, aube hoists the platform package into the flat `node_modules/.mise/node_modules` farm.
+# How the JavaScript unit tests run, under Node's own test runner, `node:test`.
+# The paths the probe page imports its modules by are mapped to the files they are served from. Node is the runner, so
+# the tests need no npm package.
+js_test = "node --import ./utilities/gpu-probe/web_paths.mjs --test"
+# The test files, quoted so that Node expands the glob the same way on every system.
+js_test_files = "'utilities/gpu-probe/tests/*.mjs'"
 tsgolint_env = """{% if os() == "windows" -%}
 tsgolint="$$(mise where npm:oxlint-tsgolint)/node_modules/.mise/node_modules/@oxlint-tsgolint/win32-x64"
 export OXLINT_TSGOLINT_PATH="$$tsgolint/tsgolint.exe"
@@ -263,6 +269,36 @@ run = "oxfmt --config config/oxfmtrc.jsonc --check . '!.mise/config*.toml'"
 [tasks.oxfmt-fmt]
 description = "Format JS/TS sources in place (oxfmt)"
 run = "oxfmt --config config/oxfmtrc.jsonc --write . '!.mise/config*.toml'"
+
+[tasks."test:js"]
+description = "Run the JavaScript unit tests (node:test), writing JUnit results to target/jstest/junit-js.xml"
+run = """
+coreutils mkdir -p target/jstest
+set -- --test-reporter=spec --test-reporter-destination=stdout
+set -- "$@" --test-reporter=junit --test-reporter-destination=target/jstest/junit-js.xml
+{{ vars.js_test }} "$@" {{ vars.js_test_files }}
+"""
+shell = "{{ vars.task_shell }}"
+
+[tasks.js-cov]
+description = "Coverage of the JavaScript unit tests -> coverage-js.lcov, plus JUnit results, failing under 100%"
+# Covers the probe page's modules that run without a browser, and holds them at 100%.
+# They are what the page judges against the registry, and what it reads of the browser before any probe runs, which
+# the tests drive through a browser they build as globals. The rest of the page draws and probes the GPU, so it runs
+# only in a browser and is not counted here. The thresholds hold the covered modules at every line, branch and
+# function.
+run = """
+coreutils mkdir -p target/jstest
+set -- --experimental-test-coverage
+set -- "$@" --test-coverage-include=utilities/gpu-probe/src/propose.mjs
+set -- "$@" --test-coverage-include=utilities/gpu-probe/static/facts.js
+set -- "$@" --test-coverage-lines=100 --test-coverage-branches=100 --test-coverage-functions=100
+set -- "$@" --test-reporter=spec --test-reporter-destination=stdout
+set -- "$@" --test-reporter=junit --test-reporter-destination=target/jstest/junit-js.xml
+set -- "$@" --test-reporter=lcov --test-reporter-destination=coverage-js.lcov
+{{ vars.js_test }} "$@" {{ vars.js_test_files }}
+"""
+shell = "{{ vars.task_shell }}"
 
 [tasks.flakiness-upload]
 description = "Upload JUnit test results to flakiness.io"

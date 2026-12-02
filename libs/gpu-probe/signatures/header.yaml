@@ -32,10 +32,14 @@
 #   backend    metal, d3d11, d3d12, vulkan, opengl, opengl-es, none, or unknown
 #   window     normal, private (an incognito window), both (each gave the signature, so one row stands for the two),
 #              or none where no browser was involved
-# and may add, as free text: browser_version, os_version, cpu_version (the chip), gpu_version (the model and driver),
-# driver (the driver's own name for itself, as the graphics API gives it: Vulkan's driverName, such as "Intel
-# open-source Mesa driver" or "NVK", and OpenGL's GL_VENDOR, the nearest OpenGL comes to naming one; backend names the
-# API and not the driver, and one GPU can be reached through several drivers of one API), driver_version and
+# and may add, as free text: browser_version (one release, or a range of them as the first and last joined by " to ",
+# such as "157.0.8103.78 to 158.0.8127.36", which takes in every major version between; a release answering the same
+# on an otherwise identical row widens it, unless another entry records a release the wider range would take in
+# answering otherwise from the same place, when the rows stay apart -- and a range recorded before that answer was is
+# split back into its two ends, so one release has one answer), os_version, cpu_version (the chip), gpu_version (the
+# model and driver), driver (the driver's own name for itself, as the graphics API gives it: Vulkan's driverName, such
+# as "Intel open-source Mesa driver" or "NVK", and OpenGL's GL_VENDOR, the nearest OpenGL comes to naming one; backend
+# names the API and not the driver, and one GPU can be reached through several drivers of one API), driver_version and
 # api_version (the versions the graphics API itself reports for the driver and the device, as the native test prints
 # them, not as a browser or wgpu describes them; OpenGL's driver_version is the vendor's part of GL_VERSION, as
 # given), device (the machine), runtime (what ran the probes where no browser did), environment (each driver setting
