@@ -806,6 +806,151 @@ vulnerabilities:
       cross-spawn 7.0.6; fixed in 7.1.0.
     expired_at: 2027-01-01
 
+  # tar inside node's bundled npm, inside pnpm, and inside the AsyncAPI generator, each unpacking packages with it.
+  # Its flaws need an archive extracted: escapes from the extraction directory, forged headers, and hangs and crashes.
+  # npm and pnpm extract only the packages this repository's lockfiles name, each checked against the integrity hash
+  # recorded there, so an attacker would first need a commit here; the generator's pacote and node-gyp extract nothing,
+  # as `gen:ws-md` renders a local template and installs nothing. Each is fixed only in 8.0.0 or 8.0.2, published from
+  # 2026-11-28, so no release of the three that the seven-day release-age hold admits carries it; CVE-2026-140242 is
+  # fixed in 7.5.24 too, which the hold admits from 2026-12-03. `**` covers npm sitting under `lib/` on Unix but
+  # directly under the install directory on Windows.
+  - id: CVE-2026-140234
+    paths:
+      - "node/24.22.2/**/npm/node_modules/tar/package.json"
+      - "pnpm/11.28.11/dist/node_modules/tar/package.json"
+      - "npm-asyncapi-generator/3.5.0~*/**/tar/package.json"
+    statement: >-
+      tar 7.5.22 and 7.5.23; fixed in 8.0.0.
+    expired_at: 2027-01-01
+  - id: CVE-2026-140235
+    paths:
+      - "node/24.22.2/**/npm/node_modules/tar/package.json"
+      - "pnpm/11.28.11/dist/node_modules/tar/package.json"
+      - "npm-asyncapi-generator/3.5.0~*/**/tar/package.json"
+    statement: >-
+      tar 7.5.22 and 7.5.23; fixed in 8.0.0.
+    expired_at: 2027-01-01
+  - id: CVE-2026-140236
+    paths:
+      - "node/24.22.2/**/npm/node_modules/tar/package.json"
+      - "pnpm/11.28.11/dist/node_modules/tar/package.json"
+      - "npm-asyncapi-generator/3.5.0~*/**/tar/package.json"
+    statement: >-
+      tar 7.5.22 and 7.5.23; fixed in 8.0.0.
+    expired_at: 2027-01-01
+  - id: CVE-2026-140238
+    paths:
+      - "node/24.22.2/**/npm/node_modules/tar/package.json"
+      - "pnpm/11.28.11/dist/node_modules/tar/package.json"
+      - "npm-asyncapi-generator/3.5.0~*/**/tar/package.json"
+    statement: >-
+      tar 7.5.22 and 7.5.23; fixed in 8.0.0.
+    expired_at: 2027-01-01
+  - id: CVE-2026-140239
+    paths:
+      - "node/24.22.2/**/npm/node_modules/tar/package.json"
+      - "pnpm/11.28.11/dist/node_modules/tar/package.json"
+      - "npm-asyncapi-generator/3.5.0~*/**/tar/package.json"
+    statement: >-
+      tar 7.5.22 and 7.5.23; fixed in 8.0.0.
+    expired_at: 2027-01-01
+  - id: CVE-2026-140240
+    paths:
+      - "node/24.22.2/**/npm/node_modules/tar/package.json"
+      - "pnpm/11.28.11/dist/node_modules/tar/package.json"
+      - "npm-asyncapi-generator/3.5.0~*/**/tar/package.json"
+    statement: >-
+      tar 7.5.22 and 7.5.23; fixed in 8.0.2.
+    expired_at: 2027-01-01
+  - id: CVE-2026-140241
+    paths:
+      - "node/24.22.2/**/npm/node_modules/tar/package.json"
+      - "pnpm/11.28.11/dist/node_modules/tar/package.json"
+      - "npm-asyncapi-generator/3.5.0~*/**/tar/package.json"
+    statement: >-
+      tar 7.5.22 and 7.5.23; fixed in 8.0.0.
+    expired_at: 2027-01-01
+  - id: CVE-2026-140242
+    paths:
+      - "node/24.22.2/**/npm/node_modules/tar/package.json"
+      - "pnpm/11.28.11/dist/node_modules/tar/package.json"
+      - "npm-asyncapi-generator/3.5.0~*/**/tar/package.json"
+    statement: >-
+      tar 7.5.22 and 7.5.23; fixed in 7.5.24.
+    expired_at: 2027-01-01
+  - id: CVE-2026-140244
+    paths:
+      - "node/24.22.2/**/npm/node_modules/tar/package.json"
+      - "pnpm/11.28.11/dist/node_modules/tar/package.json"
+      - "npm-asyncapi-generator/3.5.0~*/**/tar/package.json"
+    statement: >-
+      tar 7.5.22 and 7.5.23; fixed in 8.0.0.
+    expired_at: 2027-01-01
+  - id: CVE-2026-140245
+    paths:
+      - "node/24.22.2/**/npm/node_modules/tar/package.json"
+      - "pnpm/11.28.11/dist/node_modules/tar/package.json"
+      - "npm-asyncapi-generator/3.5.0~*/**/tar/package.json"
+    statement: >-
+      tar 7.5.22 and 7.5.23; fixed in 8.0.0.
+    expired_at: 2027-01-01
+  - id: CVE-2026-140246
+    paths:
+      - "node/24.22.2/**/npm/node_modules/tar/package.json"
+      - "pnpm/11.28.11/dist/node_modules/tar/package.json"
+      - "npm-asyncapi-generator/3.5.0~*/**/tar/package.json"
+    statement: >-
+      tar 7.5.22 and 7.5.23; fixed in 8.0.0.
+    expired_at: 2027-01-01
+  - id: CVE-2026-140247
+    paths:
+      - "node/24.22.2/**/npm/node_modules/tar/package.json"
+      - "pnpm/11.28.11/dist/node_modules/tar/package.json"
+      - "npm-asyncapi-generator/3.5.0~*/**/tar/package.json"
+    statement: >-
+      tar 7.5.22 and 7.5.23; fixed in 8.0.0.
+    expired_at: 2027-01-01
+  - id: CVE-2026-140248
+    paths:
+      - "node/24.22.2/**/npm/node_modules/tar/package.json"
+      - "pnpm/11.28.11/dist/node_modules/tar/package.json"
+      - "npm-asyncapi-generator/3.5.0~*/**/tar/package.json"
+    statement: >-
+      tar 7.5.22 and 7.5.23; fixed in 8.0.0.
+    expired_at: 2027-01-01
+  - id: CVE-2026-140249
+    paths:
+      - "node/24.22.2/**/npm/node_modules/tar/package.json"
+      - "pnpm/11.28.11/dist/node_modules/tar/package.json"
+      - "npm-asyncapi-generator/3.5.0~*/**/tar/package.json"
+    statement: >-
+      tar 7.5.22 and 7.5.23; fixed in 8.0.0.
+    expired_at: 2027-01-01
+  - id: CVE-2026-140250
+    paths:
+      - "node/24.22.2/**/npm/node_modules/tar/package.json"
+      - "pnpm/11.28.11/dist/node_modules/tar/package.json"
+      - "npm-asyncapi-generator/3.5.0~*/**/tar/package.json"
+    statement: >-
+      tar 7.5.22 and 7.5.23; fixed in 8.0.0.
+    expired_at: 2027-01-01
+  - id: CVE-2026-140251
+    paths:
+      - "node/24.22.2/**/npm/node_modules/tar/package.json"
+      - "pnpm/11.28.11/dist/node_modules/tar/package.json"
+      - "npm-asyncapi-generator/3.5.0~*/**/tar/package.json"
+    statement: >-
+      tar 7.5.22 and 7.5.23; fixed in 8.0.0.
+    expired_at: 2027-01-01
+  - id: CVE-2026-140252
+    paths:
+      - "node/24.22.2/**/npm/node_modules/tar/package.json"
+      - "pnpm/11.28.11/dist/node_modules/tar/package.json"
+      - "npm-asyncapi-generator/3.5.0~*/**/tar/package.json"
+    statement: >-
+      tar 7.5.22 and 7.5.23; fixed in 8.0.0.
+    expired_at: 2027-01-01
+
   # picomatch inside node's bundled npm, inside pnpm, and inside the AsyncAPI generator and its markdown template.
   # A denial of service from a glob pattern with a single-branch repeated extglob. The patterns both package managers
   # match come from this repository's own package.json and pnpm workspace files, and the generator's from the pinned

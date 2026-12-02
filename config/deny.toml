@@ -351,6 +351,7 @@ ignore = [
   { id = "GHSA-ph3c-p786-j4rp", reason = "expires 2027-01-01" },
   { id = "GHSA-qv2w-fc3h-pm27", reason = "expires 2027-01-01" },
   { id = "GHSA-rgjp-p5j7-w36x", reason = "expires 2027-01-01" },
+  { id = "GHSA-wpwg-r92p-fjjh", reason = "expires 2027-01-01" },
   # hipstr 0.6.0 carries an unsound `Send` impl for its `Local` backend, and the yank that answered it.
   # That backend holds its reference count in a `Cell`, so a `Local`-backed string or byte string moved across
   # threads races on it. Fixed in 0.8.1, and every affected release, 0.5.0 through 0.8.0, was yanked for it; the two

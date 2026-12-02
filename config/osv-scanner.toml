@@ -35,6 +35,7 @@ IgnoredVulns = [
   { id = "GHSA-rgjp-p5j7-w36x", ignoreUntil = 2027-01-01 },
   { id = "GHSA-v5rq-49vh-5v5c", ignoreUntil = 2027-01-01 },
   { id = "GHSA-v88g-cgmw-v5xw", ignoreUntil = 2027-01-01 },
+  { id = "GHSA-wpwg-r92p-fjjh", ignoreUntil = 2027-01-01 },
   { id = "GHSA-x6jw-m9v5-85vh", ignoreUntil = 2027-01-01 },
   { id = "RUSTSEC-2023-0071", ignoreUntil = 2027-01-01 },
   { id = "RUSTSEC-2024-0436", ignoreUntil = 2027-01-01 },

@@ -2816,10 +2816,13 @@ shell = "{{ vars.task_shell }}"
 #
 # One scan of the whole installs directory rather than one per tool, so each finding is reported at a path that
 # starts with the tool's install directory, which is what lets config/trivyignore.yaml scope an accepted finding
-# to the one tool it was reviewed for. Every install the current config does not select is skipped: older
-# versions left behind by a bump, the version-alias symlinks, tools from a `MISE_ENV` that is not loaded, and the
-# operator's own global tools. So the scan sees exactly the tool set `mise install` produced for this checkout,
-# and loading more envs (`MISE_ENV`, as `install-all` does) widens it to their tools.
+# to the one tool it was reviewed for. The tools are read with every env loaded, as `install-all` loads them, so a
+# tool in an env the caller's `MISE_ENV` leaves out is still scanned wherever it is installed. Every other install is
+# skipped: older versions left behind by a bump, the version-alias symlinks, and the operator's own global tools.
+#
+# `--fresh-db` deletes trivy's vulnerability and Java databases first, so the scan downloads them as a CI runner does.
+# A local database is refreshed only once its next-update time passes, so an advisory published since it was fetched
+# fails CI while a local run still passes.
 #
 # Only HIGH and CRITICAL fail it, and only the vulnerability scanner runs: the secret scanner reports the test
 # keys every toolchain ships in its own test suites, none of which is a credential of ours. Known findings are
@@ -2833,8 +2836,12 @@ shell = "{{ vars.task_shell }}"
 description = "Fail on HIGH or CRITICAL vulnerabilities inside the mise-installed tools"
 run = """
 ignorefile="$PWD/config/trivyignore-tools.yaml"
+if [ "${usage_fresh_db:-false}" = true ]; then
+  trivy clean --vuln-db --java-db
+fi
 # The root is mise's config_root rather than `$PWD`, which bash spells `/c/...` on Windows.
-keep=$(mise ls --current --installed --json | yq -p json -o tsv '.[] | .[] | [.install_path, .source.path]' |
+installed=$(MISE_ENV="$ALL_LANGS,webprobe" mise ls --current --installed --json)
+keep=$(echo "$installed" | yq -p json -o tsv '.[] | .[] | [.install_path, .source.path]' |
   repo_root='{{ config_root }}' goawk -f .mise/trivy-tools-check.awk)
 if [ -z "$keep" ]; then
   echo "trivy-tools-check: mise reports no installed tool from this repository's config" >&2
@@ -2853,6 +2860,7 @@ done
 trivy rootfs "$@" .
 """
 shell = "{{ vars.task_shell }}"
+usage = 'flag "--fresh-db" help="Delete the local vulnerability databases first, so the scan starts as CI does"'
 
 [tasks.repo-check]
 description = "Repository-wide checks no file-at-a-time linter can do (commit hashes, typos ignores, ...)"
