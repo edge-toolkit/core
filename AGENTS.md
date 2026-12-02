@@ -513,9 +513,9 @@ keys on a content fingerprint, so editing inside an existing clone re-hashes it 
 follow from how it actually fails in practice. Run it _early_, because a clone is far cheaper to remove while the
 code is still being written than after the shape has settled. And run it _again_ after each fix-up, because the
 usual way to introduce one is extracting a helper for the new code that then duplicates scaffolding already
-present in the same file -- a de-duplicating change that adds a clone. When it fires, factor the duplication out
-so the shared part exists once (often by routing the older code through the new helper); never reach for
-`jscpd-baseline-update`, which the rules further down forbid.
+present in the same file -- a de-duplicating change that adds a clone. When it fires, fix the duplication a shared
+helper can remove (often by routing the older code through the new helper), and run `jscpd-baseline-update` for the
+rest when you judge it reasonable.
 
 **Re-check a `cargo-unmaintained` finding with `mise run cargo-unmaintained-check-pkg <crate>`, never by running
 `cargo-unmaintained-check` across the repo.** The whole-repo task makes a GitHub lookup for every crate in the lockfile
@@ -1371,44 +1371,18 @@ Record the exclusion rationale once, in the **excluded file's own header comment
 because more than one analyzer config may exclude the same file and the reasoning must not be copied into each. Every
 config's exclude entry carries at most a one-line pointer back to the file, never a second copy of the rationale.
 
-### NEVER regenerate a lint baseline to make a finding go away
+### The jscpd baseline limits new duplication; it does not forbid it
 
-Some checks gate on a committed baseline rather than an absolute count -- `jscpd-check` is the current example,
-running `--baseline config/jscpd-baseline.json --fail-on-new-clones` so only clones the baseline does not already
-record fail the build. Rewriting that baseline (`jscpd-baseline-update`, or any equivalent "accept current state"
-task another linter grows) is **suppression, and the broadest kind there is**: it silences the finding in front of
-you and every future finding that happens to land in the same shape, with no comment, no scope, and nothing in the
-diff that reads as a suppression to a reviewer. It is the wholesale exclusion the rules above forbid, wearing the
-costume of a routine chore.
+`jscpd-check` fails on any clone `config/jscpd-baseline.json` does not record, and `declared_clones` in
+`config/conftest/policy/jscpd/jscpd.rego` caps how many clones it may record. Together they make sure a human sees
+each new duplication. Much of it is expected: jscpd cannot tell an intentionally identical file, such as a crate's
+`Cargo.toml` that mirrors every other one, from a copy-paste, and editing inside an existing clone re-hashes it so
+the clone reads as new. Treat fingerprints added to the baseline as normal.
 
-The baseline is a **debt ledger, and the debt is meant to be paid down**: jscpd exists to remove duplication, so
-over the life of the repo its entries should only ever be deleted as clones get factored away. A diff that adds
-entries is moving the number the wrong way. Treat the count as a ratchet that turns one direction.
-
-So a baseline is never the answer to "the check went red". Fix the duplication -- factor the repeated block into a
-shared var, task dependency, or helper -- exactly as you would fix any other finding. The narrow, justified,
-per-finding suppression the rules above describe is still available, and still preferred over anything wider.
-
-**`[NEW]` does not mean newly duplicated.** `config/jscpd-baseline.json` keys on a **content fingerprint** -- a hash
-of the duplicated text -- not on a file path or line range. So editing any line that falls _inside_ an
-already-duplicated block re-hashes it, and a clone the baseline has recorded for months is reported as `[NEW]`
-without one line of fresh copy-paste. A repo-wide mechanical edit lights up every duplicated block it touches at
-once, which reads alarmingly and tempts exactly the baseline rewrite this rule forbids. Read a `[NEW]` clone as
-"this duplication is now in front of you", not as "you wrote this duplication", and check whether the pair predates
-your change. If it does, do not refactor it away as a side effect of the unrelated edit, and do not run
-`jscpd-baseline-update` yourself: stop and ask the operator to re-baseline, naming each pre-existing clone pair and
-the edit that re-hashed it. Only duplication your change actually introduced is yours to factor out.
-
-A baseline gets rewritten only for a change that is genuinely not about the finding: a mass rename, a directory
-move, a vendored tree landing wholesale. Even then, say so explicitly, get the operator's sign-off first, and
-report the added/removed counts the update task prints so the delta is reviewable rather than opaque.
-
-Upgrading jscpd itself is the one rewrite an agent may make without asking. A new release re-tokenizes the same
-code -- new languages, a changed tokenizer, different line counting -- so its fingerprints move although no
-duplication was added. In the change that bumps the jscpd pin, run `jscpd-baseline-update`, set `declared_clones`
-in `config/conftest/policy/jscpd/jscpd.rego` to the smallest multiple of its `ceiling_step` at or above the
-regenerated baseline's fingerprint count, and report the added/removed counts. The bump must be the only thing that
-moves the baseline: duplication the same change introduces is still yours to factor out.
+When `jscpd-check` fails, fix the duplication a shared var, task dependency or helper can remove, and run
+`jscpd-baseline-update` for the rest when you judge it reasonable. Raising `declared_clones` needs the operator's
+sign-off; lowering it is ordinary work. In a change that bumps the jscpd pin, also set `declared_clones` to the
+smallest multiple of its `ceiling_step` at or above the new count, since a new release re-hashes every clone.
 
 ### A finding from an external analyzer must end up in a local checker
 

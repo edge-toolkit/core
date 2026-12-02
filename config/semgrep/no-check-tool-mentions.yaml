@@ -401,7 +401,7 @@ rules:
       exclude:
         - "/hk.pkl" # The git hooks, whose steps run its tasks.
         - "/.mise/**" # Tool pin, lockfile entry, and the tasks that run and report it.
-        - "/AGENTS.md" # Documents the baseline-is-a-debt-ledger rule, which is where that policy belongs.
+        - "/AGENTS.md" # Documents how the clone baseline and its ceiling are used, which is where that belongs.
         - "/config/jscpd.json" # Its own config.
         - "/config/jscpd-baseline.json" # The clone-fingerprint baseline it reads.
         - "/config/conftest/policy/jscpd/jscpd.rego" # Ratchets that baseline, and takes the tool as its package.
