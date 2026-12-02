@@ -517,8 +517,13 @@ const identifiedPart = (telling, known, part, system) => {
 // say something of the GPU only when they come from the same release, which a row naming none is not known to.
 const releasesOfRow = (row) => {
   const span = majorSpanOf(row.browser_version);
-  return span.length === 0 ? undefined : { browser: asText(row.browser), span };
+  return span.length === 0 ? undefined : { browser: asText(row.browser), span, gpu: gpuModelOf(row.gpu_version) };
 };
+
+// Whether two rows recording the same `part` were measured on one GPU, as far as that matters to it. A device with
+// two GPUs answers through each, so its answering otherwise through another GPU says nothing of which device this is,
+// and two rows that name no GPU are not known to share one. A GPU is always its own.
+const sameGpu = (part, one, other) => part.name !== "device" || (one.gpu !== "" && one.gpu === other.gpu);
 
 // Whether the releases `one` and `other` recorded share one: the same browser, at a major version both take in.
 const sameRelease = (one, other) =>
@@ -549,7 +554,8 @@ const answeredOtherwise = (entry, submission, known, part) => {
       const value = part.of(row);
       const releases = releasesOfRow(row);
       const held = releasesOf.get(value) ?? [];
-      if (releases && held.some((recorded) => sameRelease(recorded, releases))) other.add(value);
+      const alike = (recorded) => sameRelease(recorded, releases) && sameGpu(part, recorded, releases);
+      if (releases && held.some(alike)) other.add(value);
     }
   }
   return other;

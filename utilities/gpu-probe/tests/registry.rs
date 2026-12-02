@@ -326,6 +326,24 @@ fn a_release_has_one_answer_whichever_order_its_sightings_are_filed_in() {
 }
 
 #[test]
+fn a_range_taking_in_a_release_another_entry_answers_otherwise_is_refused() {
+    for held in ["157.0.8103.78 to 159.0.8127.36", "158.0.1"] {
+        let otherwise = answering("webgpu-split", &[("multiply_add", "0")], &[("browser_version", held)]);
+        let (_dir, registry) = registry(REGISTRY);
+        assert_eq!(registry.register(&otherwise).unwrap(), Outcome::Added(3));
+        let before = text(&registry);
+        let refused = registry.register(&known_at("158.0.1 to 160.0.1", &[])).unwrap_err();
+        assert!(matches!(&refused, RegisterError::Contradicted(range) if range == "158.0.1 to 160.0.1"));
+        assert!(refused.is_rejection());
+        assert_eq!(text(&registry), before);
+        assert_eq!(
+            registry.register(&known_at("160.0.1 to 161.0.1", &[])).unwrap(),
+            Outcome::Sighted("Known GPU".to_owned()),
+        );
+    }
+}
+
+#[test]
 fn a_range_is_not_widened_across_a_release_a_row_naming_more_records_answering_otherwise() {
     let laptop = [("browser_version", "158.0.1"), ("device", "a laptop")];
     let (_dir, registry) = registry(REGISTRY);
@@ -433,8 +451,10 @@ fn withheld_entry(label: &str, reason: &str, browser: &str) -> String {
 #[test]
 fn compacting_merges_entries_withholding_an_interface_for_the_same_reason() {
     let long = ["LibreWolf on macOS, ", &"an Apple M5 Pro MacBook Pro ".repeat(4)].concat();
+    let note = "  # Firefox keeps WebGPU behind a preference.\n";
     let entries = [
         withheld_entry(long.trim_end(), "WebGPU is unavailable", "librewolf"),
+        note.to_owned(),
         withheld_entry("Firefox on macOS", "WebGPU is disabled", "firefox"),
     ];
     let (_dir, registry) = registry(&[REGISTRY, &entries.concat()].concat());
@@ -448,6 +468,7 @@ fn compacting_merges_entries_withholding_an_interface_for_the_same_reason() {
     assert!(compacted.contains("      - browser: librewolf\n"));
     assert!(compacted.contains("    reason: \"WebGPU is disabled\"\n"));
     assert!(!compacted.contains("LibreWolf on macOS"));
+    assert!(compacted.contains(&format!("{note}  - interface: webgpu\n    label: \"Firefox on macOS\"\n")));
     assert_eq!(registry.compact().unwrap(), []);
 }
 

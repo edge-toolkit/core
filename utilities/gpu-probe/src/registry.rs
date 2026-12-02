@@ -143,6 +143,9 @@ pub enum RegisterError {
     /// The row of where the submission was seen is not one the registry can read.
     #[error("seen: {0}")]
     Row(#[from] RowError),
+    /// The submission records a range of browser releases taking in one another entry records answering otherwise.
+    #[error("browser_version {0} takes in a release the registry records answering otherwise")]
+    Contradicted(String),
     /// The registry file could not be read or written.
     #[error("the registry could not be read or written: {0}")]
     Io(#[from] std::io::Error),
@@ -180,7 +183,7 @@ impl RegisterError {
     pub const fn is_rejection(&self) -> bool {
         matches!(
             self,
-            Self::Interface | Self::Text(_) | Self::Results | Self::Blocked | Self::Row(_),
+            Self::Interface | Self::Text(_) | Self::Results | Self::Blocked | Self::Row(_) | Self::Contradicted(_),
         )
     }
 }
@@ -487,7 +490,9 @@ impl Registry {
     /// the sighting is taken before the first of them. A range another entry through the interface records across the
     /// submission's release, and alike it but for the version, is then split into a row for each of its two ends: the
     /// measured release answering otherwise outweighs the range's claim about it, and the two rows are what filing the
-    /// sightings in the other order leaves, so one release has one answer whichever is filed first.
+    /// sightings in the other order leaves, so one release has one answer whichever is filed first. A submission
+    /// recording a range itself is refused where another entry records a release in it answering otherwise, as no split
+    /// leaves that release one answer when the range's own ends lie on either side of it.
     pub fn register(&self, submission: &Submission) -> Result<Outcome, RegisterError> {
         let others = validate(submission)?;
         let _held = self.lock.lock()?;
@@ -505,6 +510,13 @@ impl Registry {
             .find(|(_, entry)| entry.seen.iter().any(|row| covers(row, &submission.seen)))
         {
             return Ok(Outcome::Present(entry.label.clone()));
+        }
+        let filed_under = holding.first().map_or(file.signatures.len(), |(index, _)| *index);
+        if let Some(given) = submission.seen.get(BROWSER_VERSION)
+            && given.contains(RANGE)
+            && contradicted(&file.signatures, filed_under, &submission.interface, &submission.seen, given)
+        {
+            return Err(RegisterError::Contradicted(given.clone()));
         }
         let (updated, outcome, index) = if let Some((index, _)) = holding.first() {
             let (updated, outcome) = sighting(&text, &file, *index, &submission.seen, &row)?;
@@ -1134,7 +1146,13 @@ fn merge_entries(
         .take_while(|(_, line)| !line.starts_with("    results:") && !line.starts_with("    blocked:"))
         .map(|(_, line)| *line)
         .collect();
-    let (start, end) = span_of(&lines);
+    // A comment closing the entry's lines is written above the next entry, so it stays with that one.
+    let ending = lines
+        .iter()
+        .rev()
+        .take_while(|(_, line)| line.trim_start().starts_with('#'))
+        .count();
+    let (start, end) = span_of(lines.get(..lines.len().saturating_sub(ending)).unwrap_or_default());
     let removed = spliced(text, start, end, "");
     let updated = rewrite_label(&insert_row(&removed, into, &rows)?, into, label)?;
     let mut expected = file.clone();

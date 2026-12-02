@@ -109,11 +109,19 @@ const teeWebgpu = () => {
   };
 };
 
-// Submit the probe sets the registry the server serves does not yet record, labelling each explicitly as Playwright's
-// WebKit and its version so a build that reads as Safari is not filed as Safari. The page offers no button when there
-// is nothing new to send, which is said and is no failure. The device field is filled before the page posts: the row
-// keeps browser=safari (the user agent's own word) but gains a device naming Playwright WebKit, which every label the
-// page makes as it sends then names too.
+// The device name a submission run files its rows under: Playwright's WebKit and the version its user agent reports,
+// which is the version the page reads, so a build that reads as Safari is not filed as Safari. It is read from the
+// blank tab the page has not yet loaded into, since the page takes it from the address and judges the run by it.
+const deviceName = async (page) => {
+  const version = await page.evaluate(() => /Version\/([\d.]+).*Safari/.exec(navigator.userAgent)?.[1] ?? "");
+  const suffix = headless ? " (headless)" : "";
+  return `Playwright WebKit ${version}${suffix}`.replace(/\s+/g, " ").trim();
+};
+
+// Submit the probe sets the registry the server serves does not yet record. The page offers no button when there is
+// nothing new to send, which is said and is no failure; a run whose probes could not run is one. The row keeps
+// browser=safari (the user agent's own word) but gains the device the address named, which every label the page makes
+// as it sends names too.
 const submit = async (page) => {
   const finished = await page
     .waitForFunction(
@@ -131,6 +139,12 @@ const submit = async (page) => {
     process.exitCode = 1;
     return;
   }
+  const outcome = await page.evaluate(() => document.getElementById("status")?.textContent ?? "");
+  if (outcome.startsWith("The probes could not run")) {
+    say(outcome);
+    process.exitCode = 1;
+    return;
+  }
   const offered = await page.evaluate(() => {
     const button = document.getElementById("submit-all");
     return Boolean(button && !button.hidden && !button.disabled);
@@ -139,15 +153,6 @@ const submit = async (page) => {
     say("submit: nothing new to submit, as the registry already records every informative probe set");
     return;
   }
-  const device = await page.evaluate((isHeadless) => {
-    const version = document.getElementById("browser_version")?.value ?? "";
-    const suffix = isHeadless ? " (headless)" : "";
-    const named = `Playwright WebKit ${version}${suffix}`.replace(/\s+/g, " ").trim();
-    const field = document.getElementById("device");
-    if (field) field.value = named;
-    return named;
-  }, headless);
-  say(`device row: ${device}`);
   await page.click("#submit-all");
   await page
     .waitForFunction(() => /Submitted|Not submitted/.test(document.getElementById("status").textContent), undefined, {
@@ -175,7 +180,13 @@ const main = async () => {
     page.on("console", (message) => say(`console: ${message.text()}`));
     page.on("pageerror", (error) => say(`pageerror: ${error.message}`));
     if (mode !== "fingerprint") await page.addInitScript(teeWebgpu);
-    await page.goto(url, { waitUntil: "load" });
+    const address = new URL(url);
+    if (mode === "submit") {
+      const device = await deviceName(page);
+      say(`device row: ${device}`);
+      address.searchParams.set("device", device);
+    }
+    await page.goto(address.href, { waitUntil: "load" });
     if (mode === "fingerprint") {
       await fingerprint(page);
     } else if (mode === "submit") {

@@ -92,12 +92,16 @@ const waitFor = async (evaluate, done) => {
 };
 
 // Read what the page made of the phone through `evaluate`, and submit what is new where asked; `click` presses a
-// button by its id.
+// button by its id. A submission run whose probes could not run fails, as it has nothing to submit.
 const probe = async (evaluate, click) => {
-  await waitFor(evaluate, /^(Probed|The probes could not run)/);
+  const outcome = await waitFor(evaluate, /^(Probed|The probes could not run)/);
   say(`outcome:\n${await evaluate(OUTCOME)}`);
   say(`WebGL 2 renderer, exactly: ${await evaluate(RENDERER)}`);
   if (mode !== "submit") return;
+  if (outcome.startsWith("The probes could not run")) {
+    process.exitCode = 1;
+    return;
+  }
   if (!(await evaluate(OFFERED))) {
     say("submit: nothing new to submit");
     return;

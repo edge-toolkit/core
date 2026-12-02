@@ -467,6 +467,20 @@ describe("identify", () => {
     assert.deepEqual(partOf({ signatures: [matched, otherwise] }, "GPU").ruledOut, []);
   });
 
+  it("rules out a device only where the same GPU of it answered otherwise", () => {
+    const amd = { ...chrome158, gpu_version: "AMD Radeon Pro 5500M", device: "MacBook Pro (16-inch, 2019)" };
+    const intel = { ...amd, gpu_version: "Intel(R) UHD Graphics 630" };
+    const matched = { interface: "webgpu-split", label: "a", results: answers, seen: [chrome158, amd] };
+    const throughIntel = { interface: "webgpu-split", label: "b", results: { multiply_add: "0" }, seen: [intel] };
+    assert.deepEqual(partOf({ signatures: [matched, throughIntel] }, "device").ruledOut, []);
+    const throughAmd = { ...throughIntel, seen: [amd] };
+    assert.deepEqual(partOf({ signatures: [matched, throughAmd] }, "device").ruledOut, ["MacBook Pro (16-inch, 2019)"]);
+    const unnamed = { ...amd, gpu_version: "" };
+    const blind = { interface: "webgpu-split", label: "a", results: answers, seen: [chrome158, unnamed] };
+    const throughUnnamed = { ...throughIntel, seen: [unnamed] };
+    assert.deepEqual(partOf({ signatures: [blind, throughUnnamed] }, "device").ruledOut, []);
+  });
+
   it("keeps a GPU another release of the browser answered otherwise on", () => {
     const older = { ...m4, browser_version: "157.0.1" };
     const otherwise = { interface: "webgpu-split", label: "b", results: { multiply_add: "0" }, seen: [older] };
