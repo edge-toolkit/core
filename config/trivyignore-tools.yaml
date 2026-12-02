@@ -24,8 +24,9 @@ vulnerabilities:
   # a commit here. The rest reach only endpoints the operator chooses: kubectl, k3d and docker compose drive local
   # clusters and containers, crane publishes to GHCR, gh talks to GitHub, osv-scanner queries osv.dev, rclone fetches
   # the URLs this repository's config names, otelcol receives the local hosts' metrics, nats-server is the local hub
-  # backplane, and nvidia_gpu_exporter serves a local host's GPU metrics. The Go toolchain itself is `latest`, so the
-  # next release past the seven-day age replaces it; until then it only compiles the go: tools above.
+  # backplane, and nvidia_gpu_exporter serves a local host's GPU metrics. recur opens no connection of its own: it only
+  # reruns the command it is handed. The Go toolchain itself is `latest`, so the next release past the seven-day age
+  # replaces it; until then it only compiles the go: tools above.
   # pyodide's distribution ships a Windows `python.exe` launcher built with Go 1.21, which nothing runs: its install
   # is kept off PATH, and the modules service only serves the files beside it.
   - id: CVE-2024-34156
@@ -86,6 +87,7 @@ vulnerabilities:
       - "crane/0.22.1/krane{,.exe}"
       - "editorconfig-checker/4.0.2/editorconfig-checker{,.exe}"
       - "github-benhoyt-goawk/1.32.0/goawk{,.exe}"
+      - "github-dbohdan-recur/3.3.0/recur{,.exe}"
       - "go-github-com-noperator-jqfmt-cmd-jqfmt/0.1.0/bin/jqfmt{,.exe}"
       - "http-pyodide/0.29.3/python.exe"
       - "ls-lint/2.3.2/ls-lint{,.exe}"
@@ -133,6 +135,7 @@ vulnerabilities:
       - "aqua-styra-inc-regal/0.43.0/regal{,.exe}"
       - "aqua-yannh-kubeconform/0.8.0/kubeconform{,.exe}"
       - "github-benhoyt-goawk/1.32.0/goawk{,.exe}"
+      - "github-dbohdan-recur/3.3.0/recur{,.exe}"
       - "go-github-com-noperator-jqfmt-cmd-jqfmt/0.1.0/bin/jqfmt{,.exe}"
       - "http-pyodide/0.29.3/python.exe"
     statement: >-
@@ -182,6 +185,7 @@ vulnerabilities:
       - "aqua-gitleaks-gitleaks/8.30.1/gitleaks{,.exe}"
       - "aqua-rhysd-actionlint/1.7.12/actionlint{,.exe}"
       - "aqua-styra-inc-regal/0.43.0/regal{,.exe}"
+      - "github-dbohdan-recur/3.3.0/recur{,.exe}"
       - "http-pyodide/0.29.3/python.exe"
     statement: >-
       the Go standard library as compiled into each release binary; fixed in 1.25.10, 1.26.3, which none of these
@@ -192,6 +196,7 @@ vulnerabilities:
       - "aqua-gitleaks-gitleaks/8.30.1/gitleaks{,.exe}"
       - "aqua-rhysd-actionlint/1.7.12/actionlint{,.exe}"
       - "aqua-styra-inc-regal/0.43.0/regal{,.exe}"
+      - "github-dbohdan-recur/3.3.0/recur{,.exe}"
       - "http-pyodide/0.29.3/python.exe"
     statement: >-
       the Go standard library as compiled into each release binary; fixed in 1.25.10, 1.26.3, which none of these
@@ -205,6 +210,7 @@ vulnerabilities:
       - "aqua-styra-inc-regal/0.43.0/regal{,.exe}"
       - "aqua-yannh-kubeconform/0.8.0/kubeconform{,.exe}"
       - "github-benhoyt-goawk/1.32.0/goawk{,.exe}"
+      - "github-dbohdan-recur/3.3.0/recur{,.exe}"
       - "go-github-com-noperator-jqfmt-cmd-jqfmt/0.1.0/bin/jqfmt{,.exe}"
       - "http-pyodide/0.29.3/python.exe"
       - "npm-oxlint-tsgolint/0.24.0~*/**/tsgolint{,.exe}"
@@ -217,6 +223,7 @@ vulnerabilities:
       - "aqua-gitleaks-gitleaks/8.30.1/gitleaks{,.exe}"
       - "aqua-rhysd-actionlint/1.7.12/actionlint{,.exe}"
       - "aqua-styra-inc-regal/0.43.0/regal{,.exe}"
+      - "github-dbohdan-recur/3.3.0/recur{,.exe}"
       - "http-pyodide/0.29.3/python.exe"
     statement: >-
       the Go standard library as compiled into each release binary; fixed in 1.25.10, 1.26.3, which none of these
@@ -230,6 +237,7 @@ vulnerabilities:
       - "aqua-styra-inc-regal/0.43.0/regal{,.exe}"
       - "aqua-yannh-kubeconform/0.8.0/kubeconform{,.exe}"
       - "github-benhoyt-goawk/1.32.0/goawk{,.exe}"
+      - "github-dbohdan-recur/3.3.0/recur{,.exe}"
       - "go-github-com-noperator-jqfmt-cmd-jqfmt/0.1.0/bin/jqfmt{,.exe}"
       - "http-pyodide/0.29.3/python.exe"
       - "npm-oxlint-tsgolint/0.24.0~*/**/tsgolint{,.exe}"
@@ -245,6 +253,7 @@ vulnerabilities:
       - "aqua-styra-inc-regal/0.43.0/regal{,.exe}"
       - "aqua-yannh-kubeconform/0.8.0/kubeconform{,.exe}"
       - "github-benhoyt-goawk/1.32.0/goawk{,.exe}"
+      - "github-dbohdan-recur/3.3.0/recur{,.exe}"
       - "go-github-com-noperator-jqfmt-cmd-jqfmt/0.1.0/bin/jqfmt{,.exe}"
       - "http-pyodide/0.29.3/python.exe"
       - "npm-oxlint-tsgolint/0.24.0~*/**/tsgolint{,.exe}"
@@ -299,6 +308,7 @@ vulnerabilities:
       - "aqua-gitleaks-gitleaks/8.30.1/gitleaks{,.exe}"
       - "aqua-rhysd-actionlint/1.7.12/actionlint{,.exe}"
       - "aqua-styra-inc-regal/0.43.0/regal{,.exe}"
+      - "github-dbohdan-recur/3.3.0/recur{,.exe}"
       - "http-pyodide/0.29.3/python.exe"
     statement: >-
       the Go standard library as compiled into each release binary; fixed in 1.25.10, 1.26.3, which none of these
@@ -323,6 +333,7 @@ vulnerabilities:
       - "aqua-gitleaks-gitleaks/8.30.1/gitleaks{,.exe}"
       - "aqua-rhysd-actionlint/1.7.12/actionlint{,.exe}"
       - "aqua-styra-inc-regal/0.43.0/regal{,.exe}"
+      - "github-dbohdan-recur/3.3.0/recur{,.exe}"
       - "http-pyodide/0.29.3/python.exe"
     statement: >-
       the Go standard library as compiled into each release binary; fixed in 1.25.10, 1.26.3, which none of these
@@ -336,6 +347,7 @@ vulnerabilities:
       - "aqua-styra-inc-regal/0.43.0/regal{,.exe}"
       - "aqua-yannh-kubeconform/0.8.0/kubeconform{,.exe}"
       - "github-benhoyt-goawk/1.32.0/goawk{,.exe}"
+      - "github-dbohdan-recur/3.3.0/recur{,.exe}"
       - "go-github-com-noperator-jqfmt-cmd-jqfmt/0.1.0/bin/jqfmt{,.exe}"
       - "http-pyodide/0.29.3/python.exe"
     statement: >-
@@ -370,6 +382,7 @@ vulnerabilities:
       - "aqua-styra-inc-regal/0.43.0/regal{,.exe}"
       - "aqua-yannh-kubeconform/0.8.0/kubeconform{,.exe}"
       - "github-benhoyt-goawk/1.32.0/goawk{,.exe}"
+      - "github-dbohdan-recur/3.3.0/recur{,.exe}"
       - "go-github-com-noperator-jqfmt-cmd-jqfmt/0.1.0/bin/jqfmt{,.exe}"
       - "npm-oxlint-tsgolint/0.24.0~*/**/tsgolint{,.exe}"
     statement: >-
@@ -405,6 +418,7 @@ vulnerabilities:
       - "aqua-styra-inc-regal/0.43.0/regal{,.exe}"
       - "aqua-yannh-kubeconform/0.8.0/kubeconform{,.exe}"
       - "github-benhoyt-goawk/1.32.0/goawk{,.exe}"
+      - "github-dbohdan-recur/3.3.0/recur{,.exe}"
       - "go-github-com-noperator-jqfmt-cmd-jqfmt/0.1.0/bin/jqfmt{,.exe}"
       - "http-pyodide/0.29.3/python.exe"
       - "npm-oxlint-tsgolint/0.24.0~*/**/tsgolint{,.exe}"
@@ -428,6 +442,7 @@ vulnerabilities:
       - "aqua-styra-inc-regal/0.43.0/regal{,.exe}"
       - "aqua-yannh-kubeconform/0.8.0/kubeconform{,.exe}"
       - "github-benhoyt-goawk/1.32.0/goawk{,.exe}"
+      - "github-dbohdan-recur/3.3.0/recur{,.exe}"
       - "go-github-com-noperator-jqfmt-cmd-jqfmt/0.1.0/bin/jqfmt{,.exe}"
       - "http-pyodide/0.29.3/python.exe"
       - "npm-oxlint-tsgolint/0.24.0~*/**/tsgolint{,.exe}"
@@ -443,6 +458,7 @@ vulnerabilities:
       - "aqua-styra-inc-regal/0.43.0/regal{,.exe}"
       - "aqua-yannh-kubeconform/0.8.0/kubeconform{,.exe}"
       - "github-benhoyt-goawk/1.32.0/goawk{,.exe}"
+      - "github-dbohdan-recur/3.3.0/recur{,.exe}"
       - "go-github-com-noperator-jqfmt-cmd-jqfmt/0.1.0/bin/jqfmt{,.exe}"
       - "http-pyodide/0.29.3/python.exe"
       - "npm-oxlint-tsgolint/0.24.0~*/**/tsgolint{,.exe}"
@@ -458,6 +474,7 @@ vulnerabilities:
       - "aqua-styra-inc-regal/0.43.0/regal{,.exe}"
       - "aqua-yannh-kubeconform/0.8.0/kubeconform{,.exe}"
       - "github-benhoyt-goawk/1.32.0/goawk{,.exe}"
+      - "github-dbohdan-recur/3.3.0/recur{,.exe}"
       - "go-github-com-noperator-jqfmt-cmd-jqfmt/0.1.0/bin/jqfmt{,.exe}"
       - "http-pyodide/0.29.3/python.exe"
       - "npm-oxlint-tsgolint/0.24.0~*/**/tsgolint{,.exe}"
@@ -473,6 +490,7 @@ vulnerabilities:
       - "aqua-styra-inc-regal/0.43.0/regal{,.exe}"
       - "aqua-yannh-kubeconform/0.8.0/kubeconform{,.exe}"
       - "github-benhoyt-goawk/1.32.0/goawk{,.exe}"
+      - "github-dbohdan-recur/3.3.0/recur{,.exe}"
       - "go-github-com-noperator-jqfmt-cmd-jqfmt/0.1.0/bin/jqfmt{,.exe}"
       - "http-pyodide/0.29.3/python.exe"
       - "npm-oxlint-tsgolint/0.24.0~*/**/tsgolint{,.exe}"
@@ -530,6 +548,7 @@ vulnerabilities:
       - "crane/0.22.1/krane{,.exe}"
       - "editorconfig-checker/4.0.2/editorconfig-checker{,.exe}"
       - "github-benhoyt-goawk/1.32.0/goawk{,.exe}"
+      - "github-dbohdan-recur/3.3.0/recur{,.exe}"
       - "go-github-com-noperator-jqfmt-cmd-jqfmt/0.1.0/bin/jqfmt{,.exe}"
       - "http-pyodide/0.29.3/python.exe"
       - "npm-oxlint-tsgolint/0.24.0~*/**/tsgolint{,.exe}"
@@ -553,6 +572,7 @@ vulnerabilities:
       - "crane/0.22.1/krane{,.exe}"
       - "editorconfig-checker/4.0.2/editorconfig-checker{,.exe}"
       - "github-benhoyt-goawk/1.32.0/goawk{,.exe}"
+      - "github-dbohdan-recur/3.3.0/recur{,.exe}"
       - "go-github-com-noperator-jqfmt-cmd-jqfmt/0.1.0/bin/jqfmt{,.exe}"
       - "http-pyodide/0.29.3/python.exe"
       - "npm-oxlint-tsgolint/0.24.0~*/**/tsgolint{,.exe}"
@@ -590,6 +610,7 @@ vulnerabilities:
       - "crane/0.22.1/krane{,.exe}"
       - "editorconfig-checker/4.0.2/editorconfig-checker{,.exe}"
       - "github-benhoyt-goawk/1.32.0/goawk{,.exe}"
+      - "github-dbohdan-recur/3.3.0/recur{,.exe}"
       - "go-github-com-noperator-jqfmt-cmd-jqfmt/0.1.0/bin/jqfmt{,.exe}"
       - "http-pyodide/0.29.3/python.exe"
       - "npm-oxlint-tsgolint/0.24.0~*/**/tsgolint{,.exe}"
