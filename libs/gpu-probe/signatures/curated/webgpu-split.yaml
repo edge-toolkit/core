@@ -1184,6 +1184,42 @@ signatures:
       tanh: "3dcc1ec2"
       dot: "00000000"
   - interface: webgpu-split
+    label: "llvmpipe (LLVM 19.1.7, 256 bits) through Vulkan on Linux x86_64, Debian 13 container on a GitHub runner --
+      wgpu alone"
+    seen:
+      - browser: none
+        os: linux
+        os_version: "Debian 13"
+        cpu_arch: x86_64
+        gpu: mesa
+        gpu_version: "llvmpipe (LLVM 19.1.7, 256 bits), Mesa 25.0.7-2+deb13u1"
+        driver: "llvmpipe"
+        driver_version: "25.0.7"
+        api_version: "Vulkan 1.4.305"
+        backend: vulkan
+        device: "debian:trixie container on a GitHub Actions ubuntu runner"
+        runtime: "wgpu 29.0.4, built for x86_64-unknown-linux-gnu"
+        window: none
+        date: "2026-12-01"
+        source: "https://github.com/edge-toolkit/core/actions/runs/46685022262/job/142776506945"
+    results:
+      multiply_add: "00000000"
+      fma: "00000000"
+      swamped_sum: "00000000"
+      divide: "3eaaaaab"
+      subnormal_product: "00400000"
+      sqrt: "3fddb3d7"
+      inverse_sqrt: "3f13cd3a"
+      sin: "3dcc7577"
+      cos: "3f7eb898"
+      tan: "3dcd7c44"
+      exp: "3f8d763e"
+      log: "3f8c9f54"
+      pow: "3f8edd20"
+      atan2: "3d087ae6"
+      tanh: "3dcc1ebe"
+      dot: "00000000"
+  - interface: webgpu-split
     label: "llvmpipe (LLVM 15.0.7, 128 and 256 bits) through Vulkan on Linux arm64 and x86_64, GitHub runners -- wgpu
       alone and WebGPU on Deno"
     seen:

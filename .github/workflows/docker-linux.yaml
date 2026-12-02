@@ -189,5 +189,17 @@ jobs:
           # shellcheck disable=SC2086
           docker run $args et-test mise run cargo-test
 
+      # Run every check but the two that judge the whole tree, which check.yaml runs on the full checkout.
+      # The tree here has less in it: .dockerignore leaves out `*.md`.
+      #
+      # jscpd's clone fingerprints shift with the files it can see, so this tree's never match the baseline made on a
+      # full checkout. Without AGENTS.md, the clone shared by the pydata1 and rcomm1 shims grows from 6 lines to 8, and
+      #     ERROR: jscpd found 1 new clones not in the baseline (allowed: 0)
+      # names it, at https://github.com/edge-toolkit/core/actions/runs/46704701035/job/142847719607.
+      #
+      # repo-check judges each typos ignore by whether leaving it out turns up a finding, and the ignore for CHECKS.md
+      # has no file to find one in, so
+      #     config/typos.toml: type.checks-md.extend-ignore-re "`[^`]+`" suppresses nothing; remove it
+      # at https://github.com/edge-toolkit/core/actions/runs/46745653195/job/142994924747.
       - name: Run mise check
-        run: docker run --rm --pull=never et-check
+        run: docker run --rm --pull=never -e MISE_TASK_SKIP=jscpd-check,repo-check et-check

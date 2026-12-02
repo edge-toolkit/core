@@ -15,3 +15,33 @@ raw_files := input
 
 # Every file of a `--combine` input, as conftest hands it over but with its path normalised.
 files := [object.union(file, {"path": normalised(file.path)}) | some file in raw_files]
+
+# The GitHub Actions triggers that take a `paths` filter.
+filtered_triggers := ["pull_request", "pull_request_target", "push"]
+
+# Whether a GitHub Actions `paths` filter takes in `path`.
+#
+# GitHub reads the globs in order and the last one matching the path decides: a plain glob takes it in, a `!` glob
+# takes it out, and a later plain glob takes it in again.
+filter_covers(filter, path) if {
+	matching := [i | some i, pattern in filter; regex.match(filter_regex(trim_prefix(pattern, "!")), path)]
+	count(matching) > 0
+	not startswith(filter[max(matching)], "!")
+}
+
+# The regular expression matching what one glob of a GitHub Actions `paths` filter matches.
+#
+# GitHub's filter syntax is not a shell glob. `*` stays within a directory, `**` crosses them, and `**/` also matches
+# no directory at all, so `docs/**/*.md` takes in `docs/README.md`. `?` makes the character before it optional and
+# `+` repeats it, as they do in a regular expression, so both pass through; a shell glob reads `?` as any one
+# character and `+` as itself. `[...]` is a character class in both. The rest of the regex syntax is escaped.
+filter_regex(pattern) := $"^{regex_body}$" if {
+	escaped := strings.replace_n(
+		{".": `\.`, "(": `\(`, ")": `\)`, "{": `\{`, "}": `\}`, "^": `\^`, "$": `\$`, "|": `\|`},
+		pattern,
+	)
+	any_dirs := replace(escaped, "**/", "\u0001")
+	anything := replace(any_dirs, "**", "\u0002")
+	within := replace(anything, "*", "[^/]*")
+	regex_body := replace(replace(within, "\u0001", "(?:.*/)?"), "\u0002", ".*")
+}

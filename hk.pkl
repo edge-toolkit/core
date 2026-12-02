@@ -1,0 +1,111 @@
+// Git hooks, run by hk (a mise tool), each step calling one of the repo's mise tasks.
+// The tasks carry the config paths, excludes and flags the linters need, so a step never calls a linter binary
+// directly. Each task checks the whole repository; a step's `glob` only decides whether a commit's files make it
+// worth running. `mise run` is spawned without a shell, so a step behaves the same under cmd.exe on Windows.
+// The schema version matches the hk pinned in .mise/config.toml, whose cache already holds it; bump both together.
+amends "package://github.com/jdx/hk/releases/download/v2.14.0/hk@2.14.0#/Config.pkl"
+
+local function task(name: String): Command = new Command { argv = List("mise", "run", name) }
+
+// Every check that finishes in a few seconds, which is all of them but semgrep.
+local fast = new Mapping<String, Step> {
+  ["actionlint"] {
+    glob = List(".github/**/*.yaml", ".github/**/*.yml")
+    check = task("actionlint-check")
+  }
+  ["cargo-fmt"] {
+    glob = "**/*.rs"
+    check = task("cargo-fmt-check")
+    fix = task("cargo-fmt")
+  }
+  ["dprint"] {
+    glob = List(
+      "**/*.md", "**/*.yaml", "**/*.yml", "**/*.json", "**/*.jsonc", "**/*.ts", "**/*.js", "**/*.css", "**/*.html",
+      "**/*.java", "**/Dockerfile*"
+    )
+    check = task("dprint-check")
+    fix = task("dprint-fmt")
+  }
+  ["editorconfig"] {
+    check = task("editorconfig-check")
+  }
+  ["gitleaks"] {
+    check = task("gitleaks-check")
+  }
+  ["hadolint"] {
+    glob = "**/Dockerfile*"
+    check = task("hadolint-check")
+  }
+  ["jscpd"] {
+    check = task("jscpd-check")
+  }
+  ["ls-lint"] {
+    check = task("ls-lint-check")
+  }
+  ["regal"] {
+    glob = "**/*.rego"
+    check = task("regal-check")
+    fix = task("regal-fix")
+  }
+  ["rumdl"] {
+    glob = "**/*.md"
+    check = task("rumdl-check")
+    fix = task("rumdl-fix")
+  }
+  ["shfmt-mise"] {
+    glob = ".mise/config*.toml"
+    check = task("shfmt-mise-check")
+    fix = task("shfmt-mise-fmt")
+  }
+  ["taplo"] {
+    glob = "**/*.toml"
+    check = task("taplo-fmt-check")
+    fix = task("taplo-fmt")
+  }
+  ["typos"] {
+    check = task("typos-check")
+    fix = task("typos-fix")
+  }
+  ["zizmor"] {
+    glob = List(".github/**/*.yaml", ".github/**/*.yml")
+    check = task("zizmor-check")
+  }
+}
+
+// Every check, adding semgrep's half-minute run to the fast set.
+local all = (fast) {
+  ["semgrep"] {
+    check = task("semgrep-check")
+    fix = task("semgrep-fix")
+  }
+}
+
+hooks {
+  // Checks only: a commit never has files rewritten under it, and the working tree is checked as it stands.
+  ["pre-commit"] {
+    fix = false
+    stash = "none"
+    steps = fast
+  }
+  ["pre-push"] {
+    steps = all
+  }
+  ["check"] {
+    steps = all
+  }
+  // Each fixer rewrites the whole repository, and several touch the same files (typos any of them, rumdl and
+  // dprint the Markdown), so a step that fixes runs on its own.
+  ["fix"] {
+    fix = true
+    steps = (all) {
+      ["cargo-fmt"] { exclusive = true }
+      ["dprint"] { exclusive = true }
+      ["regal"] { exclusive = true }
+      ["rumdl"] { exclusive = true }
+      ["semgrep"] { exclusive = true }
+      ["shfmt-mise"] { exclusive = true }
+      ["taplo"] { exclusive = true }
+      ["typos"] { exclusive = true }
+    }
+  }
+}

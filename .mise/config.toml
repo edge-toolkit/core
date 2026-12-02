@@ -16,7 +16,7 @@
 # installs node ahead of any npm: tool, install-mise-tools stops restoring the GHCR store, and every task
 # declares a `shell` that routes its body through a wrapper script. A warm checkout needs `mise install` re-run
 # once -- a tool this mise cannot resolve still reports as installed, so nothing refetches it on its own.
-min_version = "2026.10.15"
+min_version = "2026.12.0"
 
 [settings]
 # Disable mise's two auto-install paths so tasks fail fast on a missing tool.
@@ -72,9 +72,30 @@ gpg_verify = true
 # config.windows.toml installs cargo:action-validator (cargo-quickinstall msvc prebuilt) there instead.
 action-validator = { version = "latest", os = ["linux", "macos"] }
 # gpg for mise's gpg_verify signature checks, which _setup_all installs up front.
-# conda-forge builds no gnupg for Windows, where config.windows.toml installs conda:m2-gnupg instead, so it is scoped
-# off Windows: unscoped, resolving the lockfile's windows-x64 rows fails on it.
+# conda-forge builds no gnupg for Windows, where conda:m2-gnupg below stands in, so it is scoped off Windows:
+# unscoped, resolving the lockfile's windows-x64 rows fails on it.
 "conda:gnupg" = { version = "latest", os = ["linux", "macos"] }
+# Windows' msys2 mirror packages: make, which some -sys crates' build scripts shell out to, and gpg.
+# Both are `noarch` conda packages that install only on Windows, and they are scoped here rather than declared in
+# config.windows.toml, where an `os` key is not allowed. Left unscoped, mise resolves them for every
+# `lockfile_platforms` entry after an install and fails the install on the platforms they do not exist for:
+#
+#     mise ERROR failed to resolve conda:m2-make for linux-arm64: failed to solve m2-make for linux-arm64
+#     failed to resolve conda:m2-gnupg for linux-arm64: failed to solve m2-gnupg for linux-arm64
+#
+# observed with mise 2026.11.13 at https://github.com/edge-toolkit/core/actions/runs/46551678773/job/142316362478.
+#
+# msys2 puts make.exe and gpg.exe under the nested `Library\usr\bin\`, which mise leaves off PATH, so
+# config.windows.toml's m2_make_bin / m2_gnupg_bin vars and its `_.path` prepend those dirs. Without that the task
+# PATH carries only the install's empty `.mise-bins`, and neither resolves: mise stopped copying conda executables
+# into `.mise-bins` in 2026.8.5 (jdx/mise#11855), which silently took make off PATH. The versions are pinned so
+# those paths stay in sync (conftest's version_drift enforces).
+#
+# git is deliberately NOT a tool: it is a documented Windows prerequisite, installed alongside mise per the
+# README because Git for Windows ships the real bash.exe the tasks need. Linux and macOS declare neither git
+# nor make, taking both from the system, so this keeps Windows closer to them rather than further away.
+"conda:m2-gnupg" = { version = "2.2.41.1", os = ["windows"] }
+"conda:m2-make" = { version = "4.4.1.2", os = ["windows"] }
 # jaq: a Rust jq-compatible alternative implementation with prebuilt binaries for every platform.
 "aqua:01mf02/jaq" = "latest"
 "aqua:EmbarkStudios/cargo-deny" = "latest"
@@ -327,9 +348,21 @@ version = "tag:1.0.0-beta.12"
 #
 # The pattern is one template for every platform rather than a per-platform `asset_pattern`: mise keys a lock
 # entry on its options, so per-platform patterns become separate entries that an install on any other platform
-# prunes, and `mise-lock-check` then reports the lockfile as drifted.
+# prunes, and `mise-lock-check` then reports the lockfile as drifted. `raw` keeps the config's own render from
+# evaluating it, so the backend renders it per target platform and the lock records the one template. The anchored
+# pattern takes the shortest match, which is what the trailing `*` leans on to take `.tar.gz` / `.zip` over their
+# `.sha256` sidecars.
+#
+# Every entry using this pattern writes it out, because a template cannot come from `[vars]`: mise keeps text
+# substituted from a var as data, so the backend matches the template text itself and resolving any platform fails
+# with
+#
+#     mise ERROR failed to resolve github:uutils/coreutils for linux-arm64: No matching asset found for pattern:
+#     *-{{ x86_64_arch }}-*{{ os(linux="musl.t", macos="darwin.t", windows="msvc.z") }}*
+#
+# observed with mise 2026.12.0 on macos-arm64.
 [tools."github:uutils/coreutils"]
-asset_pattern = "{{ vars.musl_pattern }}"
+asset_pattern = '{% raw %}*-{{ x86_64_arch }}-*{{ os(linux="musl.t",macos="darwin.t",windows="msvc.z") }}*{% endraw %}'
 version = "0.6.0"
 
 # uutils findutils (find + xargs), pinned rather than "latest" because 0.9.0 shipped no binaries.
@@ -337,19 +370,31 @@ version = "0.6.0"
 # Linux for the same reason as coreutils above: from 0.10.0 the gnu one needs GLIBC_2.39, and `find` failing on the
 # older image bases took down dotnet-install, which calls it.
 [tools."github:uutils/findutils"]
-asset_pattern = "{{ vars.musl_pattern }}"
+asset_pattern = '{% raw %}*-{{ x86_64_arch }}-*{{ os(linux="musl.t",macos="darwin.t",windows="msvc.z") }}*{% endraw %}'
 os = ["linux/x64", "macos", "windows"]
 version = "0.10.0"
 
 # lychee takes its musl build on Linux for the same reason as coreutils above: the gnu one needs GLIBC_2.39.
 [tools."github:lycheeverse/lychee"]
-asset_pattern = "{{ vars.musl_pattern }}"
+asset_pattern = '{% raw %}*-{{ x86_64_arch }}-*{{ os(linux="musl.t",macos="darwin.t",windows="msvc.z") }}*{% endraw %}'
 version = "latest"
 
 # The Markdown linter behind rumdl-check; musl on Linux so the older-glibc image bases can run it.
 [tools."github:rvben/rumdl"]
-asset_pattern = "{{ vars.musl_pattern }}"
+asset_pattern = '{% raw %}*-{{ x86_64_arch }}-*{{ os(linux="musl.t",macos="darwin.t",windows="msvc.z") }}*{% endraw %}'
 version = "latest"
+
+# hk runs the git hooks hk.pkl declares; musl on Linux so the older-glibc image bases can run it.
+# Pinned to the version of the schema hk.pkl amends; bump both together. It ships no macos/x64 archive, which the
+# cargo: entry below builds from source instead.
+[tools."github:jdx/hk"]
+asset_pattern = '{% raw %}*-{{ x86_64_arch }}-*{{ os(linux="musl.t",macos="darwin.t",windows="msvc.z") }}*{% endraw %}'
+os = ["linux", "macos/arm64", "windows"]
+version = "2.14.0"
+
+[tools."cargo:hk"]
+os = ["macos/x64"]
+version = "2.14.0"
 
 # Renders generated/specs/rest.yaml as the Markdown reference generated/specs/rest.md.
 [tools."github:noemaforge/vimanam"]
@@ -359,17 +404,17 @@ version = "latest"
 # Its release holds cargo-espflash beside it, so the pattern names espflash's own assets; on Linux its musl build, for
 # the same reason as coreutils above.
 [tools."github:esp-rs/espflash"]
-asset_pattern = "{{ vars.espflash_glob }}"
+asset_pattern = '{% raw %}espflash-{{ x86_64_arch }}*{{ os(linux="musl", macos="apple", windows="pc") }}*{% endraw %}'
 version = "latest"
 
 # The feature-powerset driver behind cargo-hack-check; musl on Linux so the older-glibc image bases can run it.
 [tools."github:taiki-e/cargo-hack"]
-asset_pattern = "{{ vars.musl_pattern }}"
+asset_pattern = '{% raw %}*-{{ x86_64_arch }}-*{{ os(linux="musl.t",macos="darwin.t",windows="msvc.z") }}*{% endraw %}'
 version = "latest"
 
 # The unused-dependency finder behind cargo-shear-check; musl on Linux for the same reason as cargo-hack.
 [tools."github:Boshen/cargo-shear"]
-asset_pattern = "{{ vars.musl_pattern }}"
+asset_pattern = '{% raw %}*-{{ x86_64_arch }}-*{{ os(linux="musl.t",macos="darwin.t",windows="msvc.z") }}*{% endraw %}'
 version = "latest"
 
 # Native rustpython binary built from upstream RustPython main.
@@ -579,12 +624,6 @@ rust_nightly = "nightly-2026-08-05"
 # and its own `[vars]` are therefore absent from the context. Declaring it there failed every `mise upgrade`
 # that had work to do, with `Field win_rust_host is not defined`; this file is active everywhere.
 win_rust_host = "{% if arch() == 'arm64' %}aarch64-pc-windows-msvc{% else %}x86_64-pc-windows-gnullvm{% endif %}"
-# The github-backend `asset_pattern` that takes a Rust-triple release's musl build on Linux.
-# `raw` keeps the config's own render from evaluating it, so the backend renders it per target platform and the
-# lock records the one template rather than a host-specific string. The pattern is anchored and the shortest match
-# wins, which is what the trailing `*` leans on to take `.tar.gz` / `.zip` over their `.sha256` sidecars.
-espflash_glob = '{% raw %}espflash-{{ x86_64_arch }}*{{ os(linux="musl", macos="apple", windows="pc") }}*{% endraw %}'
-musl_pattern = '{% raw %}*-{{ x86_64_arch }}-*{{ os(linux="musl.t", macos="darwin.t", windows="msvc.z") }}*{% endraw %}'
 # Tier-`a_` prefix marks leaf values referenced by later vars.
 # a_* vars are referenced by later vars (face1_src), and mise renders [vars] in alphabetical order; `a_` sorts
 # before every non-prefixed var name so the reference resolves. Shared GitHub release tag for the HF-asset
@@ -2856,9 +2895,22 @@ blob='^https://github\\.com/edge-toolkit/core/blob/main/(.*)$ '"file:///${PWD#/}
 # still fails, since github.com answers it with 404. Drop the 503 once a lychee release carries
 # https://github.com/lycheeverse/lychee/pull/2324, which retries every transient status.
 commit='^https://github\\.com/[^/]+/[^/]+/commit/[0-9a-f]{7}'
-# Runs lychee on its arguments plus the prose and Rust globs, which lychee expands itself.
+# The Markdown files are named by git, not globbed.
+# lychee walks a glob through target/ before `exclude_path` drops anything, and follows a symlink there out of the
+# repo. A scratch mise state dir links its trusted-config entries to the home directory, and the walk looped through
+# ~/Library until every path failed with
+#   [lychee-check] Error in glob pattern: GlobError { path: "target/scratch/.../_refs/revlinks/...", error: Os {
+#   code: 63, kind: InvalidFilename, message: "File name too long" } }
+# on macos-arm64. A file not yet staged is named too, and one absent from the tree -- the check image leaves the
+# Markdown out -- is dropped, since lychee fails on an input path it cannot open.
+md=$(git ls-files --cached --others --exclude-standard -- '*.md' | while IFS= read -r f; do
+  if [ -e "$f" ]; then echo "$f"; fi
+done)
+# Runs lychee on its arguments plus the prose and the Rust globs, which lychee expands itself.
 with_globs() {
-  lychee --config "$cfg" "$@" '**/*.md' 'libs/**/*.rs' 'modules/**/*.rs' 'services/**/*.rs' 'utilities/**/*.rs'
+  # $md is a newline-separated path list, split into one argument per path by design.
+  # shellcheck disable=SC2086
+  lychee --config "$cfg" "$@" $md 'libs/**/*.rs' 'modules/**/*.rs' 'services/**/*.rs' 'utilities/**/*.rs'
 }
 set -- --exclude "$dashboard" --exclude "$commit" --remap "$blob"
 with_globs "$@"
@@ -3480,6 +3532,16 @@ for home in "$installs"/java/*/Contents/Home; do
     esac
   fi
 done
+# Leave config.linux.toml out of the image: `mise oci build` bakes its `[bootstrap.packages]` into a layer.
+# The store only ever restores `mise/installs`, so the packages are of no use to it, and the dnf rows there stop the
+# build on every Linux host with
+#
+#     mise ERROR mise oci currently supports only apt and apk entries in [bootstrap.packages]; unsupported
+#     manager(s): dnf
+#
+# observed on linux-arm64. The file's one relocatable tool, mold, then installs cold on a restored machine like any
+# tool the store leaves out.
+export MISE_IGNORED_CONFIG_PATHS="$PWD/.mise/config.linux.toml"
 MISE_DISABLE_TOOLS="$disabled" MISE_EXPERIMENTAL=1 mise oci build -o "$out"
 """
 shell = "{{ vars.task_shell }}"

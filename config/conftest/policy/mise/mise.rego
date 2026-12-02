@@ -208,8 +208,11 @@ allowed_os_scoped_tool := {
 	# action-validator (aqua) has no Windows build, so it is os-scoped off Windows.
 	# config.windows.toml installs cargo:action-validator there instead (cargo-quickinstall msvc prebuilt).
 	"action-validator",
-	# conda-forge builds no gnupg for Windows, where config.windows.toml installs conda:m2-gnupg instead.
+	# conda-forge builds no gnupg for Windows, where conda:m2-gnupg stands in.
 	"conda:gnupg",
+	# The msys2 mirror packages are noarch conda builds that install only on Windows.
+	"conda:m2-gnupg",
+	"conda:m2-make",
 	"http:chromedriver",
 	"pipx",
 	"pipx:torch",
@@ -232,6 +235,10 @@ allowed_os_scoped_tool := {
 	# The github prebuilt covers every platform upstream ships an archive for; a cargo source build covers macos/x64.
 	"github:loadingalias/cargo-rail",
 	"cargo:cargo-rail",
+	# hk is covered by two per-platform entries.
+	# The github prebuilt covers every platform upstream ships one for; a cargo source build covers macos/x64.
+	"github:jdx/hk",
+	"cargo:hk",
 	# vector is the OTLP store-and-forward relay, covered by two per-platform entries.
 	# The aqua prebuilt covers every platform upstream ships (no darwin/amd64 asset exists); a cargo source
 	# build from the same git tag covers macos/x64. Between the two every platform is covered.

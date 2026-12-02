@@ -492,14 +492,20 @@ the files again and every check has to be re-run. Green checks on code that does
 
 **Agents must not run `mise run check` (or `check-all`).** They are aggregate gates intended for CI and humans --
 running the whole battery for every edit is slow, expensive, and almost always wasteful when only a couple of file
-types changed. Pick the targeted tasks from the tables below that match the extensions of the files you actually
-modified, and run only those. Same goes for `fmt`: run the per-file-type formatter, not the aggregate.
+types changed. Run `mise exec -- hk check` instead: from the files modified in the working tree it picks the
+always-loaded check tasks `hk.pkl` matches to them, and `mise exec -- hk fix` runs their formatters. `hk.pkl`
+covers neither the guest-language tasks nor the Rust lints; pick those from the lists below by the extensions of
+the files you modified, and run only those.
 
-**Always run `mise run semgrep-check` before finishing a set of changes to any files** -- it is the one check to
-run regardless of which file types you touched. It carries repo-wide, cross-cutting rules that the per-file-type
-tasks don't (comment summary lines across TOML/YAML/JSON/C, the `no-non-ascii` ban, banned constructs in
-`generic` mode over config text), and it is cheap. Skipping it is how comment-style and cross-file regressions
-slip through to CI.
+**`hk check` always runs `semgrep-check`, so run it before finishing a set of changes to any files** -- semgrep is
+the one check to run regardless of which file types you touched. It carries repo-wide, cross-cutting rules that the
+per-file-type tasks don't (comment summary lines across TOML/YAML/JSON/C, the `no-non-ascii` ban, banned constructs
+in `generic` mode over config text). Skipping it is how comment-style and cross-file regressions slip through to CI.
+
+**The git hooks are the operator's to install, and never to bypass.** `hk.pkl` also declares a `pre-commit` hook,
+which runs every check but semgrep, and a `pre-push` hook, which adds it. `hk install --mise` writes them into
+`.git/hooks`, which is git state, so an agent does not run it. When an agent is asked to commit and a hook fails,
+fix what it reports; never pass `--no-verify`, and never set `HK=0` or `HK_SKIP_STEPS` to get past it.
 
 **Run `mise run jscpd-check` just as regularly, and run it again after every follow-up edit.** It is the other
 language-agnostic check, and unlike the per-file-type tasks it reacts to code you did not touch: the baseline

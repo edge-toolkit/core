@@ -16,6 +16,7 @@
               "cargo:cargo-rail",
               "cargo:dart-typegen",
               "cargo:findutils",
+              "cargo:hk",
               "cargo:open",
               "cargo:rustfs/rustfs",
               "cargo:ryl",

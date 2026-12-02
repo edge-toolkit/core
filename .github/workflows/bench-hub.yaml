@@ -1,0 +1,155 @@
+---
+name: bench-hub
+
+# The hub benchmarks on test.yaml's Linux runners: one hub held to one core, serving 25,000 agents.
+# Each job uploads its results file as an artifact, ready to download into services/ws-test-server/benches/results/.
+# The job then fails unless the repository holds that runner's file and this run's latencies match it within the
+# factor `bench-compare` allows. Every runner is named by its label, since a hosted runner reports no maker or model
+# that stays the same from one run to the next.
+#
+# On macOS and Windows a client reaches one loopback address through about 16,000 ephemeral ports, and the hub covers
+# that locally by listening on two, but hosted runners of those OSes were left out of this workflow by choice. The two
+# Linux runners give each address 28,000.
+#
+# A benchmark is slowed as readily by a dependency or a toolchain bump as by the code it measures, so it runs for a
+# change to either: the workspace's lock file, manifest and cargo config, the mise configs and lockfiles that pin the
+# toolchain and define the bench tasks, and the source of every workspace crate et-ws-test-server builds, as
+# `cargo tree -e normal,dev,build` lists them. A crate's tests and notes, and every crate it does not build, are left
+# out, as are the macOS and Windows mise configs, which no runner here loads.
+"on":
+  pull_request:
+    paths:
+      - .github/workflows/bench-hub.yaml
+      - .github/actions/install-mise/**
+      - .github/actions/remove-mise-shim/**
+      - .cargo/config.toml
+      - .mise/bench-compare.jq
+      - .mise/config.linux.toml
+      - .mise/config.rust.toml
+      - .mise/config.toml
+      - .mise/mise.linux.lock
+      - .mise/mise.lock
+      - .mise/task-shell.sh
+      - Cargo.lock
+      - Cargo.toml
+      - generated/rust-rest/Cargo.toml
+      - generated/rust-rest/src/**
+      - libs/edge-toolkit/Cargo.toml
+      - libs/edge-toolkit/src/**
+      - libs/et-otlp/Cargo.toml
+      - libs/et-otlp/src/**
+      - libs/https-listener/Cargo.toml
+      - libs/https-listener/src/**
+      - libs/lidar/Cargo.toml
+      - libs/lidar/src/**
+      - libs/path/Cargo.toml
+      - libs/path/src/**
+      - libs/test-helpers/Cargo.toml
+      - libs/test-helpers/src/**
+      - libs/test-nats/Cargo.toml
+      - libs/test-nats/src/**
+      - libs/test-otlp/Cargo.toml
+      - libs/test-otlp/src/**
+      - libs/ws-runner-common/Cargo.toml
+      - libs/ws-runner-common/src/**
+      - services/hub-backplane/Cargo.toml
+      - services/hub-backplane/src/**
+      - services/modules/Cargo.toml
+      - services/modules/src/**
+      - services/storage/Cargo.toml
+      - services/storage/src/**
+      - services/ws-test-server/Cargo.toml
+      - services/ws-test-server/benches/**
+      - services/ws-test-server/data/**
+      - services/ws-test-server/src/**
+      - services/ws/Cargo.toml
+      - services/ws/src/**
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: "${{ github.workflow }}-${{ github.ref }}"
+  cancel-in-progress: ${{ startsWith(github.ref, 'refs/pull/') }}
+
+defaults:
+  run:
+    shell: bash --noprofile --norc -euo pipefail {0}
+
+env:
+  MISE_ENV: dart,dotnet,java,js,kotlin,python,r,rust,zig
+
+jobs:
+  hub:
+    permissions:
+      contents: read
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      # `machine` names the results file.
+      matrix:
+        include:
+          - os: ubuntu-latest
+            machine: gha-ubuntu-latest
+          - os: ubuntu-24.04-arm
+            machine: gha-ubuntu-24-04-arm
+    env:
+      MISE_ENV: rust
+      RESULTS: services/ws-test-server/benches/results/${{ matrix.machine }}-linux.yaml
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+        with:
+          fetch-depth: 1
+          persist-credentials: false
+
+      - name: Show MISE_ENV
+        run: echo "MISE_ENV=$MISE_ENV"
+
+      - name: Install mise
+        uses: $/.github/actions/install-mise
+
+      - name: Install the tools the bench needs
+        timeout-minutes: 30
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: mise install rust aqua:01mf02/jaq yq ripgrep github:uutils/coreutils
+
+      - name: Remove mise shim
+        uses: $/.github/actions/remove-mise-shim
+
+      - name: Set aside the recorded results
+        run: |
+          if [ -f "$RESULTS" ]; then
+            mkdir -p target
+            cp "$RESULTS" target/recorded-results.yaml
+          fi
+
+      # Both ends of 25,000 sockets are open in the one bench process.
+      - name: Benchmark
+        timeout-minutes: 40
+        env:
+          MACHINE: ${{ matrix.machine }}
+        run: |
+          ulimit -n 65536
+          mise run bench services/ws-test-server "$MACHINE"
+
+      - name: Upload the results
+        uses: actions/upload-artifact@v7
+        with:
+          name: hub-bench-${{ matrix.machine }}-linux
+          path: ${{ env.RESULTS }}
+          if-no-files-found: error
+
+      # The factor is 8 because a hosted runner label is a pool of machines.
+      # Its speed moves several times between two runs of one tree, and 8 still fails a regression of an order of
+      # magnitude.
+      - name: Compare with the recorded results
+        run: |
+          if [ ! -f target/recorded-results.yaml ]; then
+            echo "::error file=$RESULTS::$RESULTS is not in the repository; add this run's artifact there"
+            exit 1
+          fi
+          mise run bench-compare target/recorded-results.yaml "$RESULTS" --factor 8

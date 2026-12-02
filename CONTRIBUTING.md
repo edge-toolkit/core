@@ -9,7 +9,7 @@ section it belongs to.
 
 ## Install mise
 
-Please install [`mise`](https://mise.jdx.dev/) 2026.10.15 or later, including the shell integration. It is needed for
+Please install [`mise`](https://mise.jdx.dev/) 2026.12.0 or later, including the shell integration. It is needed for
 all use of this repository.
 
 The `mise` configuration lives under [`.mise/`](.mise/): the always-loaded [`.mise/config.toml`](.mise/config.toml)
@@ -173,3 +173,13 @@ This is the same workaround both Docker builds bake in, so reach for it first if
 
 Use `mise run fmt-all` and `mise run check-all` to run formatters and checkers. [CHECKS.md](CHECKS.md) lists every
 check across every `MISE_ENV`, the tool and config each one uses, and every rule those tools are configured with.
+
+[hk](https://hk.jdx.dev/) runs the always-loaded checks as git hooks, from [`hk.pkl`](hk.pkl): `pre-commit` runs
+the ones that finish in seconds, and `pre-push` adds the one that takes half a minute. Install the hooks once per
+checkout with
+
+```bash
+mise exec -- hk install --mise
+```
+
+`hk check` runs the same checks over the files you have changed, and `hk fix` their formatters, without committing.

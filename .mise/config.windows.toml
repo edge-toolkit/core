@@ -3,29 +3,22 @@
 # conditionals; values here override the cross-platform defaults in config.toml. Shared vars (rpath_flag,
 # py3_*, ...) come from config.toml, which loads first.
 
-[tools]
-# msys2 mirror package: make, which some -sys crates' build scripts shell out to.
-# msys2 puts make.exe at the nested `Library\usr\bin\`, which mise leaves off PATH by itself -- so the [vars]
-# m2_make_bin + [env] `_.path` below prepend that dir, the same treatment conda:m2-gnupg needs. Without it the
-# task PATH carries only the install's empty `.mise-bins`, and `make` resolves nowhere: mise stopped copying
-# conda executables into `.mise-bins` in 2026.8.5 (jdx/mise#11855), which silently took make off PATH here.
-# Version pinned so the m2_make_bin path stays in sync (conftest's version_drift enforces).
-#
-# git is deliberately NOT a tool: it is a documented Windows prerequisite, installed alongside mise per the
-# README because Git for Windows ships the real bash.exe the tasks need. Linux and macOS declare neither git
-# nor make, taking both from the system, so this keeps Windows closer to them rather than further away.
-#
-# The MSVC CRT + Windows SDK can't come from mise, so the build uses the LLVM mingw toolchain (the gnullvm
-# target below); llvm-mingw bundles clang + lld + the mingw-w64 runtime/headers/libs + the libclang.dll
-# bindgen loads. Pinned so its install dir is deterministic: the version segment is repeated in the
+# The MSVC CRT + Windows SDK can't come from mise, so the build uses the LLVM mingw toolchain.
+# That is the gnullvm target below; llvm-mingw bundles clang + lld + the mingw-w64 runtime/headers/libs + the
+# libclang.dll bindgen loads. Pinned so its install dir is deterministic: the version segment is repeated in the
 # win_llvm_bin var below -- bump together (conftest's version_drift enforces).
-"conda:m2-make" = "4.4.1.2"
-# gpg for mise's node-verify path, replacing the global `conda:gnupg`.
-# (conda-forge doesn't build that for win-64.) msys2 layout puts gpg.exe at the nested `Library\usr\bin\` --
-# the [vars] m2_gnupg_bin + [env] `_.path` below prepend that dir so subprocess PATH actually finds it.
-# Version pinned so the m2_gnupg_bin path stays in sync (conftest's version_drift enforces).
-"conda:m2-gnupg" = "2.2.41.1"
-"github:mstorsjo/llvm-mingw" = { version = "20261006", matching = "ucrt-x86_64" }
+#
+# The pattern picks the ucrt build for each platform, as Ubuntu 22.04, macOS universal or Windows. It is one
+# template for the same lock-entry reason as config.toml's coreutils, and written out here for the same reason too;
+# it covers every platform because `lockfile_platforms` resolves this Windows entry from every host.
+[tools."github:mstorsjo/llvm-mingw"]
+asset_pattern = """{% raw %}llvm-mingw-*-ucrt-{{ os(linux="ubuntu-22.04-", macos="macos-universal", windows="x86_64") }}
+{%- if os() == "linux" %}{{ x86_64_arch }}{% endif %}{{ os(linux=".tar.xz", macos=".tar.xz", windows=".zip") }}
+{%- endraw -%}
+"""
+version = "20261006"
+
+[tools]
 # conda-forge's libclang: the libclang.dll bindgen loads.
 # The web-runner tree runs bindgen (libsqlite3-sys via deno) under the mingw and msvc target envs;
 # llvm-mingw ships only libclang-cpp.dll (the C++ API), not the C API DLL clang-sys looks for, and a

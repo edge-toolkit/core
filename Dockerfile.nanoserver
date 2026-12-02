@@ -330,8 +330,12 @@ COPY .miserc.toml gh_token* C:/token/
 # `mise settings` writes the global config (C:\.config\mise on Windows, not
 # auto-trusted -- hence the explicit trust); experimental enables the conda/cargo
 # backends; cargo.binstall lets cargo: tools use prebuilt binaries where they
-# exist; aqua signature checks (attestations/cosign/slsa) are off (their
-# sigstore/TUF step can't find a cache dir here); pipx.uvx=false makes the pipx:
+# exist; aqua signature checks (attestations/cosign/slsa) and npm provenance are off (their
+# sigstore/TUF step can't find a cache dir here), the npm one failing every npm: tool as
+# mise ERROR Failed to install tools: ... npm:@flakiness/junit-xml@latest: aube install failed: npm provenance for
+# @flakiness/junit-xml@1.4.0 did not verify: Trust root error: Trust root error: TUF error: Could not determine cache
+# directory
+# at https://github.com/edge-toolkit/core/actions/runs/46616235078/job/142536850588; pipx.uvx=false makes the pipx:
 # backend use pip not uv (uv's PE-resource trampoline isn't implemented on Nano).
 RUN (if exist C:\token\gh_token set /p GITHUB_TOKEN=<C:\token\gh_token) & `
     mise trust && `
@@ -340,6 +344,7 @@ RUN (if exist C:\token\gh_token set /p GITHUB_TOKEN=<C:\token\gh_token) & `
     mise settings set aqua.github_attestations false && `
     mise settings set aqua.cosign false && `
     mise settings set aqua.slsa false && `
+    mise settings set npm.provenance false && `
     mise settings set pipx.uvx false && `
     mise trust C:\.config\mise\config.toml
 

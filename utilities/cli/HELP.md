@@ -19,10 +19,15 @@ This document contains the help content for the `et-cli` command-line program.
 ### Subcommands
 
 - `generate-deployment` -- Generate deployment config from a cluster input YAML
+
 - `regen-verification` -- Regenerate verification outputs using verification input/output naming conventions
+
 - `module-package-json` -- Generate pkg/package.json from module metadata
+
 - `block-ip` -- Block an IP address on a running hub and every hub sharing its backplane
+
 - `evict-agent` -- Evict an agent from a running hub, blocking the IP address it last connected from on every hub
+
 - `npm-module-path` -- Print the directory holding a mise-staged npm package
 
 ## `et-cli generate-deployment`
@@ -34,7 +39,9 @@ Generate deployment config from a cluster input YAML
 ### Options
 
 - `--input-file <INPUT_FILE>`
+
 - `--output-dir <OUTPUT_DIR>`
+
 - `--output-type <OUTPUT_TYPE>`
 
   Default value: `mise`
@@ -85,7 +92,9 @@ Block an IP address on a running hub and every hub sharing its backplane
 ### Options
 
 - `--hub-url <HUB_URL>` -- Base URL of the hub, e.g. `http://localhost:8080`
+
 - `--ip <IP>` -- IPv4 or IPv6 address to block
+
 - `--admin-token <ADMIN_TOKEN>` -- The hub's admin bearer token; set `WS_ADMIN_TOKEN` to keep it out of the process list
 
 ## `et-cli evict-agent`
@@ -97,7 +106,9 @@ Evict an agent from a running hub, blocking the IP address it last connected fro
 ### Options
 
 - `--hub-url <HUB_URL>` -- Base URL of the hub, e.g. `http://localhost:8080`
+
 - `--agent-id <AGENT_ID>` -- Id of the agent to evict
+
 - `--admin-token <ADMIN_TOKEN>` -- The hub's admin bearer token; set `WS_ADMIN_TOKEN` to keep it out of the process list
 
 ## `et-cli npm-module-path`

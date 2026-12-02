@@ -35,7 +35,7 @@
 "pipx:coverage" = "7.15.0"
 
 [tools."github:taiki-e/cargo-llvm-cov"]
-asset_pattern = "{{ vars.musl_pattern }}"
+asset_pattern = '{% raw %}*-{{ x86_64_arch }}-*{{ os(linux="musl.t",macos="darwin.t",windows="msvc.z") }}*{% endraw %}'
 version = "0.9.1"
 
 [vars]

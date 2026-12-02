@@ -28,18 +28,20 @@ deny contains msg if {
 	msg := sprintf("%s: workflow must include `workflow_dispatch:` (manual rerun)", [file.path])
 }
 
-# When a workflow scopes its pull_request trigger by `paths`, the workflow's own YAML must be in that list.
+# A workflow's `paths` filter must take in the workflow's own YAML, by its name or by a glob.
+#
 # Otherwise edits to the workflow itself don't re-run it on the PR that introduces them, and the change ships
 # unverified. Workflows without `paths` (always-run on every PR) are fine and need no entry.
 deny contains msg if {
 	some file in paths.files
 	endswith(file.path, ".yaml")
 	startswith(file.path, ".github/workflows/")
-	filter := file.contents.on.pull_request.paths
+	some trigger in paths.filtered_triggers
+	filter := file.contents.on[trigger].paths
 	is_array(filter)
-	not file.path in filter
+	not paths.filter_covers(filter, file.path)
 	msg := sprintf(
-		"%s: `on.pull_request.paths` must include the workflow itself (%q) so edits to it re-run",
-		[file.path, file.path],
+		"%s: `on.%s.paths` must include the workflow itself (%q) so edits to it re-run",
+		[file.path, trigger, file.path],
 	)
 }

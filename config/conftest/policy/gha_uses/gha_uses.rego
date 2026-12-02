@@ -50,6 +50,114 @@ deny contains msg if {
 	)
 }
 
+# The prefixes a `uses:` value naming a local action starts with.
+local_action_prefixes := ["$/.github/actions/", "./.github/actions/"]
+
+# The local action a `uses:` value names, by its directory under .github/actions.
+local_action(uses) := name if {
+	some prefix in local_action_prefixes
+	startswith(uses, prefix)
+	name := trim_suffix(trim_prefix(uses, prefix), "/")
+}
+
+# Every value `runner.os` takes, and the one each runner label's prefix stands for.
+runner_oses := {"Linux", "Windows", "macOS"}
+
+runner_label_os := {"ubuntu-": "Linux", "windows-": "Windows", "macos-": "macOS"}
+
+# The OSes a job can run on: the one its `runs-on` label names, or any when the label is an expression or unknown.
+job_oses(job) := {os} if {
+	label := object.get(job, "runs-on", "")
+	is_string(label)
+	some prefix, os in runner_label_os
+	startswith(label, prefix)
+} else := runner_oses
+
+# The OS a step runs on alone, lower-cased, when its whole `if:` is `runner.os == '<os>'`.
+# GitHub compares strings in an expression ignoring case, so `'windows'` is as good as `'Windows'`.
+step_os(step) := lower(match[1]) if {
+	condition := object.get(step, "if", "")
+	is_string(condition)
+	match := regex.find_all_string_submatch_n(`^\s*runner\.os\s*==\s*'(\w+)'\s*$`, condition, 1)[0]
+}
+
+# Whether `step` runs on any of `oses`: always, unless its `if:` names an OS outside them.
+runs_on_any(step, _) if not step_os(step)
+
+runs_on_any(step, oses) if {
+	some os in oses
+	lower(os) == step_os(step)
+}
+
+# The local actions the steps of `steps` run on any of `oses`.
+calls_on(steps, oses) := {local_action(step.uses) | some step in steps; runs_on_any(step, oses)}
+
+# action name -> the local actions its own steps run on any of `oses`, for every .github/actions/<name>/action.yaml.
+action_calls_on(oses) := {name: calls_on(object.get(file.contents, ["runs", "steps"], []), oses) |
+	some file in paths.files
+	parts := split(file.path, "/")
+	parts[count(parts) - 1] == "action.yaml"
+	name := parts[count(parts) - 2]
+}
+
+# {path, oses, called} for every workflow job: the OSes it runs on, and the local actions its steps run there.
+workflow_jobs contains {"path": file.path, "oses": oses, "called": calls_on(object.get(job, "steps", []), oses)} if {
+	some file in paths.files
+	startswith(file.path, ".github/workflows/")
+	some job in file.contents.jobs
+	oses := job_oses(job)
+}
+
+# Whether `filter` takes in the whole directory of the local action `name`.
+#
+# That is its action.yaml and any other file beside it, such as a script one of its steps runs, which a filter naming
+# action.yaml alone would leave out. The policy sees only the YAML, so it probes a name of each kind an action keeps
+# beside it -- a script in every language a step can run, a data file, one in a subdirectory -- which also catches a
+# later `!` glob that takes out one kind, such as `!.github/actions/<name>/*.sh`.
+action_probes := [
+	"action.yaml",
+	"probe",
+	"probe.sh",
+	"probe.ps1",
+	"probe.cmd",
+	"probe.bat",
+	"probe.py",
+	"probe.js",
+	"probe.mjs",
+	"probe.ts",
+	"probe.json",
+	"probe.toml",
+	"probe.yaml",
+	"probe/probe",
+]
+
+covers_action(filter, name) if {
+	every file in action_probes {
+		paths.filter_covers(filter, $".github/actions/{name}/{file}")
+	}
+}
+
+# A workflow's `paths` filter must cover every local action it runs, directly or through another local action.
+#
+# `.github/actions/<name>/**` covers one, as does any glob taking in that action's files. An edit to an action changes
+# what the workflow does as surely as an edit to the workflow, so a filter leaving it out lets the change ship without
+# the workflow running on it. A step whose `if:` is `runner.os == '<os>'` runs only on a job that can be on that OS,
+# so docker-linux, all on Ubuntu, need not cover the Windows action free-disk-space runs on Windows alone.
+deny contains msg if {
+	some file in paths.files
+	some trigger in paths.filtered_triggers
+	filter := file.contents.on[trigger].paths
+	is_array(filter)
+	some job in workflow_jobs
+	job.path == file.path
+	some name in graph.reachable(action_calls_on(job.oses), job.called)
+	not covers_action(filter, name)
+	msg := sprintf(
+		"%s: `on.%s.paths` must cover the local action %q it runs (`.github/actions/%s/**`), so edits to it re-run",
+		[file.path, trigger, name, name],
+	)
+}
+
 # A workflow's hard-coded Windows tool paths must sit under the install root install-mise exports.
 # A job's `defaults.run.shell` is resolved before any step runs, so it cannot read MISE_INSTALLS_DIR and has
 # to spell the root out; nothing then stops the two drifting apart. When they do, the runner cannot find the

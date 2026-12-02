@@ -203,6 +203,7 @@ rules:
     languages: [generic]
     paths:
       exclude:
+        - "/hk.pkl" # The git hooks, each step running one of these tasks.
         - "/.mise/**" # Where the tasks are defined and depend on each other.
         - "/.github/**" # Runs the battery on CI.
         - "/AGENTS.md" # Documents which check an agent runs for which file type.

@@ -38,6 +38,9 @@ const LINE_WIDTH: usize = 120;
 /// What an environment-only binary's `HELP.md` says after naming it.
 const ENV_ONLY: &str = "takes no command-line arguments; it reads its configuration from the environment.";
 
+/// How clap-markdown starts an argument or option item, which names it in code; a contents link starts `` * [` ``.
+const ARG_ITEM: &str = "* `";
+
 /// A workspace crate with a binary target, as far as `HELP.md` generation needs to know it.
 #[derive(Debug, Eq, PartialEq)]
 #[non_exhaustive]
@@ -289,7 +292,9 @@ fn describe(krate: &BinaryCrate, command: Option<clap::Command>, schema: Option<
 /// The footer crediting clap-markdown is dropped, since it is the document's only HTML. Each `###### **Options:**`
 /// style label becomes a `### Options` heading one level under its command's `##`, where clap-markdown otherwise jumps
 /// straight from the second level to the sixth. The two non-ASCII glyphs it decorates with go too: the em-dash between
-/// an option and its description becomes `--`, and the arrow after each contents link is dropped.
+/// an option and its description becomes `--`, and the arrow after each contents link is dropped. Every argument and
+/// option list is made loose, with a blank line between items: clap-markdown separates only the items that carry a
+/// paragraph of their own, and a list mixing the two spacings fails rumdl's MD076.
 #[must_use]
 pub fn clap_tree(command: &clap::Command) -> String {
     let options = clap_markdown::MarkdownOptions::new().show_footer(false);
@@ -301,16 +306,25 @@ pub fn clap_tree(command: &clap::Command) -> String {
         let label = line
             .strip_prefix("###### **")
             .and_then(|rest| rest.trim_end().strip_suffix(":**"));
-        match label {
-            Some(label) => {
-                out.push_str("### ");
-                out.push_str(label);
-                out.push('\n');
-            }
-            None => out.push_str(line),
+        if let Some(label) = label {
+            out.push_str("### ");
+            out.push_str(label);
+            out.push('\n');
+            continue;
         }
+        if line.starts_with(ARG_ITEM) && ends_in_arg_item(&out) {
+            out.push('\n');
+        }
+        out.push_str(line);
     }
     out
+}
+
+/// Whether the last line of `markdown` is an argument or option item, or an indented line continuing one.
+fn ends_in_arg_item(markdown: &str) -> bool {
+    let text = markdown.strip_suffix('\n').unwrap_or(markdown);
+    let last = text.rsplit('\n').next().unwrap_or(text);
+    last.starts_with(ARG_ITEM) || last.starts_with("  ")
 }
 
 /// One environment variable, flattened out of the config's schema.

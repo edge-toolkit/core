@@ -22,7 +22,7 @@ runs:
     - name: Install mise
       uses: taiki-e/install-action@v2
       with:
-        tool: cargo-binstall,mise@2026.10.15
+        tool: cargo-binstall,mise@2026.12.0
 
     - name: Install extra tools via install-action
       if: inputs.install-action-tools != ''
@@ -60,6 +60,19 @@ runs:
         echo "$LOCALAPPDATA\mise\shims" >> "$GITHUB_PATH"
         echo "MISE_WINDOWS_SHIM_MODE=file" >> "$GITHUB_ENV"
         echo 'MISE_INSTALLS_DIR=C:\i' >> "$GITHUB_ENV"
+
+    # A Windows on Arm runner installs without writing lockfiles.
+    # mise adds the host to `lockfile_platforms` when it locks after an install, and windows-arm64 is not one of them
+    # because several tools have no build there; resolving them fails the install even when the step names other
+    # tools, as
+    #   mise ERROR failed to resolve conda:libclang for windows-arm64: failed to solve libclang for windows-arm64 with
+    #   packages released before 2026-11-24T08:44:08.4771274Z (minimum_release_age)
+    # did at https://github.com/edge-toolkit/core/actions/runs/46603675222/job/142491079538. The other lanes run on a
+    # `lockfile_platforms` entry, so they keep locking.
+    - name: Skip lockfile updates on Windows on Arm
+      if: runner.os == 'Windows' && runner.arch == 'ARM64'
+      shell: bash --noprofile --norc -euo pipefail {0}
+      run: echo "MISE_LOCKFILE=false" >> "$GITHUB_ENV" # zizmor: ignore[github-env]
 
     - name: Trust mise config
       shell: bash --noprofile --norc -euo pipefail {0}
