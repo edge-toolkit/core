@@ -16,7 +16,8 @@ pub const PATIENCE: Duration = Duration::from_mins(1);
 /// minute, so a module that reached `on_connect` late found the device gone. It covers the longest runner start a
 /// test waits out, and a module that connects returns it at once.
 ///
-/// The module's `ConnectionRefusedError` and the test's failure, seen at
+/// The module's `ConnectionRefusedError` and the test's failure, seen on commit
+/// <https://github.com/edge-toolkit/core/commit/e4e585a73c026e3109f17aa3e68dbd2066186297> at
 /// `https://github.com/edge-toolkit/core/actions/runs/46787477359/job/143141078555`, were:
 ///
 /// `[WinError 10061] No connection could be made because the target machine actively refused it`.

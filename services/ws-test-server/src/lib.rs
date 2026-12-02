@@ -179,6 +179,13 @@ pub fn start_with(options: HubOptions) -> TestServer {
 ///
 /// Like [`start`], but for callers that must know the port ahead of time (e.g. a fixed-port launcher a separate process
 /// connects to). Panics if the port is already in use.
+///
+/// The port is bound at once but served only after the hub resolves its module paths, which on a contended Windows
+/// coverage lane took about 50 seconds. A client connecting meanwhile is accepted by the OS and then hears nothing, so
+/// a runner rejoining a hub restarted here needs a reconnect budget that outlasts that start. With a 20s budget the
+/// pyo3 runner gave up first, at `https://github.com/edge-toolkit/core/actions/runs/46953418664/job/143720857302`:
+///
+/// `registered as ["01a23874-d3aa-76dc-bbef-8b19521377a9"] before the hub restarted and as [] after`.
 #[must_use]
 pub fn start_on(port: u16) -> TestServer {
     let listener = TcpListener::bind(("127.0.0.1", port)).unwrap();

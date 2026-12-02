@@ -1,0 +1,52 @@
+machine:
+  id: gha-ubuntu-latest
+  os: linux
+  host: x86_64-unknown-linux-gnu
+  rustc: rustc 1.100.1 (20ddd0171 2026-11-25)
+  recorded: "2026-12-02"
+gpu:
+  backend: vulkan
+  computes: true
+  gpu_version: llvmpipe (LLVM 22.1.2, 256 bits)
+  name: llvmpipe (LLVM 22.1.2, 256 bits) (vulkan)
+  versions:
+    api_version: Vulkan 1.4.354
+    driver: llvmpipe
+    driver_version: 26.2.4
+  id: llvmpipe-llvm-22-1-2-256-bits-vulkan
+benchmarks:
+  gpus/clear_signature:
+    latency:
+      value: 710289.22
+      lower_value: 708382.49
+      upper_value: 712270.49
+  gpus/combined_signature:
+    latency:
+      value: 99358.41
+      lower_value: 97174.33
+      upper_value: 101433.61
+  gpus/f16_combined_signature:
+    latency:
+      value: 102367.81
+      lower_value: 99752.67
+      upper_value: 105270.13
+  gpus/f16_signature:
+    latency:
+      value: 873707.46
+      lower_value: 864791.68
+      upper_value: 883790.96
+  gpus/fixed_function_signature:
+    latency:
+      value: 7464337
+      lower_value: 7.43817268e+06
+      upper_value: 7.49829264e+06
+  gpus/report:
+    latency:
+      value: 5483.73
+      lower_value: 5473.76
+      upper_value: 5494.71
+  gpus/signature:
+    latency:
+      value: 884268.47
+      lower_value: 876665.83
+      upper_value: 894299.49

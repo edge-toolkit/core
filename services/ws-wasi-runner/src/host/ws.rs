@@ -86,8 +86,8 @@ pub struct WsBackend {
     connection_state: Arc<Mutex<State>>,
     /// Tripped by `disconnect`, so a rejoin still waiting for a hub gives up rather than holding the guest's close.
     closing: Arc<Notify>,
-    _reader: JoinHandle<()>,
-    _pinger: JoinHandle<()>,
+    reader: JoinHandle<()>,
+    pinger: JoinHandle<()>,
 }
 
 /// What the reader task owns: the read half of the live socket, and what it needs to replace that socket.
@@ -144,8 +144,8 @@ impl WsBackend {
             agent_id,
             connection_state,
             closing,
-            _reader: reader,
-            _pinger: pinger,
+            reader,
+            pinger,
         })
     }
 
@@ -165,6 +165,16 @@ impl WsBackend {
 
     async fn current_agent_id(&self) -> String {
         self.agent_id.lock().await.clone().unwrap_or_default()
+    }
+}
+
+/// Ends the reader and the heartbeat with the backend.
+///
+/// A guest that exits without `disconnect` then leaves no rejoin behind to register its id with a hub that comes back.
+impl Drop for WsBackend {
+    fn drop(&mut self) {
+        self.reader.abort();
+        self.pinger.abort();
     }
 }
 

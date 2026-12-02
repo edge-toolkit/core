@@ -48,9 +48,9 @@ if (typeof globalThis.WebSocket === "function" && typeof globalThis.__ET_WS_URL 
     #agentId = null;
     #byModule = false;
     #queue = [];
-    #deadline = Infinity;
     #retryMs = MIN_RETRY_MS;
     #timer = null;
+    #expiry = null;
 
     constructor(url, protocols) {
       super();
@@ -123,15 +123,11 @@ if (typeof globalThis.WebSocket === "function" && typeof globalThis.__ET_WS_URL 
 
     close(code, reason) {
       this.#byModule = true;
-      if (this.#phase !== "rejoining") {
+      if (this.#phase === "rejoining") {
+        this.#abandon(new CloseEvent("close", { code: code ?? 1000, reason: reason ?? "", wasClean: true }));
+      } else if (this.#phase !== "closed") {
         this.#socket.close(code, reason);
-        return;
       }
-      clearTimeout(this.#timer);
-      const pending = this.#socket;
-      this.#socket = null;
-      pending?.close();
-      this.#finish(new CloseEvent("close", { code: code ?? 1000, reason: reason ?? "", wasClean: true }));
     }
 
     #attach(socket) {
@@ -174,7 +170,7 @@ if (typeof globalThis.WebSocket === "function" && typeof globalThis.__ET_WS_URL 
       }
     }
 
-    // skipcq: JS-R1005 -- WebSocket shim; complexity 9 is within the repo's own ceiling of 10
+    // skipcq: JS-R1005 -- WebSocket shim; complexity 8 is within the repo's own ceiling of 10
     #closed(event) {
       const lost = this.#phase === "live" || this.#phase === "rejoining";
       if (this.#byModule || !lost || this.#agentId === null || reconnectMs === 0) {
@@ -184,26 +180,40 @@ if (typeof globalThis.WebSocket === "function" && typeof globalThis.__ET_WS_URL 
       if (this.#phase === "live") {
         console.warn(`lost the hub; rejoining as ${String(this.#agentId)}`);
         this.#phase = "rejoining";
-        this.#deadline = reconnectMs === null ? Infinity : Date.now() + reconnectMs;
         this.#retryMs = MIN_RETRY_MS;
-      }
-      if (Date.now() >= this.#deadline) {
-        console.warn("could not rejoin the hub in time; closing");
-        this.#finish(new CloseEvent("close", { code: 1006, reason: "", wasClean: false }));
-        return;
+        // Its own timer, since a replacement that opens and never acks fires no close to check a deadline on.
+        if (reconnectMs !== null) {
+          this.#expiry = setTimeout(() => this.#expired(), reconnectMs);
+        }
       }
       this.#timer = setTimeout(() => this.#attach(new NativeWebSocket(this.#url)), this.#retryMs);
       this.#retryMs = Math.min(this.#retryMs * 2, MAX_RETRY_MS);
     }
 
+    #expired() {
+      console.warn("could not rejoin the hub in time; closing");
+      this.#abandon(new CloseEvent("close", { code: 1006, reason: "", wasClean: false }));
+    }
+
     #rejoined() {
+      clearTimeout(this.#expiry);
       this.#phase = "live";
       for (const frame of this.#queue.splice(0)) {
         this.#socket.send(frame);
       }
     }
 
+    // Ends a rejoin: drops any socket still connecting, whose events then no longer reach the module, and closes.
+    #abandon(event) {
+      const pending = this.#socket;
+      this.#socket = null;
+      pending?.close();
+      this.#finish(event);
+    }
+
     #finish(event) {
+      clearTimeout(this.#timer);
+      clearTimeout(this.#expiry);
       this.#phase = "closed";
       this.#queue = [];
       this.#emit(event);

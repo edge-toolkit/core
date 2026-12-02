@@ -702,26 +702,19 @@ fn r_module_load_fails(#[case] module: &str, #[case] language: Language) {
 ///
 /// js-math1 connects and then sits waiting for a `math1-input` broadcast, so it holds its connection across the restart
 /// without the test having to drive it. Any module that opens its hub socket would do: the rejoin lives in the runner's
-/// `WebSocket` shim, not in the module.
+/// `WebSocket` shim, not in the module. js-math1 is committed as built, so the test needs no guest-language env.
 #[test_log::test]
 fn module_rejoins_a_restarted_hub_under_the_requested_id() {
-    if !mise_env_includes(Language::Js) {
-        println!("skipping: requires the `js` mise env, not loaded");
-        return;
-    }
     let budget = std::time::Duration::from_secs(60);
     // The replacement hub has to come up on the address the runner rejoins, so the port is chosen up front.
-    let port = std::net::TcpListener::bind("127.0.0.1:0")
-        .unwrap()
-        .local_addr()
-        .unwrap()
-        .port();
+    let port = et_test_helpers::reserve_port();
     let server = et_ws_test_server::start_on(port);
     let mut runner = std::process::Command::new(env!("CARGO_BIN_EXE_et-ws-web-runner"))
         .env("RUNNER_MODULE", served("et-ws-js-math1"))
         .env("WS_SERVER_URL", &server.ws_url)
         .env("WS_AGENT_ID", "web-rejoiner")
-        .env("WS_RECONNECT_TIMEOUT", "30s")
+        // Outlasts the replacement hub's start, which `start_on` says can take most of a minute.
+        .env("WS_RECONNECT_TIMEOUT", "3m")
         .env("RUNNER_TIMEOUT", "120s")
         .spawn()
         .unwrap();
@@ -739,6 +732,37 @@ fn module_rejoins_a_restarted_hub_under_the_requested_id() {
 
     assert_eq!(before, ["web-rejoiner"]);
     assert_eq!(after, ["web-rejoiner"]);
+}
+
+/// A rejoin gives up once `WS_RECONNECT_TIMEOUT` has passed, even when the hub's address accepts and never answers.
+///
+/// The listener left on the port takes the connection and sends nothing back, so no socket ever closes for the shim to
+/// check its deadline on: only a timer of its own ends the wait.
+#[test_log::test]
+fn a_rejoin_to_a_silent_hub_ends_at_the_reconnect_timeout() {
+    let port = et_test_helpers::reserve_port();
+    let server = et_ws_test_server::start_on(port);
+    let runner = std::process::Command::new(env!("CARGO_BIN_EXE_et-ws-web-runner"))
+        .env("RUNNER_MODULE", served("et-ws-js-math1"))
+        .env("WS_SERVER_URL", &server.ws_url)
+        .env("WS_RECONNECT_TIMEOUT", "2s")
+        .env("RUNNER_TIMEOUT", "60s")
+        .stdout(std::process::Stdio::piped())
+        .stderr(std::process::Stdio::piped())
+        .spawn()
+        .unwrap();
+
+    let joined = et_ws_test_server::wait_for_connected_agents(&server.ws_url, 1, std::time::Duration::from_secs(60));
+    tokio::runtime::Builder::new_current_thread()
+        .enable_all()
+        .build()
+        .unwrap()
+        .block_on(server.stop());
+    let _silent = std::net::TcpListener::bind(("127.0.0.1", port)).unwrap();
+    let output = runner.wait_with_output().unwrap();
+
+    assert_eq!(joined.len(), 1);
+    assert!(String::from_utf8_lossy(&output.stderr).contains("could not rejoin the hub in time; closing"));
 }
 
 /// Spawn one `et-ws-web-runner` against `ws_url` and return its captured output.

@@ -82,7 +82,8 @@ async fn a_lost_hub_is_rejoined_under_the_same_id() {
     let port = et_test_helpers::reserve_port();
     let server = et_ws_test_server::start_on(port);
     let mut config = hub(&server.ws_url);
-    config.reconnect_timeout = Some(Duration::from_secs(20));
+    // Outlasts the replacement hub's start, which `start_on` says can take most of a minute.
+    config.reconnect_timeout = Some(Duration::from_mins(3));
     let backend = WsBackend::connect(&config).await.unwrap();
     let held = next_ack(&backend).await;
 
@@ -116,6 +117,29 @@ async fn a_rejoin_that_finds_no_hub_in_time_closes() {
     server.stop().await;
 
     assert_eq!(settles_in(&backend, State::Closed).await, State::Closed);
+}
+
+/// A backend dropped while it waits for a lost hub stops waiting, so it never registers with a hub that comes back.
+#[test_log::test(tokio::test(flavor = "multi_thread"))]
+async fn a_dropped_backend_does_not_rejoin() {
+    let port = et_test_helpers::reserve_port();
+    let server = et_ws_test_server::start_on(port);
+    let mut config = hub(&server.ws_url);
+    config.reconnect_timeout = None;
+    let backend = WsBackend::connect(&config).await.unwrap();
+    server.stop().await;
+    tokio::time::sleep(Duration::from_millis(500)).await;
+
+    drop(backend);
+    let replacement = et_ws_test_server::start_on(port);
+    let ws_url = replacement.ws_url.clone();
+    let agents = tokio::task::spawn_blocking(move || {
+        et_ws_test_server::wait_for_connected_agents(&ws_url, 1, Duration::from_secs(10))
+    })
+    .await
+    .unwrap();
+
+    assert_eq!(agents, Vec::<String>::new());
 }
 
 /// A guest disconnecting while its backend waits for a lost hub ends the wait rather than hanging on it.

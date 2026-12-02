@@ -62,6 +62,8 @@ const RUNNER_EXIT_TIMEOUT: Duration = Duration::from_secs(30);
 const RUST_LOG: &str = "RUST_LOG";
 /// How long a runner keeps trying to rejoin a hub it has lost.
 const RECONNECT_TIMEOUT: &str = "WS_RECONNECT_TIMEOUT";
+/// How long a runner whose hub restarts keeps trying to rejoin it, which has to outlast the replacement hub's start.
+const REJOIN_BUDGET: &str = "3m";
 
 type ControlSocket = tokio_tungstenite::WebSocketStream<tokio_tungstenite::MaybeTlsStream<tokio::net::TcpStream>>;
 
@@ -235,7 +237,7 @@ fn rejoins_a_restarted_hub_under_its_id() -> Result<(), Box<dyn Error>> {
         "echo",
         &[module_dir("echo")],
         &server.ws_url,
-        &[(RECONNECT_TIMEOUT, "20s")],
+        &[(RECONNECT_TIMEOUT, REJOIN_BUDGET)],
     );
     let before = et_ws_test_server::wait_for_connected_agents(&server.ws_url, 1, EXCHANGE_BUDGET);
     let runtime = tokio::runtime::Builder::new_current_thread().enable_all().build()?;
