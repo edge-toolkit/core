@@ -997,6 +997,10 @@ fn command_tool(words: &[String], assignment: &Regex, command: &Regex) -> Result
             after_xargs = true;
             continue;
         }
+        // recur reruns the command after its `--`, and its options before that take values, so all are passed over.
+        if name == "recur" && rest.by_ref().any(|later| later == "--") {
+            continue;
+        }
         if PREFIXES.contains(&name) {
             continue;
         }

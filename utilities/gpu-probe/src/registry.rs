@@ -514,7 +514,13 @@ impl Registry {
         let filed_under = holding.first().map_or(file.signatures.len(), |(index, _)| *index);
         if let Some(given) = submission.seen.get(BROWSER_VERSION)
             && given.contains(RANGE)
-            && contradicted(&file.signatures, filed_under, &submission.interface, &submission.seen, given)
+            && contradicted(
+                &file.signatures,
+                filed_under,
+                &submission.interface,
+                &submission.seen,
+                given,
+            )
         {
             return Err(RegisterError::Contradicted(given.clone()));
         }
@@ -1301,8 +1307,10 @@ fn contradicted(
         })
 }
 
-/// `text` with every row of an entry through `interface` other than number `index` that records a range of releases
-/// taking in `seen`'s, and is alike `seen` but for the version, split into a row for each end of the range.
+/// `text` with each other entry's range across `seen`'s release split into a row for each of its ends.
+///
+/// The rows split are those of an entry through `interface` other than number `index` that record a range of releases
+/// taking in `seen`'s, and are alike `seen` but for the version.
 ///
 /// `seen`, just filed under entry `index`, is a release measured answering otherwise, and a range only the claim that
 /// the releases between its ends answered as they did, so the claim gives way. The two rows are what filing the
@@ -1341,8 +1349,9 @@ fn split_ranges(
     }
 }
 
-/// `text`, the file `file` reads as, with row `position` of entry `index`, recording a range, made two rows: the first
-/// naming the range's first release, and a copy after it naming its last.
+/// `text` with row `position` of entry `index`, recording a range, made two rows, one for each end of it.
+///
+/// `file` is what `text` reads as. The first row names the range's first release, and a copy after it names its last.
 ///
 /// It is refused where the row's text is not laid out as this server writes one, or the update would not read back as
 /// just that change.

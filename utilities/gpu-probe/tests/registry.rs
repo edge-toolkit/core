@@ -468,7 +468,9 @@ fn compacting_merges_entries_withholding_an_interface_for_the_same_reason() {
     assert!(compacted.contains("      - browser: librewolf\n"));
     assert!(compacted.contains("    reason: \"WebGPU is disabled\"\n"));
     assert!(!compacted.contains("LibreWolf on macOS"));
-    assert!(compacted.contains(&format!("{note}  - interface: webgpu\n    label: \"Firefox on macOS\"\n")));
+    assert!(compacted.contains(&format!(
+        "{note}  - interface: webgpu\n    label: \"Firefox on macOS\"\n"
+    )));
     assert_eq!(registry.compact().unwrap(), []);
 }
 

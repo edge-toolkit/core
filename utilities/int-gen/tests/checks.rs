@@ -88,6 +88,10 @@ fn plumbing_and_shell_syntax_are_skipped() {
         "cargo udeps",
     );
     assert_tool("while read -r line; do\n  lintx \"$line\"\ndone", "lintx");
+    assert_tool(
+        "run() {\n  recur --attempts 4 --delay 10s --condition 'code != 2' -- lintx \"$@\"\n}\nrun .",
+        "lintx",
+    );
     assert_tool("# a comment naming fakecmd\nscanz check", "scanz");
 }
 
