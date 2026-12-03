@@ -2114,34 +2114,38 @@ url = "https://github.com/noemaforge/vimanam/releases/download/v2.1.0/vimanam-x8
 url_api = "https://api.github.com/repos/noemaforge/vimanam/releases/assets/707281192"
 
 [[tools."github:open-telemetry/opentelemetry-collector-releases"]]
-version = "0.164.0"
+version = "0.166.0"
 backend = "github:open-telemetry/opentelemetry-collector-releases"
-specifiers = ["0.164.0"]
+specifiers = ["0.166.0"]
 
 [tools."github:open-telemetry/opentelemetry-collector-releases"."platforms.linux-arm64"]
-checksum = "sha256:5214414828cc6b72d8738c947839e3b9652693222a23006d529bfea96b03e639"
-url = "https://github.com/open-telemetry/opentelemetry-collector-releases/releases/download/v0.164.0/otelcol_0.164.0_linux_arm64.tar.gz"
-url_api = "https://api.github.com/repos/open-telemetry/opentelemetry-collector-releases/releases/assets/679872589"
+checksum = "sha256:5f7fd2c0481d04074ac9d94e5b565da1a5e7e4df15dd59a8172f5a8f95d2bec3"
+checksum_source = "mise-versions"
+url = "https://github.com/open-telemetry/opentelemetry-collector-releases/releases/download/v0.166.0/otelcol_0.166.0_linux_arm64.tar.gz"
+url_api = "https://api.github.com/repos/open-telemetry/opentelemetry-collector-releases/releases/assets/789375871"
 
 [tools."github:open-telemetry/opentelemetry-collector-releases"."platforms.linux-x64"]
-checksum = "sha256:5db7cf88c2e73a7fdce02b5fa967fcd5dc73bab00b871d947481918dc5093861"
-url = "https://github.com/open-telemetry/opentelemetry-collector-releases/releases/download/v0.164.0/otelcol_0.164.0_linux_amd64.tar.gz"
-url_api = "https://api.github.com/repos/open-telemetry/opentelemetry-collector-releases/releases/assets/679872516"
+checksum = "sha256:b2feb1185c156dc9def40d800afe58977bc2c85b2560274147a4f631f3e0deda"
+checksum_source = "mise-versions"
+url = "https://github.com/open-telemetry/opentelemetry-collector-releases/releases/download/v0.166.0/otelcol_0.166.0_linux_amd64.tar.gz"
+url_api = "https://api.github.com/repos/open-telemetry/opentelemetry-collector-releases/releases/assets/789375728"
 
 [tools."github:open-telemetry/opentelemetry-collector-releases"."platforms.macos-arm64"]
-checksum = "sha256:8d8acf4ffce7fe1af35932d573d877d6a5ef395c29a18fda760711b800757e7d"
-url = "https://github.com/open-telemetry/opentelemetry-collector-releases/releases/download/v0.164.0/otelcol_0.164.0_darwin_arm64.tar.gz"
-url_api = "https://api.github.com/repos/open-telemetry/opentelemetry-collector-releases/releases/assets/679872436"
+checksum = "sha256:9109647af93b40ed737d21c7f7e00d82abbf1726d73a53f1ce65411006648c79"
+url = "https://github.com/open-telemetry/opentelemetry-collector-releases/releases/download/v0.166.0/otelcol_0.166.0_darwin_arm64.tar.gz"
+url_api = "https://api.github.com/repos/open-telemetry/opentelemetry-collector-releases/releases/assets/789375526"
 
 [tools."github:open-telemetry/opentelemetry-collector-releases"."platforms.macos-x64"]
-checksum = "sha256:e757fdf5fbb76ebcdb266bdf88337247d6fc85c0955ce00b98ba7df46f556d2d"
-url = "https://github.com/open-telemetry/opentelemetry-collector-releases/releases/download/v0.164.0/otelcol_0.164.0_darwin_amd64.tar.gz"
-url_api = "https://api.github.com/repos/open-telemetry/opentelemetry-collector-releases/releases/assets/679872430"
+checksum = "sha256:4a396c877df9345c7d7e401d5a81fbc6321db45ee6d7ea1918af3ec027a9de61"
+checksum_source = "mise-versions"
+url = "https://github.com/open-telemetry/opentelemetry-collector-releases/releases/download/v0.166.0/otelcol_0.166.0_darwin_amd64.tar.gz"
+url_api = "https://api.github.com/repos/open-telemetry/opentelemetry-collector-releases/releases/assets/789375530"
 
 [tools."github:open-telemetry/opentelemetry-collector-releases"."platforms.windows-x64"]
-checksum = "sha256:ff9a3d79687cca7863bfbea1198542ca0c1800841289541913211d75ab6fea38"
-url = "https://github.com/open-telemetry/opentelemetry-collector-releases/releases/download/v0.164.0/otelcol_0.164.0_windows_amd64.tar.gz"
-url_api = "https://api.github.com/repos/open-telemetry/opentelemetry-collector-releases/releases/assets/679871324"
+checksum = "sha256:20462a8d1dc069c5e2727c71ba0fe03370a63edb16f66c4de405696241f6c37c"
+checksum_source = "mise-versions"
+url = "https://github.com/open-telemetry/opentelemetry-collector-releases/releases/download/v0.166.0/otelcol_0.166.0_windows_amd64.tar.gz"
+url_api = "https://api.github.com/repos/open-telemetry/opentelemetry-collector-releases/releases/assets/789362000"
 
 [[tools."github:owenlamont/ryl"]]
 version = "0.29.0"

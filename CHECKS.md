@@ -1402,7 +1402,8 @@ Rules, from `config/taplo`:
 - `trivy-check` (`default` env; run by `check:rust`) -- Check every Dockerfile and generated Kubernetes manifest for
   hardening findings. Config: `config/trivyignore.yaml`.
 - `trivy-tools-check` (`default` env; run by `check:rust`) -- Fail on HIGH or CRITICAL vulnerabilities inside the
-  mise-installed tools. Config: `.mise/trivy-tools-check.awk`, `config/trivyignore-tools.yaml`.
+  mise-installed tools. Config: `.mise/trivy-tools-check.awk`, `config/deny.toml`, `config/osv-scanner.toml`,
+  `config/trivyignore-tools.yaml`.
 
 ## `typos`
 
