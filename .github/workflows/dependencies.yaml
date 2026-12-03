@@ -48,22 +48,30 @@ jobs:
           persist-credentials: false
 
       - name: Install mise + dependency-scan tools
+        id: install
         uses: $/.github/actions/install-mise
         with:
           install-action-tools: cargo-deny,cargo-unmaintained,coreutils,jaq,osv-scanner,ripgrep
 
+      # Every step from here runs once the tools are installed, even after an earlier one failed.
+      # One run then reports every check's findings, and any failed step still fails the job.
       - name: Generate config/osv-scanner.toml from config/deny.toml
+        id: gen-osv
+        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
         run: mise run gen:osv-scanner
 
       - name: cargo deny check
+        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
         run: mise run cargo-deny-check
 
       - name: osv-scanner
+        if: ${{ !cancelled() && steps.gen-osv.outcome == 'success' }}
         run: mise run osv-scanner-check
 
       # Scans the npm-backend tool install trees, which no committed lockfile covers.
       # The task installs any missing npm: tool itself, so this job needs no full `mise install`.
       - name: osv-scanner npm tools
+        if: ${{ !cancelled() && steps.gen-osv.outcome == 'success' }}
         run: mise run osv-scanner-npm
 
       # Restore cached `cargo unmaintained` lookups to keep reruns fast.
@@ -73,6 +81,7 @@ jobs:
       # timeout. Key on Cargo.lock so a dependency change refreshes; the prefix restore-key reuses the previous
       # cache for crates that didn't change.
       - name: Cache cargo-unmaintained lookups
+        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
         uses: actions/cache@v6
         with:
           path: ~/.cache/cargo-unmaintained
@@ -85,9 +94,12 @@ jobs:
       # archived. Without a token the archival check is skipped with a warning, leaving an unmaintained archived
       # crate undetected.
       - name: cargo unmaintained
+        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
         env:
           GITHUB_TOKEN: ${{ github.token }}
         run: mise run cargo-unmaintained-check
 
+      # The gen:osv-scanner step above rewrote this file; any difference means the committed copy is stale.
       - name: Check config/osv-scanner.toml is committed
+        if: ${{ !cancelled() && steps.gen-osv.outcome == 'success' }}
         run: git diff --exit-code -- config/osv-scanner.toml
