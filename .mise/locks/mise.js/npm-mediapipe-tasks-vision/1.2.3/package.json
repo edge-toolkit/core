@@ -2,6 +2,6 @@
   "name": "mise-npm-install",
   "private": true,
   "dependencies": {
-    "browserstack-local": "1.5.16"
+    "@mediapipe/tasks-vision": "1.2.3"
   }
 }

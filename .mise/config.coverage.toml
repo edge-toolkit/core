@@ -36,7 +36,7 @@
 
 [tools."github:taiki-e/cargo-llvm-cov"]
 asset_pattern = '{% raw %}*-{{ x86_64_arch }}-*{{ os(linux="musl.t",macos="darwin.t",windows="msvc.z") }}*{% endraw %}'
-version = "0.9.1"
+version = "0.9.2"
 
 [vars]
 # The libs/ crates each branch-coverage check is answerable for, as directory names under libs/.

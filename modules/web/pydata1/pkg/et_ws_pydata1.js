@@ -9,23 +9,20 @@ let moduleVersion = null;
 export default async function init() {
   const { startPyodide } = await import("/modules/@edge-toolkit/edge-toolkit/edge_toolkit.js");
   // `mise install pyodide` extracts the full GitHub-release distribution (~200 MB of pinned wheels) at
-  // /modules/pyodide/, so `micropip.install("httpx")` resolves from the same origin as the runtime.
+  // /modules/pyodide/, so micropip resolves what that distribution bundles from the same origin as the runtime.
   pyodide = await startPyodide();
 
-  // pydata1's runtime stack: PyPI deps via micropip (httpx + attrs power
-  // the generated client; pyodide-http rewires httpx to use the browser's
-  // fetch()), plus two local wheels -- pydata1 itself (next to this shim)
-  // and the generated et-rest-client wheel served by its own ws-module
-  // mount at /modules/@edge-toolkit/et-rest-client/. Going through micropip for the
-  // local wheels would make it look up "et-rest-client" on PyPI, which we
-  // deliberately don't publish. Pyodide unvendors `ssl` from the stdlib
-  // (loaded on demand via loadPackage) and our generated httpx-based
-  // client imports it at module top-level.
-  await pyodide.loadPackage(["micropip", "ssl"]);
+  // pydata1's runtime stack: PyPI deps via micropip (httpx2 + attrs power
+  // the generated client; on emscripten httpx2 pulls in httpx2-jsfetch and
+  // sends its requests through the browser's fetch()), plus two local wheels
+  // -- pydata1 itself (next to this shim) and the generated et-rest-client
+  // wheel served by its own ws-module mount at /modules/@edge-toolkit/et-rest-client/.
+  // Going through micropip for the local wheels would make it look up
+  // "et-rest-client" on PyPI, which we deliberately don't publish.
+  await pyodide.loadPackage("micropip");
   const micropip = pyodide.pyimport("micropip");
-  await micropip.install("httpx");
+  await micropip.install("httpx2");
   await micropip.install("attrs");
-  await micropip.install("pyodide-http");
 
   const { installWheel: installEtRestClient } = await import("/modules/@edge-toolkit/et-rest-client/et_rest_client.js");
   await installEtRestClient(pyodide);
@@ -93,7 +90,7 @@ export async function run() {
   log(`pydata1 version: ${moduleVersion}`);
 
   // The Python side runs `Client(base_url=...)` against this origin and
-  // does PUT/GET itself via the generated client + pyodide-http patch.
+  // does PUT/GET itself via the generated client.
   try {
     await pyMod.run(
       agentId,

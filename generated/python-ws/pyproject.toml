@@ -30,7 +30,7 @@ Source = "https://github.com/edge-toolkit/core/tree/main/generated/python-ws"
 
 [build-system]
 build-backend = "uv_build"
-requires = ["uv_build==0.13.3"]
+requires = ["uv_build==0.13.10"]
 
 [tool.uv.build-backend]
 module-name = "et_ws"

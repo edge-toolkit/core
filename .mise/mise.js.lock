@@ -59,8 +59,8 @@ checksum = "sha256:4705fa429bc730cd4663ab5ca227d2bc73bace2a87e6c7d0882012fb4b947
 url = "https://github.com/oxc-project/oxc/releases/download/apps_v1.73.0/oxlint-x86_64-pc-windows-msvc.zip"
 
 [[tools."npm:@asyncapi/generator"]]
-version = "3.5.0"
-aube = { path = "locks/mise.js/npm-asyncapi-generator/3.5.0~39db1ca7", digest = "sha256:e2d494917e95d0ef4960b57cb494bef90e196d3c978eda9d893e915070f37e83" }
+version = "3.5.2"
+aube = { path = "locks/mise.js/npm-asyncapi-generator/3.5.2~39db1ca7", digest = "sha256:302c87b208debd9db47b1ee614ad0409e0b25a282492d56f5167810355f0cfad" }
 backend = "npm:@asyncapi/generator"
 specifiers = ["latest"]
 
@@ -89,8 +89,8 @@ backend = "npm:@huggingface/transformers"
 specifiers = ["latest"]
 
 [[tools."npm:@mediapipe/tasks-vision"]]
-version = "1.2.2"
-aube = { path = "locks/mise.js/npm-mediapipe-tasks-vision/1.2.2", digest = "sha256:43434a1f9ea67afdef575bc529d35e0a0cc2570524adf005527bdae2c2440319" }
+version = "1.2.3"
+aube = { path = "locks/mise.js/npm-mediapipe-tasks-vision/1.2.3", digest = "sha256:780dc36740d63dfcf73b155e974a272807adef6bf57ba2b388b848cdcc05992e" }
 backend = "npm:@mediapipe/tasks-vision"
 specifiers = ["latest"]
 

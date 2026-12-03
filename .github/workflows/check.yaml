@@ -36,10 +36,10 @@ jobs:
   # parallel rather than lengthening the check. Windows runs no powerset lane, at the operator's direction.
   # Each lane is named explicitly so the check lanes keep their existing `check (<os>, <timeout>)` names.
   #
-  # A pull request runs the Ubuntu lanes alone, at the operator's direction; the macOS and Windows lanes run on
-  # dispatch, for the OS picked in the dropdown or all of them, to investigate a failure particular to one OS. The
-  # lane list is built here in the strategy block because `github.*` is in scope there and `matrix` is not in a
-  # job-level `if:`, and as complete objects so `include:` cannot append a lane that was filtered out.
+  # A pull request runs every lane; a dispatch runs the OS picked in the dropdown, or all of them, to investigate a
+  # failure particular to one OS. The lane list is built here in the strategy block because `github.*` is in scope
+  # there and `matrix` is not in a job-level `if:`, and as complete objects so `include:` cannot append a lane that
+  # was filtered out.
   check:
     name: ${{ matrix.lane }}
     permissions:
@@ -54,8 +54,7 @@ jobs:
       fail-fast: false
       matrix:
         include: ${{ fromJSON(
-          github.event_name == 'workflow_dispatch' && (
-          github.event.inputs.os == 'all' && '[
+          (github.event_name != 'workflow_dispatch' || github.event.inputs.os == 'all') && '[
           {"lane":"check (ubuntu-latest, 40)","os":"ubuntu-latest","task":"check","timeout":40},
           {"lane":"features (ubuntu-latest)","os":"ubuntu-latest","task":"cargo-hack-check","timeout":60},
           {"lane":"check (macos-latest, 75)","os":"macos-latest","task":"check","timeout":75},
@@ -66,7 +65,6 @@ jobs:
           {"lane":"features (macos-latest)","os":"macos-latest","task":"cargo-hack-check","timeout":90}]'
           || github.event.inputs.os == 'windows-latest' && '[
           {"lane":"check (windows-latest, 120)","os":"windows-latest","task":"check","timeout":120}]'
-          )
           || '[
           {"lane":"check (ubuntu-latest, 40)","os":"ubuntu-latest","task":"check","timeout":40},
           {"lane":"features (ubuntu-latest)","os":"ubuntu-latest","task":"cargo-hack-check","timeout":60}]'

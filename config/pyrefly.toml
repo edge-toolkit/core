@@ -54,7 +54,6 @@ replace-imports-with-any = [
   "et_rest_client.*",
   "et_ws",
   "et_ws.*",
-  "pyodide_http",
   "pytest",
   "serial",
   "sounddevice",

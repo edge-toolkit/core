@@ -2,7 +2,6 @@
 
 from datetime import datetime, timezone
 
-import pyodide_http
 from et_rest_client import Client
 from et_rest_client.api.storage import get_file, put_file
 from et_rest_client.types import File
@@ -10,12 +9,6 @@ from et_rest_client.types import File
 
 async def run(agent_id, base_url, sleep_ms, log, set_status, upload_consent) -> None:
     """Execute the data1 workflow: store, fetch, verify."""
-    # httpx ships its own transport stack; in Pyodide that stack has no
-    # network access. `pyodide_http.patch_all()` swaps httpx's transports
-    # for ones that dispatch through the browser's fetch(), letting the
-    # generated client work unmodified.
-    pyodide_http.patch_all()
-
     log("pydata1: entered run()")
 
     filename = "test_data.txt"

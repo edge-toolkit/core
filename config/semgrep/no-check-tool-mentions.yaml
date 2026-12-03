@@ -96,6 +96,8 @@ rules:
         - "/config/deny.toml" # Its own config, including which scanner honours which advisory id.
         - "/CHECKS.md" # The generated catalogue of every check, which names each tool by design.
         - "/config/semgrep/no-*-mentions.yaml" # The mention bans, which cannot help but name what they ban.
+        - "/config/conftest/policy/mise/mise.rego" # Allowlists it as a tool with no prebuilt at some triple.
+        - "/config/taplo/mise-cargo-backend-allowlist.schema.json" # The same allowlist, as a TOML schema enum.
     pattern-regex: "(?i)cargo-deny"
     message: >-
       Do not name the dependency auditor outside its config and the job that runs it. A dependency is chosen or

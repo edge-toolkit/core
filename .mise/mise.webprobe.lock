@@ -66,8 +66,8 @@ url = "https://github.com/swc-project/swc/releases/download/v1.16.22/swc-win32-x
 url_api = "https://api.github.com/repos/swc-project/swc/releases/assets/713036827"
 
 [[tools."npm:browserstack-local"]]
-version = "1.5.16"
-aube = { path = "locks/mise.webprobe/npm-browserstack-local/1.5.16", digest = "sha256:67643f0bbc91daa3ef66e760699ab34b5b0f2f7d5f77ffe6412fa42ed508d00c" }
+version = "1.5.17"
+aube = { path = "locks/mise.webprobe/npm-browserstack-local/1.5.17", digest = "sha256:032960a8aa2bf9946a104c128361fcc5438f3788a36756db8e15868d7a583f7d" }
 backend = "npm:browserstack-local"
 specifiers = ["latest"]
 

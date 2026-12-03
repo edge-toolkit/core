@@ -239,6 +239,10 @@ allowed_os_scoped_tool := {
 	# The github prebuilt covers every platform upstream ships one for; a cargo source build covers macos/x64.
 	"github:jdx/hk",
 	"cargo:hk",
+	# cargo-deny is covered by two per-platform entries.
+	# The aqua prebuilt covers every platform upstream ships one for; a cargo source build covers macos/x64.
+	"aqua:EmbarkStudios/cargo-deny",
+	"cargo:cargo-deny",
 	# vector is the OTLP store-and-forward relay, covered by two per-platform entries.
 	# The aqua prebuilt covers every platform upstream ships (no darwin/amd64 asset exists); a cargo source
 	# build from the same git tag covers macos/x64. Between the two every platform is covered.

@@ -2,6 +2,6 @@
   "name": "mise-npm-install",
   "private": true,
   "dependencies": {
-    "@asyncapi/generator": "3.5.0"
+    "browserstack-local": "1.5.17"
   }
 }

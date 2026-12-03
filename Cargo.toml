@@ -5,7 +5,7 @@ repository = "https://github.com/edge-toolkit/core"
 # The oldest stable Rust every crate builds on; each member inherits it.
 # The coverage build still compiles on `rust_nightly`, which predates it, so code must not use a std API that nightly
 # lacks even where this value allows one.
-rust-version = "1.100.0"
+rust-version = "1.99.0"
 
 [workspace]
 members = [

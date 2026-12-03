@@ -269,6 +269,9 @@ Changelog 1.1.0.
 
 ### Changed
 
+- **Breaking:** the generated Python REST client, `et-rest-client`, is built on `httpx2` rather than `httpx`, as
+  openapi-python-client 0.30 generates it. Its exceptions and the `httpx_args` a `Client` passes on are `httpx2`'s,
+  and in Pyodide it reaches the network through `httpx2-jsfetch` with no `pyodide-http` patch.
 - `et-ws-wasi-math1-sender` waits for another agent to be connected to the hub before it opens its broadcast window,
   polling the roster for up to four minutes and broadcasting anyway if none arrives. A twin is started only once the
   trigger has registered, so broadcasting immediately spent the window on the twin's startup -- 48s on a GitHub

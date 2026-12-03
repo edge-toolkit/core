@@ -11,7 +11,7 @@ dev = ["pytest", "pytest-cov"]
 
 [build-system]
 build-backend = "uv_build"
-requires = ["uv_build==0.13.3"]
+requires = ["uv_build==0.13.10"]
 
 [tool.uv.build-backend]
 module-name = "pymath1"

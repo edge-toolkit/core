@@ -98,8 +98,10 @@ action-validator = { version = "latest", os = ["linux", "macos"] }
 "conda:m2-make" = { version = "4.4.1.2", os = ["windows"] }
 # jaq: a Rust jq-compatible alternative implementation with prebuilt binaries for every platform.
 "aqua:01mf02/jaq" = "latest"
-"aqua:EmbarkStudios/cargo-deny" = "latest"
+# cargo-deny ships no macos/x64 archive from 0.22.1, so second-tier macos/x64 builds it from source instead.
+"aqua:EmbarkStudios/cargo-deny" = { version = "latest", os = ["linux", "macos/arm64", "windows"] }
 "aqua:StyraInc/regal" = "latest"
+"cargo:cargo-deny" = { version = "latest", os = ["macos/x64"] }
 # Names the machine a benchmark ran on, from the maker and model the firmware reports.
 "aqua:fastfetch-cli/fastfetch" = "latest"
 # The secret scanner Codacy and DeepSource both run against a pushed branch.
@@ -111,7 +113,7 @@ action-validator = { version = "latest", os = ["linux", "macos"] }
 "aqua:rustwasm/wasm-pack" = "latest"
 # Vector ships no darwin/amd64 prebuilt, so second-tier macos/x64 builds the same pin from source below.
 # The aqua error was: `unsupported env: darwin/amd64 (supported: ["linux", "darwin/arm64", "windows/amd64"])`.
-"aqua:vectordotdev/vector" = { version = "0.60.0", os = ["linux", "macos/arm64", "windows"] }
+"aqua:vectordotdev/vector" = { version = "0.62.0", os = ["linux", "macos/arm64", "windows"] }
 # Validates the generated Kubernetes manifests against the API schemas, which the drift check cannot do.
 "aqua:yannh/kubeconform" = "latest"
 # k3d runs a real k3s cluster in Docker, paired with kubectl to drive it.
@@ -163,16 +165,16 @@ ripgrep = "latest"
 # NATS server with JetStream, the broker several hub instances share as their backplane.
 # A hub routes through it when `WS_BACKPLANE` names it, and the horizontal-scaling tests start one of their own.
 # Upstream ships prebuilt archives for all five platforms.
-"github:nats-io/nats-server" = { version = "2.15.2" }
+"github:nats-io/nats-server" = { version = "2.15.3" }
 # uutils findutils on aarch64-linux, built from source rather than taken from the github: entry further down.
 # Its 0.8.0 release had no asset for that platform, so it builds via cargo: on the same pin as the github: entry,
 # so every platform runs the same version.
-"cargo:findutils" = { version = "0.10.0", os = ["linux/arm64"] }
+"cargo:findutils" = { version = "0.11.0", os = ["linux/arm64"] }
 # agent-lint: the linter behind agent-lint-check, over this repository's Claude configuration.
 # Scoped to the three targets upstream publishes a binary for -- macOS arm64 and Linux x86_64/aarch64, all
 # three musl or native -- because there is no Windows or macOS x86_64 asset in the release to install. The
 # task skips where the tool cannot be installed rather than failing on a missing binary.
-"github:zhupanov/agent-lint" = { version = "4.0.3", os = ["linux", "macos/arm64"] }
+"github:zhupanov/agent-lint" = { version = "4.0.7", os = ["linux", "macos/arm64"] }
 # goawk: the awk that tasks invoke as `goawk` in place of the host's awk.
 "github:benhoyt/goawk" = "latest"
 "github:caldempsey/parfit" = "latest"
@@ -260,7 +262,7 @@ protoc = "latest"
 python = "3.13.18"
 rclone = "latest"
 typos = "latest"
-uv = "0.13.3"
+uv = "0.13.10"
 wasm-tools = "latest"
 yq = "latest"
 zizmor = "latest"
@@ -301,7 +303,7 @@ version = "{{ vars.rust_nightly }}"
 
 # The macos/x64 half of vector (see the aqua:vectordotdev/vector note above).
 # A git `tag:` spec rather than the crates.io crate so this platform builds the exact source the other
-# platforms' 0.60.0 prebuilts are cut from -- bump it with the aqua entry. A source build is acceptable here
+# platforms' 0.62.0 prebuilts are cut from -- bump it with the aqua entry. A source build is acceptable here
 # because macos/x64 is second-tier. `crate` names the package to build, and is required rather than tidy: a
 # git install searches the whole repo, so cargo refuses with `error: multiple packages with binaries found`
 # on any workspace carrying more than one binary rather than choosing between them.
@@ -322,7 +324,7 @@ version = "{{ vars.rust_nightly }}"
 crate = "vector"
 install_env = { RUSTFLAGS = "--cap-lints=warn" }
 os = ["macos/x64"]
-version = "tag:v0.60.0"
+version = "tag:v0.62.0"
 
 # The macos/x64 half of rustfs, the one platform upstream ships no prebuilt for.
 # A git spec rather than a bare `cargo:rustfs`: the crates.io crate is a stale 0.0.2 placeholder while real
@@ -374,7 +376,7 @@ version = "0.6.0"
 [tools."github:uutils/findutils"]
 asset_pattern = '{% raw %}*-{{ x86_64_arch }}-*{{ os(linux="musl.t",macos="darwin.t",windows="msvc.z") }}*{% endraw %}'
 os = ["linux/x64", "macos", "windows"]
-version = "0.10.0"
+version = "0.11.0"
 
 # lychee takes its musl build on Linux for the same reason as coreutils above: the gnu one needs GLIBC_2.39.
 [tools."github:lycheeverse/lychee"]
