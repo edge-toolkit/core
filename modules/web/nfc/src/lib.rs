@@ -61,12 +61,11 @@ impl NfcScanResult {
             });
             let timeout_closure = Closure::once(timeout_box);
 
-            if let Some(window) = web_sys::window() {
-                et_web::ignore(et_web::set_timeout_ms(
-                    &window,
-                    timeout_closure.as_ref().unchecked_ref(),
-                    timeout_ms,
-                ));
+            // A delay the browser cannot take would leave the scan with no timeout at all, so it rejects instead.
+            if let Some(window) = web_sys::window()
+                && let Err(err) = et_web::set_timeout_ms(&window, timeout_closure.as_ref().unchecked_ref(), timeout_ms)
+            {
+                et_web::ignore(reject.call1(&JsValue::NULL, &err));
             }
 
             let reject_for_error = reject;

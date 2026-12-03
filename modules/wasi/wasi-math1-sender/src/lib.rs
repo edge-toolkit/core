@@ -38,7 +38,7 @@ const MATH1_INPUT_JSON: &str = include_str!(env!("ET_MATH1_INPUT_PATH"));
 /// Gap between broadcasts.
 const BROADCAST_INTERVAL_MS: u64 = 1_000;
 
-/// How long one roster poll blocks in `recv` while waiting for a twin to appear.
+/// How long one roster poll takes while waiting for a twin to appear.
 const PEER_POLL_INTERVAL_MS: u32 = 1_000;
 
 /// How many roster polls to make before broadcasting regardless.
@@ -115,13 +115,18 @@ fn wait_for_peer(own_agent_id: &str) -> bool {
         if ws::send(&ClientMessage::ListAgents).is_err() {
             return false;
         }
-        if let Ok(Some(ServerMessage::ListAgentsResponse(payload))) = ws::recv(PEER_POLL_INTERVAL_MS)
-            && payload
-                .agents
-                .iter()
-                .any(|agent| agent.agent_id != own_agent_id && matches!(agent.state, AgentConnectionState::Connected))
-        {
-            return true;
+        // `recv` returns the moment the hub answers, so a reply that lists no peer is followed by a sleep that
+        // makes each poll take the interval; only a `recv` that timed out has already spent it.
+        match ws::recv(PEER_POLL_INTERVAL_MS) {
+            Ok(Some(ServerMessage::ListAgentsResponse(payload)))
+                if payload.agents.iter().any(|agent| {
+                    agent.agent_id != own_agent_id && matches!(agent.state, AgentConnectionState::Connected)
+                }) =>
+            {
+                return true;
+            }
+            Ok(None) => {}
+            Ok(Some(_)) | Err(_) => sleep_ms(PEER_POLL_INTERVAL_MS.into()),
         }
     }
     false

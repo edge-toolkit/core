@@ -82,8 +82,17 @@ if (typeof globalThis.WebSocket === "function" && typeof globalThis.__ET_WS_URL 
       return this.#socket?.extensions ?? "";
     }
 
+    // Frames queued during a rejoin are bytes the module has sent and the hub has not, as the native count's are.
     get bufferedAmount() {
-      return this.#socket?.bufferedAmount ?? 0;
+      const queued = this.#queue.reduce((total, frame) => total + HubSocket.#byteLength(frame), 0);
+      return (this.#socket?.bufferedAmount ?? 0) + queued;
+    }
+
+    static #byteLength(frame) {
+      if (typeof frame === "string") {
+        return new TextEncoder().encode(frame).byteLength;
+      }
+      return frame.byteLength ?? frame.size ?? 0;
     }
 
     get binaryType() {
