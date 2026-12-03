@@ -210,7 +210,7 @@ fn textarea_helpers_set_and_append() {
 }
 
 #[wasm_bindgen_test]
-fn js_reflection_helpers_read_fields() {
+fn reflection_helpers_read_js_fields() {
     let obj = Object::new();
     let _num: bool = Reflect::set(&obj, &JsValue::from_str("num"), &JsValue::from_f64(1.5_f64)).unwrap();
     let _flag: bool = Reflect::set(&obj, &JsValue::from_str("flag"), &JsValue::TRUE).unwrap();

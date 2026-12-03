@@ -1,0 +1,61 @@
+id: language-gated-test-name
+language: Rust
+severity: error
+message: |
+  A test that needs a language env names it first, so `mise-env-test-filter` can leave it out when MISE_ENV omits
+  that language: a test skipping on `if !mise_env_includes(Language::Python)` is named `python_...`, and an rstest
+  case passing `Language::Python` is named `case::python_...`. The prefix is the env's name in lowercase -- `rust_`,
+  `r_`, `js_`, `dotnet_` -- and a test needing no language env must not start with one. The prefix stands for the
+  language once: the case for et-ws-pyface1 is `python_face1`, not `python_pyface1`, as et-ws-rdata1's is `r_data1`.
+# Check-only: the fix is a rename of the test or case, which no single rewrite template can derive from the language.
+# An attribute's arguments are a raw token tree with no expression nodes in it, so the case shape matches the
+# attribute's text; the function shape matches the text of a function a test attribute precedes. Each `not` lists the
+# one name prefix that fits each language, since a regex cannot lowercase the variant it captured to compare them.
+rule:
+  any:
+    - all:
+        - kind: attribute_item
+        - regex: '(?s)\bcase::\w+\(.*\bLanguage::'
+        - not:
+            any:
+              - regex: '(?s)\bcase::dart_\w*\(.*\bLanguage::Dart\b'
+              - regex: '(?s)\bcase::dotnet_\w*\(.*\bLanguage::Dotnet\b'
+              - regex: '(?s)\bcase::java_\w*\(.*\bLanguage::Java\b'
+              - regex: '(?s)\bcase::js_\w*\(.*\bLanguage::Js\b'
+              - regex: '(?s)\bcase::kotlin_\w*\(.*\bLanguage::Kotlin\b'
+              - regex: '(?s)\bcase::python_\w*\(.*\bLanguage::Python\b'
+              - regex: '(?s)\bcase::r_\w*\(.*\bLanguage::R\b'
+              - regex: '(?s)\bcase::rust_\w*\(.*\bLanguage::Rust\b'
+              - regex: '(?s)\bcase::zig_\w*\(.*\bLanguage::Zig\b'
+    - all:
+        - kind: attribute_item
+        - regex: '\bcase::(python_py|r_r)\w*\('
+    - all:
+        - kind: function_item
+        - has:
+            pattern: if !mise_env_includes(Language::$LANG) { $$$ }
+            stopBy: end
+        - follows:
+            kind: attribute_item
+            regex: '\btest\b'
+            stopBy:
+              not:
+                any:
+                  - kind: attribute_item
+                  - kind: line_comment
+                  - kind: block_comment
+        - not:
+            any:
+              - regex: '^(async\s+)?fn\s+dart_(?s:.*)\bmise_env_includes\(Language::Dart\)'
+              - regex: '^(async\s+)?fn\s+dotnet_(?s:.*)\bmise_env_includes\(Language::Dotnet\)'
+              - regex: '^(async\s+)?fn\s+java_(?s:.*)\bmise_env_includes\(Language::Java\)'
+              - regex: '^(async\s+)?fn\s+js_(?s:.*)\bmise_env_includes\(Language::Js\)'
+              - regex: '^(async\s+)?fn\s+kotlin_(?s:.*)\bmise_env_includes\(Language::Kotlin\)'
+              - regex: '^(async\s+)?fn\s+python_(?s:.*)\bmise_env_includes\(Language::Python\)'
+              - regex: '^(async\s+)?fn\s+r_(?s:.*)\bmise_env_includes\(Language::R\)'
+              - regex: '^(async\s+)?fn\s+rust_(?s:.*)\bmise_env_includes\(Language::Rust\)'
+              - regex: '^(async\s+)?fn\s+zig_(?s:.*)\bmise_env_includes\(Language::Zig\)'
+files:
+  - "libs/*/tests/*.rs"
+  - "services/*/tests/*.rs"
+  - "utilities/*/tests/*.rs"

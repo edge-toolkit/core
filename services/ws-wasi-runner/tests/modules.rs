@@ -24,13 +24,13 @@ fn served(module: &str) -> String {
 // under mise's cmd.exe default shell. Re-enable once the Windows task-shell
 // story is sorted.
 #[rstest]
-#[case::wasi_comm1("et-ws-wasi-comm1", Language::Rust)]
-#[case::wasi_data1("et-ws-wasi-data1", Language::Rust)]
+#[case::rust_comm1("et-ws-wasi-comm1", Language::Rust)]
+#[case::rust_data1("et-ws-wasi-data1", Language::Rust)]
 // componentize-py imports every interface of the `module` world whether the guest calls it or not, so this Python
 // guest cannot instantiate in a build that leaves out `wasi:nn`, `wasi:webgpu` or `et:ws-wasi/serial`.
 #[cfg_attr(
     all(feature = "lidar", feature = "nn", feature = "webgpu"),
-    case::wasi_graphics_info("et-ws-wasi-graphics-info", Language::Python)
+    case::python_graphics_info("et-ws-wasi-graphics-info", Language::Python)
 )]
 #[cfg_attr(windows, ignore = "pkg/package.json 404 on Windows -- see comment above")]
 fn module_runs_successfully(#[case] module: &str, #[case] language: Language) {
@@ -71,7 +71,7 @@ fn module_runs_successfully(#[case] module: &str, #[case] language: Language) {
     windows,
     ignore = "pkg/package.json 404 on Windows -- see module_runs_successfully's comment"
 )]
-async fn math1_twin_stores_verified_model(#[case] module: &str) {
+async fn rust_math1_twin_stores_verified_model(#[case] module: &str) {
     if !mise_env_includes(Language::Rust) {
         return;
     }

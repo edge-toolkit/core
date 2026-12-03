@@ -730,6 +730,14 @@ helper per test. Keep its dependency footprint small (currently just `port_check
 domain-specific gets its own test-support crate instead (e.g. `et-ws-test-server` for an in-process ws-server, or
 `et-test-otlp` for OTLP emit + capture-assertion support).
 
+### Agents run Rust tests through the mise nextest tasks, never `cargo test`
+
+An agent runs Rust tests with `mise run cargo-test-pkg <package>`, `cargo-test`, `cargo-test-changed` or
+`cargo-test-libs` -- never `cargo test`, and never a bare `cargo nextest run`. The tasks leave out the tests of each
+language env `MISE_ENV` omits, print which languages were left out and why, and have nextest list every test it
+skipped, so the run's own output says what did not run. `cargo test` runs those tests anyway, and one whose
+language env is not loaded either fails on a missing tool or returns early and reads as a pass.
+
 ### Everything under `libs/` carries 100% test coverage
 
 A crate in `libs/` is shared infrastructure: every service and utility in the workspace builds on it, so a gap

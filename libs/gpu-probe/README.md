@@ -255,7 +255,7 @@ machine. These were tried:
   driver caps the Vulkan heap at 93456 MiB of the 121 GiB present, and allocating stops at 93296 MiB, leaving a RAM
   reserve the walk cannot reach.
 - **NVIDIA DGX Spark (GB10), Deno -- refused, not brought down.** Under `et-ws-web-runner` (`deno_runtime` 0.268.0,
-  `deno_webgpu` 0.227.0, Vulkan), `graphics_info_fills_gpu_memory` with `GPU_PROBE_MEMORY_FILL=0` filled zeros to
+  `deno_webgpu` 0.227.0, Vulkan), `rust_graphics_info_fills_gpu_memory` with `GPU_PROBE_MEMORY_FILL=0` filled zeros to
   90240 MiB in 354 buffers in about 30s, the module's earlier probe devices still open, before the out-of-memory
   error scope caught `GPUOutOfMemoryError: not enough memory left`; the runner exited cleanly. The refused call was
   `createBuffer`: 256 and 128 MiB were refused before two 64 MiB buffers were taken and a third refused. The message

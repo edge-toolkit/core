@@ -17,7 +17,7 @@ fn wit_cases_that_collide_are_not_faithful() {
 }
 
 #[test]
-fn dart_members_that_collide_are_an_error_naming_both_values() {
+fn colliding_dart_members_are_an_error_naming_both_values() {
     assert_eq!(
         dart_variant_names("Status", &["assigned", "1.0"]).unwrap(),
         ["assigned", "v1_0"],

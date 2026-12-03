@@ -3900,15 +3900,50 @@ depends = [
   "fetch-speech1-rclone",
 ]
 
+# The nextest filterset leaving out the tests of every language env MISE_ENV does not load, with a line naming each.
+# A test that needs a language env says so in its name, `<lang>_` leading the test or its rstest case, so nextest
+# lists it as skipped, and why it was left out is printed here, where the run's output shows it. Unset, MISE_ENV
+# loads no language env, so every language is left out -- the same set mise itself loads.
+[tasks.mise-env-test-filter]
+description = "Print the nextest filterset leaving out the tests of each language env MISE_ENV omits"
+hide = true
+run = """
+filter='all()'
+old_ifs=$IFS
+IFS=,
+for lang in $ALL_LANGS; do
+  case ",${MISE_ENV:-}," in
+    *",$lang,"*) ;;
+    *)
+      echo "nextest: skipping the ${lang}_ tests, because MISE_ENV omits $lang" >&2
+      filter="$filter and not test(/(^|::|case_[0-9]+_)${lang}_/)"
+      ;;
+  esac
+done
+IFS=$old_ifs
+echo "$filter"
+"""
+shell = "{{ vars.task_shell }}"
+
 [tasks.cargo-test]
 alias = "cargo-nextest"
 description = "Run every Rust test via nextest (web-runner excluded on gnullvm)"
-run = "cargo nextest run --workspace {{ vars.cargo_ws_excludes }} --config-file config/nextest.toml"
+run = """
+filter="$(mise run -q mise-env-test-filter)"
+# shellcheck disable=SC2086 # the excludes var is a space-joined flag list, split by design.
+set -- --workspace {{ vars.cargo_ws_excludes }}
+cargo nextest run --config-file config/nextest.toml --status-level skip -E "$filter" "$@"
+"""
+shell = "{{ vars.task_shell }}"
 
 # One package's tests, under the same runner config as the whole suite, for a caller that needs only that package's.
 [tasks.cargo-test-pkg]
 description = "Run one workspace package's Rust tests via nextest"
-run = 'cargo nextest run --config-file config/nextest.toml -p "$usage_package"'
+run = """
+filter="$(mise run -q mise-env-test-filter)"
+cargo nextest run --config-file config/nextest.toml -p "$usage_package" --status-level skip -E "$filter"
+"""
+shell = "{{ vars.task_shell }}"
 usage = 'arg "<package>" help="Workspace package name (e.g. et-int-ws-server-firmware)"'
 
 # The packages come from cargo-rail's plan of the branch's changes since its merge base with the default branch.
@@ -3949,7 +3984,8 @@ else
 $args
 EOF
 fi
-cargo nextest run --config-file config/nextest.toml "$@"
+filter="$(mise run -q mise-env-test-filter)"
+cargo nextest run --config-file config/nextest.toml --status-level skip -E "$filter" "$@"
 """
 shell = "{{ vars.task_shell }}"
 
@@ -3983,7 +4019,12 @@ run = "cargo run -p et-recovery-supervisor"
 # the lane to build modules and start servers, which is the full `test` task by another name.
 [tasks.cargo-test-libs]
 description = "Run the tests that need no server, module or network (toolchain bring-up lanes)"
-run = "cargo nextest run --config-file config/nextest.toml -p edge-toolkit -p et-path -p et-ws-runner-common"
+run = """
+filter="$(mise run -q mise-env-test-filter)"
+set -- -p edge-toolkit -p et-path -p et-ws-runner-common
+cargo nextest run --config-file config/nextest.toml --status-level skip -E "$filter" "$@"
+"""
+shell = "{{ vars.task_shell }}"
 
 [tasks."test:rust"]
 # Rust tests. Always-loaded, so `test`'s glob always matches it.

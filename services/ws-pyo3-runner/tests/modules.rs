@@ -107,8 +107,12 @@ enum Exchange {
 #[case::fanout("fanout", Gate::Always, Exchange::Fanout(5))]
 // cowsay reuses echo's Exchange: the payload must round-trip *and* carry the cow's `^__^`,
 // proving the module imported the mise-provided cowsay and rendered our input.
-#[case::cowsay("cowsay_probe", Gate::Python, Exchange::TextContains { send: "cowsay-round-trip", extra: &["^__^"] })]
-#[case::torch("torch_inference", Gate::Torch, Exchange::TextJson("run-torch", check_torch))]
+#[case::python_cowsay(
+    "cowsay_probe",
+    Gate::Python,
+    Exchange::TextContains { send: "cowsay-round-trip", extra: &["^__^"] }
+)]
+#[case::python_torch("torch_inference", Gate::Torch, Exchange::TextJson("run-torch", check_torch))]
 #[case::echo_binary("echo", Gate::Always, Exchange::BinaryEcho(b"\x00binary\xffframe"))]
 #[test_log::test(tokio::test(flavor = "current_thread"))]
 async fn module_behaves(
@@ -519,7 +523,7 @@ where
 
 /// The pyo3 twin of wasi-lidar1 stores the last whole revolution a simulated COIN-D6 sends.
 #[test]
-fn lidar1_stores_the_latest_revolution() -> Result<(), Box<dyn Error>> {
+fn python_lidar1_stores_the_latest_revolution() -> Result<(), Box<dyn Error>> {
     if !mise_env_includes(Language::Python) {
         return Ok(());
     }
@@ -532,7 +536,7 @@ fn lidar1_stores_the_latest_revolution() -> Result<(), Box<dyn Error>> {
 
 /// The IMU module stores the last reading a simulated controller board reports, past a corrupt one and a button press.
 #[test]
-fn imu1_stores_the_latest_reading() -> Result<(), Box<dyn Error>> {
+fn python_imu1_stores_the_latest_reading() -> Result<(), Box<dyn Error>> {
     if !mise_env_includes(Language::Python) {
         return Ok(());
     }
@@ -545,7 +549,7 @@ fn imu1_stores_the_latest_reading() -> Result<(), Box<dyn Error>> {
 
 /// The media module stores a frame from a camera and the last clip from a microphone, both simulated by files.
 #[test]
-fn media1_stores_a_frame_and_the_latest_clip() -> Result<(), Box<dyn Error>> {
+fn python_media1_stores_a_frame_and_the_latest_clip() -> Result<(), Box<dyn Error>> {
     if !mise_env_includes(Language::Python) {
         return Ok(());
     }

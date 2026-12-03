@@ -1,0 +1,107 @@
+id: language-gated-test-name
+valid:
+  - |
+    #[case::python_data1("et-ws-pydata1", Language::Python)]
+    fn module_runs(#[case] module: &str, #[case] language: Language) {}
+  - |
+    #[case::rust_data1("et-ws-data1", Language::Rust)]
+    fn module_runs(#[case] module: &str, #[case] language: Language) {}
+  - |
+    #[case::r_data1("et-ws-rdata1", Language::R)]
+    fn module_runs(#[case] module: &str, #[case] language: Language) {}
+  - |
+    #[case::rust_rejoin1("et-ws-rejoin1", Language::Rust)]
+    fn module_runs(#[case] module: &str, #[case] language: Language) {}
+  - |
+    #[cfg_attr(
+        feature = "nn",
+        case::python_graphics_info("et-ws-wasi-graphics-info", Language::Python)
+    )]
+    fn module_runs(#[case] module: &str, #[case] language: Language) {}
+  - |
+    #[test]
+    fn rust_lidar1_stores_the_latest_revolution() {
+        if !mise_env_includes(Language::Rust) {
+            return;
+        }
+    }
+  - |
+    /// A doc line before the attributes.
+    #[test]
+    // A comment between two attributes.
+    #[expect(clippy::too_many_lines, reason = "one scenario")]
+    fn python_media1_stores_a_frame() -> Result<(), Box<dyn Error>> {
+        if !mise_env_includes(Language::Python) {
+            return Ok(());
+        }
+        Ok(())
+    }
+  - |
+    #[test_log::test(tokio::test(flavor = "current_thread"))]
+    async fn rust_math1_twin_stores_verified_model() {
+        if !mise_env_includes(Language::Rust) {
+            return;
+        }
+    }
+  - |
+    fn find_http_pyodide_install() -> Option<PathBuf> {
+        if !mise_env_includes(Language::Python) {
+            return None;
+        }
+        None
+    }
+  - |
+    #[case::fanout("fanout", Gate::Always, Exchange::Fanout(5))]
+    fn module_behaves() {}
+  - |
+    #[test_log::test(actix_rt::test)]
+    async fn list_modules_api() {
+        if mise_env_includes(Language::Js) {
+            expected.push("et-ws-js-data1");
+        }
+    }
+invalid:
+  - |
+    #[case::pydata1("et-ws-pydata1", Language::Python)]
+    fn module_runs(#[case] module: &str, #[case] language: Language) {}
+  - |
+    #[case::python_pyface1("et-ws-pyface1", Language::Python)]
+    fn module_runs(#[case] module: &str, #[case] language: Language) {}
+  - |
+    #[case::r_rdata1("et-ws-rdata1", Language::R)]
+    fn module_runs(#[case] module: &str, #[case] language: Language) {}
+  - |
+    #[case::rust_rdata1("et-ws-rdata1", Language::R)]
+    fn module_runs(#[case] module: &str, #[case] language: Language) {}
+  - |
+    #[case::r_data1("et-ws-data1", Language::Rust)]
+    fn module_runs(#[case] module: &str, #[case] language: Language) {}
+  - |
+    #[cfg_attr(
+        feature = "nn",
+        case::graphics_info("et-ws-wasi-graphics-info", Language::Python)
+    )]
+    fn module_runs(#[case] module: &str, #[case] language: Language) {}
+  - |
+    #[test]
+    fn lidar1_stores_the_latest_revolution() {
+        if !mise_env_includes(Language::Rust) {
+            return;
+        }
+    }
+  - |
+    #[test]
+    // A comment between two attributes.
+    #[expect(clippy::too_many_lines, reason = "one scenario")]
+    fn media1_stores_a_frame() {
+        if !mise_env_includes(Language::Python) {
+            return;
+        }
+    }
+  - |
+    #[test_log::test(tokio::test(flavor = "current_thread"))]
+    async fn python_math1_twin_stores_verified_model() {
+        if !mise_env_includes(Language::Rust) {
+            return;
+        }
+    }
