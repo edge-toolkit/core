@@ -32,20 +32,18 @@ use futures_util::{SinkExt as _, StreamExt as _};
 use rstest::rstest;
 use tokio_tungstenite::{connect_async, tungstenite};
 
-/// Overall `run_exchange` budget for the torch case.
-///
-/// Covers the whole exchange, the peer wait included -- and the peer wait is the long part, because the case's
-/// cold first `import torch` (a ~400 MB package) happens before the runner connects at all. One deadline for
-/// the case rather than a separate, tighter one around the peer wait: nested deadlines meant the inner one
-/// decided the outcome while the outer still had time left, which is how this case failed at 122.2s against a
-/// 2-minute peer wait with ~58s of this budget unused.
+/// `run_exchange` budget for the torch case, whose first inference after the cold `import torch` is slow.
 const TORCH_EXCHANGE_BUDGET: Duration = Duration::from_mins(3);
-/// Overall `run_exchange` budget for the quick (non-torch) cases, which register within a second.
+/// `run_exchange` budget for the quick (non-torch) cases, counted from the runner's registration.
 const EXCHANGE_BUDGET: Duration = Duration::from_secs(30);
-/// How long a device case waits for its runner to register, before its exchange budget starts.
+/// How long a case waits for its runner to register, before its exchange budget starts.
 ///
 /// A runner's cold start on a contended Windows coverage lane has run past a minute, all of it before `on_connect`
-/// gives the module its bucket. Counted apart, so the exchange that follows keeps its whole budget.
+/// gives the module its bucket -- and the torch case's cold first `import torch` (a ~400 MB package) happens
+/// before the runner connects at all. Counted apart, so the exchange that follows keeps its whole budget. With
+/// registration inside the 30s exchange budget, the quick cases failed on the Windows coverage lane with
+/// `Error: "runner never registered"`, the runner's first connect arriving ~48s after the hub started, after the
+/// case had already stopped it: `https://github.com/edge-toolkit/core/actions/runs/46991588857/job/143859895495`.
 const REGISTRATION_BUDGET: Duration = Duration::from_mins(3);
 /// Wait for a single reply frame within an exchange step.
 const REPLY_TIMEOUT: Duration = Duration::from_secs(10);
@@ -131,24 +129,28 @@ async fn module_behaves(
     let (mut control, control_id) = control_client(&server.ws_url).await?;
     let mut runner = spawn_runner(module, &[module_dir(module)], &server.ws_url, &[]);
 
-    // torch's cold import + first op is slow; the rest are quick.
+    // torch's first op is slow; the rest are quick.
     let budget = if matches!(gate, Gate::Torch) {
         TORCH_EXCHANGE_BUDGET
     } else {
         EXCHANGE_BUDGET
     };
-    // This `timeout` is the case's only real deadline, and passing `budget` twice is deliberate: it bounds the
-    // whole exchange here, while the inner copy lets the peer wait use all of it rather than reserving a slice.
-    // So the per-step `REPLY_TIMEOUT` inside the exchange helpers cannot push a case past `budget` -- whatever
-    // the steps do, this call cuts them off at it. Deriving an inner deadline from the remaining time instead
-    // would restore the nested-deadline shape that made the torch case fail at 122.2s with ~58s of its three
-    // minutes unspent, the inner bound deciding an outcome the outer one still had room for.
-    // Reduced to its message, in the one expression, before the hub is stopped: the boxed error is not `Send`, so a
-    // binding holding it across that await would make this test's future not `Send` either.
-    let verdict = match tokio::time::timeout(budget, run_exchange(&mut control, &control_id, &exchange, budget)).await {
-        Ok(Ok(())) => Ok(()),
-        Ok(Err(err)) => Err(err.to_string()),
-        Err(_elapsed) => Err(format!("`{module}` exchange timed out")),
+    // Registration and exchange each get a deadline of their own, one after the other rather than one inside the
+    // other, so neither can spend the other's time. The per-step `REPLY_TIMEOUT` inside the exchange helpers
+    // cannot push a case past `budget` -- whatever the steps do, this `timeout` cuts them off at it.
+    // Each error is reduced to its message in the expression that produces it: the boxed error is not `Send`, so a
+    // binding holding it across a later await would make this test's future not `Send` either.
+    let registered = match wait_for_peer(&mut control, &control_id, REGISTRATION_BUDGET).await {
+        Ok(()) => Ok(()),
+        Err(err) => Err(err.to_string()),
+    };
+    let verdict = match registered {
+        Ok(()) => match tokio::time::timeout(budget, run_exchange(&mut control, &exchange)).await {
+            Ok(Ok(())) => Ok(()),
+            Ok(Err(err)) => Err(err.to_string()),
+            Err(_elapsed) => Err(format!("`{module}` exchange timed out")),
+        },
+        Err(message) => Err(message),
     };
 
     let stopped = stop_hub(&server, &mut runner).await;
@@ -239,12 +241,12 @@ fn rejoins_a_restarted_hub_under_its_id() -> Result<(), Box<dyn Error>> {
         &server.ws_url,
         &[(RECONNECT_TIMEOUT, REJOIN_BUDGET)],
     );
-    let before = et_ws_test_server::wait_for_connected_agents(&server.ws_url, 1, EXCHANGE_BUDGET);
+    let before = et_ws_test_server::wait_for_connected_agents(&server.ws_url, 1, REGISTRATION_BUDGET);
     let runtime = tokio::runtime::Builder::new_current_thread().enable_all().build()?;
     runtime.block_on(server.stop());
 
     let replacement = et_ws_test_server::start_on(port);
-    let after = et_ws_test_server::wait_for_connected_agents(&replacement.ws_url, 1, EXCHANGE_BUDGET);
+    let after = et_ws_test_server::wait_for_connected_agents(&replacement.ws_url, 1, REGISTRATION_BUDGET);
     let echoed = runtime.block_on(async {
         let (mut control, control_id) = control_client(&replacement.ws_url).await?;
         wait_for_peer(&mut control, &control_id, EXCHANGE_BUDGET).await?;
@@ -269,7 +271,7 @@ fn stops_once_evicted() -> Result<(), Box<dyn Error>> {
         &server.ws_url,
         &[(RECONNECT_TIMEOUT, "10m")],
     );
-    let agents = et_ws_test_server::wait_for_connected_agents(&server.ws_url, 1, EXCHANGE_BUDGET);
+    let agents = et_ws_test_server::wait_for_connected_agents(&server.ws_url, 1, REGISTRATION_BUDGET);
     let [agent_id] = agents.as_slice() else {
         return Err(format!("expected the runner alone to register, got {agents:?}").into());
     };
@@ -448,13 +450,7 @@ async fn exchange_binary_echo(control: &mut ControlSocket, frame: &[u8]) -> Resu
 /// Each variant's send-and-check sequence lives in its own function above rather than in an arm here. Inline,
 /// the first four of them made one 55-line body whose cyclomatic complexity was 19 against a ceiling of 10, and
 /// they share nothing but the socket -- the reply is text, JSON, one binary frame or many, per variant.
-async fn run_exchange(
-    control: &mut ControlSocket,
-    self_id: &str,
-    exchange: &Exchange,
-    budget: Duration,
-) -> Result<(), Box<dyn Error>> {
-    wait_for_peer(control, self_id, budget).await?;
+async fn run_exchange(control: &mut ControlSocket, exchange: &Exchange) -> Result<(), Box<dyn Error>> {
     match exchange {
         Exchange::TextContains { send, extra } => exchange_text_contains(control, send, extra).await,
         Exchange::TextJson(payload, check) => exchange_text_json(control, payload, *check).await,
@@ -684,10 +680,8 @@ async fn control_client(ws_url: &str) -> Result<(ControlSocket, String), Box<dyn
 ///
 /// `backon` drives the exponential backoff (each miss returns `Err(())`, which its default predicate retries);
 /// `&mut control` is threaded through as the retry context because a borrowed socket can't escape a plain
-/// `FnMut` retry closure. The whole retry is wrapped in `budget`, the caller's own deadline, so a runner that
-/// never registers (e.g. a cold torch import that overran even the generous budget) fails here and says so --
-/// which is the reason the budget is passed in rather than the poll simply running until the caller's timeout
-/// fires: reaching the deadline inside this wait is worth a message naming registration, not a generic one.
+/// `FnMut` retry closure. The whole retry is wrapped in `budget`, so a runner that never registers (e.g. a cold
+/// torch import that overran even the generous budget) fails here with a message naming registration.
 async fn wait_for_peer(control: &mut ControlSocket, self_id: &str, budget: Duration) -> Result<(), Box<dyn Error>> {
     let backoff = ExponentialBuilder::default()
         .with_min_delay(POLL_BACKOFF_MIN)

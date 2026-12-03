@@ -833,10 +833,9 @@ Recurred once more on the `override (mingw)` lane at commit
 that figure is the diagnosis. The test had two nested deadlines: a 2-minute `PEER_REGISTER_TIMEOUT` around the
 peer wait, inside a 3-minute `TORCH_EXCHANGE_BUDGET` around the whole exchange. The inner one decided every
 outcome while the outer still had ~58s unused, so the case only ever had two of its three minutes to get
-registered. Fix applied: the peer wait now takes the caller's budget rather than a tighter deadline of its own,
-so the torch case gets its full three minutes and the total bound on the test is unchanged. `wait_for_peer`
-still owns the timeout call (rather than letting the caller's fire) so exhausting it keeps naming registration
-instead of reporting a generic exchange timeout.
+registered. Fix applied: registration and the exchange now run one after the other, each under its own
+deadline -- `REGISTRATION_BUDGET` for the peer wait, then the exchange budget -- so neither nests inside the
+other and every case gets the full three minutes to register.
 
 One hypothesis was tested and ruled out locally: bytecode compilation is not the cost. Deleting every
 `__pycache__` under the `pipx:torch` install and re-running made the case _faster_ (7.6s versus 12.4s), so the

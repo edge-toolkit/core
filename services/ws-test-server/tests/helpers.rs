@@ -112,6 +112,26 @@ async fn scripted_server(frames: Vec<Message>) -> String {
     format!("ws://127.0.0.1:{port}")
 }
 
+/// A hub that acks the waiter and then sends no roster fails the wait, rather than reading as one with nobody on it.
+#[test]
+#[should_panic(expected = "sent no roster")]
+fn wait_for_connected_agents_fails_when_the_hub_never_answers() {
+    let ack = serde_json::to_string(&ServerMessage::ConnectAck {
+        agent_id: "waiter".to_owned(),
+        status: ConnectStatus::Assigned,
+    })
+    .unwrap();
+    // Multi-threaded, so the scripted server keeps running while the wait blocks this thread on a runtime of its own.
+    let runtime = tokio::runtime::Builder::new_multi_thread()
+        .worker_threads(1)
+        .enable_all()
+        .build()
+        .unwrap();
+    let url = runtime.block_on(scripted_server(vec![Message::text(ack)]));
+
+    let _seen = wait_for_connected_agents(&url, 1, Duration::from_millis(500));
+}
+
 #[test_log::test(tokio::test(flavor = "multi_thread", worker_threads = 2))]
 #[should_panic(expected = "et-connect-ack")]
 async fn connect_agent_times_out_when_server_never_acks() {

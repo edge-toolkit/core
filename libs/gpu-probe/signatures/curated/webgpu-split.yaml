@@ -829,6 +829,40 @@ signatures:
       tanh: "3dcc1ebe"
       dot: "40000000"
   - interface: webgpu-split
+    label: "llvmpipe (LLVM 22.1.2, 256 bits) through Vulkan on Linux x86_64, GitHub runner -- wgpu alone"
+    seen:
+      - browser: none
+        os: linux
+        os_version: "Ubuntu 26.04"
+        cpu_arch: x86_64
+        gpu: mesa
+        gpu_version: "llvmpipe (LLVM 22.1.2, 256 bits), Mesa 26.2.4-1ubuntu1~26.04.1"
+        driver_version: "26.2.4"
+        api_version: "Vulkan 1.4.354"
+        backend: vulkan
+        device: "GitHub Actions runner image ubuntu-26.04 20261129.15.1"
+        runtime: "wgpu 29.0.4, built for x86_64-unknown-linux-gnu"
+        window: none
+        date: "2026-12-02"
+        source: "https://github.com/edge-toolkit/core/actions/runs/46991588857/job/143859896302"
+    results:
+      multiply_add: "00000000"
+      fma: "33800000"
+      swamped_sum: "40800000"
+      divide: "3eaaaaab"
+      subnormal_product: "00000000"
+      sqrt: "3fddb3d7"
+      inverse_sqrt: "3f13cd3a"
+      sin: "3dcc7577"
+      cos: "3f7eb898"
+      tan: "3dcd7c44"
+      exp: "3f8d763e"
+      log: "3f8c9f54"
+      pow: "3f8edd20"
+      atan2: "3d087ae6"
+      tanh: "3dcc1ebe"
+      dot: "40000000"
+  - interface: webgpu-split
     label: "Microsoft Basic Render Driver through Direct3D 12 on Windows x64, GitHub runner -- wgpu 29 built for msvc"
     seen:
       - browser: none

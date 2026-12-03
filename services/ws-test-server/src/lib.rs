@@ -330,7 +330,8 @@ fn test_server(
 ///
 /// Returns the connected peer ids from the last roster the hub sent: at least `count` of them once the wait succeeds,
 /// and whoever was present when the budget ran out otherwise, so a caller that gives up can report who did come up
-/// rather than only that someone did not.
+/// rather than only that someone did not. Panics when the hub sends no roster at all, so an empty list always means a
+/// hub that answered with no one connected.
 ///
 /// Reading the roster means being an agent -- `et-list-agents` is a websocket request, not an HTTP route -- so the
 /// waiter registers one of its own and filters itself out of every reply. Entries whose state is `Disconnected` are
@@ -361,6 +362,7 @@ async fn poll_roster(ws_url: &str, count: usize, budget: Duration) -> Vec<String
     let (mut socket, self_id) = connect_agent(ws_url).await;
     let deadline = tokio::time::Instant::now() + budget;
     let mut peers = Vec::new();
+    let mut hub_answered = false;
     let mut ask_again = tokio::time::Instant::now();
     while tokio::time::Instant::now() < deadline {
         if tokio::time::Instant::now() >= ask_again {
@@ -380,6 +382,7 @@ async fn poll_roster(ws_url: &str, count: usize, budget: Duration) -> Vec<String
             Some(Ok(Message::Text(text))) => {
                 let parsed = serde_json::from_str::<ServerMessage>(&text);
                 if let Ok(ServerMessage::ListAgentsResponse { agents }) = parsed {
+                    hub_answered = true;
                     peers = connected_peers(agents, &self_id);
                     if peers.len() >= count {
                         return peers;
@@ -390,6 +393,7 @@ async fn poll_roster(ws_url: &str, count: usize, budget: Duration) -> Vec<String
             Some(Err(_)) | None => break,
         }
     }
+    assert!(hub_answered, "the hub at {ws_url} sent no roster within {budget:?}");
     peers
 }
 

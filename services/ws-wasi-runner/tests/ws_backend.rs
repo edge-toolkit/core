@@ -37,9 +37,9 @@ fn hub(ws_url: &str) -> WsConfig {
     hub
 }
 
-/// The id in the next `et-connect-ack` in the backend's inbox, skipping anything else, within [`RELAY_TIMEOUT`].
-async fn next_ack(backend: &WsBackend) -> String {
-    let deadline = tokio::time::Instant::now() + RELAY_TIMEOUT;
+/// The id in the next `et-connect-ack` in the backend's inbox, skipping anything else, within `within`.
+async fn next_ack(backend: &WsBackend, within: Duration) -> String {
+    let deadline = tokio::time::Instant::now() + within;
     while tokio::time::Instant::now() < deadline {
         let remaining = deadline - tokio::time::Instant::now();
         let Some(message) = backend.next_message(remaining).await else {
@@ -73,7 +73,7 @@ async fn the_first_join_requests_the_configured_agent_id() {
 
     let backend = WsBackend::connect(&config).await.unwrap();
 
-    assert_eq!(next_ack(&backend).await, "wasi-worker");
+    assert_eq!(next_ack(&backend, RELAY_TIMEOUT).await, "wasi-worker");
 }
 
 /// A backend whose hub restarts on the same address rejoins it under the id it held, and the guest sees the new ack.
@@ -82,15 +82,17 @@ async fn a_lost_hub_is_rejoined_under_the_same_id() {
     let port = et_test_helpers::reserve_port();
     let server = et_ws_test_server::start_on(port);
     let mut config = hub(&server.ws_url);
-    // Outlasts the replacement hub's start, which `start_on` says can take most of a minute.
-    config.reconnect_timeout = Some(Duration::from_mins(3));
+    // Outlasts the replacement hub's start, which `start_on` says can take most of a minute, and the rejoin's ack is
+    // waited for as long, since that start can run on after `start_on` returns.
+    let rejoin_budget = Duration::from_mins(3);
+    config.reconnect_timeout = Some(rejoin_budget);
     let backend = WsBackend::connect(&config).await.unwrap();
-    let held = next_ack(&backend).await;
+    let held = next_ack(&backend, RELAY_TIMEOUT).await;
 
     server.stop().await;
     let replacement = et_ws_test_server::start_on(port);
 
-    assert_eq!(next_ack(&backend).await, held);
+    assert_eq!(next_ack(&backend, rejoin_budget).await, held);
     assert_eq!(settles_in(&backend, State::Connected).await, State::Connected);
     drop(replacement);
 }
