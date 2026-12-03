@@ -122,7 +122,7 @@ description = "Test the no_std crates built without std"
 run = """
 features=et-modules-service/board,et-storage-service/board,et-ws-service/board
 set -- -p edge-toolkit -p et-modules-service -p et-storage-service -p et-ws-service
-filter="$(mise run -q mise-env-test-filter)"
+filter="$(mise run -q --output interleave mise-env-test-filter)"
 set -- --status-level skip -E "$filter" "$@"
 cargo nextest run --config-file config/nextest.toml --no-default-features --features "$features" "$@"
 """

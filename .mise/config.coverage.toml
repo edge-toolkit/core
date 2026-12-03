@@ -237,7 +237,7 @@ esac
 # The unit and integration passes run separately so each writes its own JUnit report, and both instrument into
 # the one profile set. The integration pass runs even when the unit pass failed, and the first failure is kept.
 # Each pass also leaves out the tests of the language envs MISE_ENV omits, which mise-env-test-filter names.
-lang_filter="$(mise run -q mise-env-test-filter)"
+lang_filter="$(mise run -q --output interleave mise-env-test-filter)"
 nextest() {
   local profile="$1" filter="$2" status=0
   set -- --config-file config/nextest.toml --features "$features" --profile "$profile" -E "($filter) and $lang_filter"

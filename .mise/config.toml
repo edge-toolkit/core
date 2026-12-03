@@ -3903,7 +3903,8 @@ depends = [
 # The nextest filterset leaving out the tests of every language env MISE_ENV does not load, with a line naming each.
 # A test that needs a language env says so in its name, `<lang>_` leading the test or its rstest case, so nextest
 # lists it as skipped, and why it was left out is printed here, where the run's output shows it. Unset, MISE_ENV
-# loads no language env, so every language is left out -- the same set mise itself loads.
+# loads no language env, so every language is left out -- the same set mise itself loads. Callers capture it with
+# `--output interleave`, as `prefix` output would label the filter `[mise-env-test-filter]` and break it.
 [tasks.mise-env-test-filter]
 description = "Print the nextest filterset leaving out the tests of each language env MISE_ENV omits"
 hide = true
@@ -3929,7 +3930,7 @@ shell = "{{ vars.task_shell }}"
 alias = "cargo-nextest"
 description = "Run every Rust test via nextest (web-runner excluded on gnullvm)"
 run = """
-filter="$(mise run -q mise-env-test-filter)"
+filter="$(mise run -q --output interleave mise-env-test-filter)"
 # shellcheck disable=SC2086 # the excludes var is a space-joined flag list, split by design.
 set -- --workspace {{ vars.cargo_ws_excludes }}
 cargo nextest run --config-file config/nextest.toml --status-level skip -E "$filter" "$@"
@@ -3940,7 +3941,7 @@ shell = "{{ vars.task_shell }}"
 [tasks.cargo-test-pkg]
 description = "Run one workspace package's Rust tests via nextest"
 run = """
-filter="$(mise run -q mise-env-test-filter)"
+filter="$(mise run -q --output interleave mise-env-test-filter)"
 cargo nextest run --config-file config/nextest.toml -p "$usage_package" --status-level skip -E "$filter"
 """
 shell = "{{ vars.task_shell }}"
@@ -3984,7 +3985,7 @@ else
 $args
 EOF
 fi
-filter="$(mise run -q mise-env-test-filter)"
+filter="$(mise run -q --output interleave mise-env-test-filter)"
 cargo nextest run --config-file config/nextest.toml --status-level skip -E "$filter" "$@"
 """
 shell = "{{ vars.task_shell }}"
@@ -4020,7 +4021,7 @@ run = "cargo run -p et-recovery-supervisor"
 [tasks.cargo-test-libs]
 description = "Run the tests that need no server, module or network (toolchain bring-up lanes)"
 run = """
-filter="$(mise run -q mise-env-test-filter)"
+filter="$(mise run -q --output interleave mise-env-test-filter)"
 set -- -p edge-toolkit -p et-path -p et-ws-runner-common
 cargo nextest run --config-file config/nextest.toml --status-level skip -E "$filter" "$@"
 """

@@ -13,6 +13,12 @@ valid:
     #[case::rust_rejoin1("et-ws-rejoin1", Language::Rust)]
     fn module_runs(#[case] module: &str, #[case] language: Language) {}
   - |
+    #[case::r_rejoin1("et-ws-rrejoin1", Language::R)]
+    fn module_runs(#[case] module: &str, #[case] language: Language) {}
+  - |
+    #[case::python_pyramid1("et-ws-pypyramid1", Language::Python)]
+    fn module_runs(#[case] module: &str, #[case] language: Language) {}
+  - |
     #[cfg_attr(
         feature = "nn",
         case::python_graphics_info("et-ws-wasi-graphics-info", Language::Python)

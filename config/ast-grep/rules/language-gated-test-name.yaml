@@ -11,6 +11,8 @@ message: |
 # An attribute's arguments are a raw token tree with no expression nodes in it, so the case shape matches the
 # attribute's text; the function shape matches the text of a function a test attribute precedes. Each `not` lists the
 # one name prefix that fits each language, since a regex cannot lowercase the variant it captured to compare them.
+# A doubled `python_py` or `r_r` is flagged only where the module's own marker is a single `py` or `r`, so a module
+# whose name after its marker starts with the marker again, as et-ws-rrejoin1 does, keeps its `r_rejoin1` case.
 rule:
   any:
     - all:
@@ -29,7 +31,9 @@ rule:
               - regex: '(?s)\bcase::zig_\w*\(.*\bLanguage::Zig\b'
     - all:
         - kind: attribute_item
-        - regex: '\bcase::(python_py|r_r)\w*\('
+        - any:
+            - regex: '\bcase::python_py\w*\(\s*"et-ws-py([^p]|p[^y])'
+            - regex: '\bcase::r_r\w*\(\s*"et-ws-r[^r]'
     - all:
         - kind: function_item
         - has:
