@@ -48,7 +48,7 @@ fn find_http_pyodide_install() -> Option<PathBuf> {
 }
 
 #[test]
-fn http_pyodide_install_contains_full_wheel_set() {
+fn python_http_pyodide_install_contains_full_wheel_set() {
     let Some(install) = find_http_pyodide_install() else {
         return;
     };
@@ -78,7 +78,7 @@ fn http_pyodide_install_contains_full_wheel_set() {
 }
 
 #[test]
-fn http_pyodide_install_has_runtime_too() {
+fn python_http_pyodide_install_has_runtime_too() {
     // The runtime files live next to the wheels in the same flat dir. ws-server's static-file serve relies on this --
     // guests fetch `/modules/pyodide/pyodide.asm.wasm` from the same prefix as `/modules/pyodide/numpy-*.whl`.
     let Some(install) = find_http_pyodide_install() else {
@@ -102,7 +102,7 @@ fn http_pyodide_install_has_runtime_too() {
 }
 
 #[test]
-fn default_modules_folders_prefers_http_pyodide() {
+fn python_default_modules_folders_prefers_http_pyodide() {
     // When `http:pyodide` is present, `default_modules_folders` returns the http install dir (one directory, treated as
     // a single module named "pyodide") rather than the npm `node_modules` parent dir. This pins the resolver behaviour
     // so a future refactor that accidentally reorders the fallback gets caught.

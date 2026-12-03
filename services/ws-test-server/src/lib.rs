@@ -179,6 +179,13 @@ pub fn start_with(options: HubOptions) -> TestServer {
 ///
 /// Like [`start`], but for callers that must know the port ahead of time (e.g. a fixed-port launcher a separate process
 /// connects to). Panics if the port is already in use.
+///
+/// The port is bound at once but served only after the hub resolves its module paths, which on a contended Windows
+/// coverage lane took about 50 seconds. A client connecting meanwhile is accepted by the OS and then hears nothing, so
+/// a runner rejoining a hub restarted here needs a reconnect budget that outlasts that start. With a 20s budget the
+/// pyo3 runner gave up first, at `https://github.com/edge-toolkit/core/actions/runs/46953418664/job/143720857302`:
+///
+/// `registered as ["01a23874-d3aa-76dc-bbef-8b19521377a9"] before the hub restarted and as [] after`.
 #[must_use]
 pub fn start_on(port: u16) -> TestServer {
     let listener = TcpListener::bind(("127.0.0.1", port)).unwrap();
@@ -323,7 +330,8 @@ fn test_server(
 ///
 /// Returns the connected peer ids from the last roster the hub sent: at least `count` of them once the wait succeeds,
 /// and whoever was present when the budget ran out otherwise, so a caller that gives up can report who did come up
-/// rather than only that someone did not.
+/// rather than only that someone did not. Panics when the hub sends no roster at all, so an empty list always means a
+/// hub that answered with no one connected.
 ///
 /// Reading the roster means being an agent -- `et-list-agents` is a websocket request, not an HTTP route -- so the
 /// waiter registers one of its own and filters itself out of every reply. Entries whose state is `Disconnected` are
@@ -354,6 +362,7 @@ async fn poll_roster(ws_url: &str, count: usize, budget: Duration) -> Vec<String
     let (mut socket, self_id) = connect_agent(ws_url).await;
     let deadline = tokio::time::Instant::now() + budget;
     let mut peers = Vec::new();
+    let mut hub_answered = false;
     let mut ask_again = tokio::time::Instant::now();
     while tokio::time::Instant::now() < deadline {
         if tokio::time::Instant::now() >= ask_again {
@@ -373,6 +382,7 @@ async fn poll_roster(ws_url: &str, count: usize, budget: Duration) -> Vec<String
             Some(Ok(Message::Text(text))) => {
                 let parsed = serde_json::from_str::<ServerMessage>(&text);
                 if let Ok(ServerMessage::ListAgentsResponse { agents }) = parsed {
+                    hub_answered = true;
                     peers = connected_peers(agents, &self_id);
                     if peers.len() >= count {
                         return peers;
@@ -383,6 +393,7 @@ async fn poll_roster(ws_url: &str, count: usize, budget: Duration) -> Vec<String
             Some(Err(_)) | None => break,
         }
     }
+    assert!(hub_answered, "the hub at {ws_url} sent no roster within {budget:?}");
     peers
 }
 

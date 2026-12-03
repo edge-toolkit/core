@@ -7,8 +7,23 @@ use std::path::{Path, PathBuf};
 use std::thread;
 use std::time::{Duration, Instant};
 
-/// How long a simulated device waits for its module to connect, and then for the module to send it anything.
+/// How long a simulated device waits for its module to send it anything, once the module has connected.
 pub const PATIENCE: Duration = Duration::from_mins(1);
+
+/// How long a simulated device waits for its module to connect, counted from the device's start.
+///
+/// That count takes in the whole of the runner's start, which on a contended Windows coverage lane has run past a
+/// minute, so a module that reached `on_connect` late found the device gone. It covers the longest runner start a
+/// test waits out, and a module that connects returns it at once.
+///
+/// The module's `ConnectionRefusedError` and the test's failure, seen on commit
+/// <https://github.com/edge-toolkit/core/commit/e4e585a73c026e3109f17aa3e68dbd2066186297> at
+/// `https://github.com/edge-toolkit/core/actions/runs/46787477359/job/143141078555`, were:
+///
+/// `[WinError 10061] No connection could be made because the target machine actively refused it`.
+///
+/// `NotStored { key: "imu-reading.json", dir: "C:\\Users\\RUNNER~1\\AppData\\Local\\Temp\\.tmpMTj4iY", found: [] }`.
+pub const ACCEPT_PATIENCE: Duration = Duration::from_mins(4);
 
 /// How often a simulated device looks for its module's connection, and a wait for what it stored looks again.
 const POLL: Duration = Duration::from_millis(50);
@@ -64,7 +79,7 @@ pub fn bridge() -> (TcpListener, String) {
     (listener, device)
 }
 
-/// The connection a module makes to `listener` within [`PATIENCE`].
+/// The connection a module makes to `listener` within [`ACCEPT_PATIENCE`].
 ///
 /// Polled rather than blocking, so a module that never connects leaves the simulated device to end, and the test
 /// waiting on it to fail, rather than to hang.
@@ -74,7 +89,7 @@ pub fn bridge() -> (TcpListener, String) {
 /// `TimedOut` when no module connects in time.
 pub fn accept(listener: &TcpListener) -> io::Result<TcpStream> {
     listener.set_nonblocking(true)?;
-    let deadline = Instant::now() + PATIENCE;
+    let deadline = Instant::now() + ACCEPT_PATIENCE;
     while Instant::now() < deadline {
         if let Ok((connection, _)) = listener.accept() {
             connection.set_nonblocking(false)?;

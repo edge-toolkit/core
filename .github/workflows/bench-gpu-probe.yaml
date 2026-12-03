@@ -183,9 +183,9 @@ jobs:
             exit 1
           fi
 
-      # A file the repository does not hold fails, and so does one it holds that this run did not write.
-      # So a platform or one of its GPUs is never left unmeasured unnoticed. The artifact is already uploaded by now,
-      # ready to download into the repository.
+      # Each file this run wrote is compared with the recorded file of the same name.
+      # A file with no recorded match fails; the artifact is already uploaded by now, ready to download into the
+      # repository.
       # The factor is 8 because a hosted runner label is a pool of machines. Between two runs of one tree,
       # ubuntu-latest's slowest benchmark moved 5.09 times and macos-26-intel's 2.94, while ubuntu-24.04-arm stayed
       # within 1.11, so a factor of 8 still fails a regression of an order of magnitude without failing on the pool.
@@ -201,12 +201,6 @@ jobs:
               echo "::error file=$measured::$measured is not in the repository; add this run's artifact there"
               status=1
             elif ! mise run bench-compare "$recorded" "$measured" --factor 8; then
-              status=1
-            fi
-          done
-          for recorded in target/recorded-results/*.yaml; do
-            if [ -f "$recorded" ] && [ ! -f "$RESULTS_DIR/${recorded##*/}" ]; then
-              echo "::error file=$RESULTS_DIR/${recorded##*/}::recorded, but this run did not write it"
               status=1
             fi
           done

@@ -9,7 +9,7 @@ use edge_toolkit::config::{Language, mise_env_includes};
 /// The module asks the lidar to scan, stores each revolution it receives, and ends when the lidar hangs up, which
 /// leaves the last whole revolution in its bucket.
 #[test]
-fn lidar1_stores_the_latest_revolution() {
+fn rust_lidar1_stores_the_latest_revolution() {
     if !mise_env_includes(Language::Rust) {
         return;
     }

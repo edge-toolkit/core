@@ -20,7 +20,7 @@ async fn main() -> Result<(), Box<dyn std::error::Error + Send + Sync>> {
     let serial_ports = config.serial_ports.clone();
     #[cfg(not(feature = "lidar"))]
     let serial_ports = std::collections::BTreeMap::new();
-    let run = run_module(module, ws_url, config.ws.connect_ack_timeout, coverage, serial_ports);
+    let run = run_module(module, &config.ws, coverage, serial_ports);
     // `None` outcome == timed out; `Some(_)` carries the module's own result.
     let outcome = if let Some(limit) = timeout {
         info!("et-ws-wasi-runner: module={module} server={ws_url} timeout={limit:?}");

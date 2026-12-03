@@ -26,6 +26,25 @@ pub const INPUT_FILENAME: &str = "math1-input.json";
 /// Storage object name each twin stores its global model as, inside its own bucket.
 pub const OUTPUT_FILENAME: &str = "math1-output.json";
 
+/// How many one-second-spaced pointer broadcasts a trigger sends before completing.
+///
+/// A twin only has to catch one, which makes this a deadline on the twin's whole startup: `mise` resolving its
+/// config, `cargo run`'s freshness check, then the runner fetching its module and embedding an interpreter. A
+/// trigger is brought up first and a twin only once the hub has seen that trigger register, so the twin's whole
+/// startup runs inside this window -- every second of it.
+///
+/// Sized against the 110s run timeout both halves are given, leaving the trigger a few seconds of its own life
+/// after the last send. Below that the window binds before the runner's lifetime does, which is what 60 did: on
+/// `coverage (windows-latest)` a pyo3 twin's websocket connected 11ms after the 60th and final broadcast, the
+/// trigger disconnected, and the twin idled out its timeout with nothing to compute -- indistinguishable from a
+/// deployment that stored nothing. Observed on commit
+/// <https://github.com/edge-toolkit/core/commit/e494362de57dda561a367ef896695caebe60169b> at
+/// <https://github.com/edge-toolkit/core/actions/runs/47025871601/job/143978564895>.
+///
+/// Widening it costs no wall clock. A twin idles until its own run timeout whatever it does, which outlasts the
+/// trigger's extra broadcasts, and a pointer that is caught is answered long before either runs out.
+pub const BROADCASTS: u32 = 100;
+
 /// The canonical input: per-client (feature, target) samples plus the training hyperparameters.
 #[derive(Debug, Deserialize)]
 #[non_exhaustive]

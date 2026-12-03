@@ -108,17 +108,17 @@ fn served(module: &str) -> String {
 }
 
 #[rstest]
-#[case::data1("et-ws-data1", Language::Rust)]
-#[case::except1("et-ws-except1", Language::Rust)]
-#[case::pydata1("et-ws-pydata1", Language::Python)]
-#[case::graphics_info("et-ws-graphics-info", Language::Rust)]
+#[case::rust_data1("et-ws-data1", Language::Rust)]
+#[case::rust_except1("et-ws-except1", Language::Rust)]
+#[case::python_data1("et-ws-pydata1", Language::Python)]
+#[case::rust_graphics_info("et-ws-graphics-info", Language::Rust)]
 #[case::dotnet_data1("et-ws-dotnet-data1", Language::Dotnet)]
 #[case::java_data1("et-ws-java-data1", Language::Java)]
 #[case::zig_data1("et-ws-zig-data1", Language::Zig)]
 #[case::zig_except1("et-ws-zig-except1", Language::Zig)]
 #[case::dart_data1("et-ws-dart-data1", Language::Dart)]
 #[case::kotlin_data1("et-ws-kotlin-data1", Language::Kotlin)]
-#[case::pywasm1("et-ws-pywasm1", Language::Python)]
+#[case::python_wasm1("et-ws-pywasm1", Language::Python)]
 #[case::js_data1("et-ws-js-data1", Language::Js)]
 fn module_runs_successfully(#[case] module: &str, #[case] language: Language) {
     // When CI narrows MISE_ENV (e.g. `dotnet,rust`) the env-gated guest configs don't load and the matching `pkg/`
@@ -159,7 +159,7 @@ fn module_runs_successfully(#[case] module: &str, #[case] language: Language) {
 /// outcome is read from the log rather than storage: on a GB10 the hub had dropped the agent by the time an unbounded
 /// fill ended, and refused its upload with a 403.
 #[test]
-fn graphics_info_fills_gpu_memory() {
+fn rust_graphics_info_fills_gpu_memory() {
     if !mise_env_includes(Language::Rust) {
         println!("skipping et-ws-graphics-info: requires the `rust` mise env, not loaded");
         return;
@@ -186,7 +186,7 @@ fn graphics_info_fills_gpu_memory() {
     collect_module_coverage(&server);
 }
 
-/// The variables [`graphics_info_fills_gpu_memory`] reads.
+/// The variables [`rust_graphics_info_fills_gpu_memory`] reads.
 #[derive(Default, serde::Deserialize)]
 struct FillEnv {
     /// The `GPU_*` variables.
@@ -194,7 +194,7 @@ struct FillEnv {
     gpu: FillGpu,
 }
 
-/// The `GPU_*` variables [`graphics_info_fills_gpu_memory`] reads.
+/// The `GPU_*` variables [`rust_graphics_info_fills_gpu_memory`] reads.
 #[derive(serde::Deserialize)]
 struct FillGpu {
     /// `GPU_PROBE_MEMORY_FILL`: the most the fill holds, in mebibytes, or 0 for no bound.
@@ -365,13 +365,13 @@ fn adapter_submissions(
 /// expected weights for that input. The runner's own exit status is asserted too, so a module that errors after storing
 /// its output still fails the case.
 #[rstest]
-#[case::math1("et-ws-math1", Language::Rust)]
+#[case::rust_math1("et-ws-math1", Language::Rust)]
 #[case::dart_math1("et-ws-dart-math1", Language::Dart)]
 #[case::dotnet_math1("et-ws-dotnet-math1", Language::Dotnet)]
 #[case::java_math1("et-ws-java-math1", Language::Java)]
 #[case::js_math1("et-ws-js-math1", Language::Js)]
 #[case::kotlin_math1("et-ws-kotlin-math1", Language::Kotlin)]
-#[case::pymath1("et-ws-pymath1", Language::Python)]
+#[case::python_math1("et-ws-pymath1", Language::Python)]
 #[case::zig_math1("et-ws-zig-math1", Language::Zig)]
 #[test_log::test(tokio::test(flavor = "current_thread"))]
 async fn math1_module_stores_verified_model(#[case] module: &str, #[case] language: Language) {
@@ -421,7 +421,7 @@ async fn math1_module_stores_verified_model(#[case] module: &str, #[case] langua
 /// then verified against the expected weights. This is the end-to-end proof of the browser-only trigger path, with no
 /// harness fake agent.
 #[test]
-fn math1_sender_triggers_math1() {
+fn rust_math1_sender_triggers_math1() {
     if !mise_env_includes(Language::Rust) {
         println!("skipping et-ws-math1-sender: requires the `rust` mise env, not loaded");
         return;
@@ -561,7 +561,7 @@ fn kotlin_math1_pkg_built() -> bool {
 /// Used by communication modules that need to discover at least one peer via `et-list-agents` before they can complete
 /// (comm1, dart-comm1).
 #[rstest]
-#[case::comm1("et-ws-comm1", Language::Rust)]
+#[case::rust_comm1("et-ws-comm1", Language::Rust)]
 #[case::dart_comm1("et-ws-dart-comm1", Language::Dart)]
 fn multi_agent_module(#[case] module: &str, #[case] language: Language) {
     if !mise_env_includes(language) {
@@ -609,20 +609,20 @@ fn multi_agent_module(#[case] module: &str, #[case] language: Language) {
 /// awaiting a device callback that never fires. A module that unexpectedly EXITS 0 here is a real finding -- the runner
 /// can now run it, so move it to `module_runs_successfully`.
 #[rstest]
-#[case::audio1("et-ws-audio1", Language::Rust)]
-#[case::bluetooth("et-ws-bluetooth", Language::Rust)]
-#[case::face_detection("et-ws-face-detection", Language::Rust)]
-#[case::geolocation("et-ws-geolocation", Language::Rust)]
-#[case::har1("et-ws-har1", Language::Rust)]
-#[case::llm1("et-ws-llm1", Language::Rust)]
-#[case::nfc("et-ws-nfc", Language::Rust)]
-#[case::sensor1("et-ws-sensor1", Language::Rust)]
-#[case::speech_recognition("et-ws-speech-recognition", Language::Rust)]
-#[case::video1("et-ws-video1", Language::Rust)]
-#[case::pyface1("et-ws-pyface1", Language::Python)]
-#[case::pydemo1("et-ws-pydemo1", Language::Python)]
-#[case::pyeye1("et-ws-pyeye1", Language::Python)]
-#[case::pyspeech1("et-ws-pyspeech1", Language::Python)]
+#[case::rust_audio1("et-ws-audio1", Language::Rust)]
+#[case::rust_bluetooth("et-ws-bluetooth", Language::Rust)]
+#[case::rust_face_detection("et-ws-face-detection", Language::Rust)]
+#[case::rust_geolocation("et-ws-geolocation", Language::Rust)]
+#[case::rust_har1("et-ws-har1", Language::Rust)]
+#[case::rust_llm1("et-ws-llm1", Language::Rust)]
+#[case::rust_nfc("et-ws-nfc", Language::Rust)]
+#[case::rust_sensor1("et-ws-sensor1", Language::Rust)]
+#[case::rust_speech_recognition("et-ws-speech-recognition", Language::Rust)]
+#[case::rust_video1("et-ws-video1", Language::Rust)]
+#[case::python_face1("et-ws-pyface1", Language::Python)]
+#[case::python_demo1("et-ws-pydemo1", Language::Python)]
+#[case::python_eye1("et-ws-pyeye1", Language::Python)]
+#[case::python_speech1("et-ws-pyspeech1", Language::Python)]
 fn hardware_module_load_fails(#[case] module: &str, #[case] language: Language) {
     if !mise_env_includes(language) {
         println!(
@@ -667,9 +667,9 @@ fn hardware_module_load_fails(#[case] module: &str, #[case] language: Language) 
 /// Both modules work in a real browser (classic workers + the `SharedArrayBuffer` channel the ws-server's COOP/COEP
 /// headers enable).
 #[rstest]
-#[case::rdata1("et-ws-rdata1", Language::R)]
-#[case::rcomm1("et-ws-rcomm1", Language::R)]
-#[case::rmath1("et-ws-rmath1", Language::R)]
+#[case::r_data1("et-ws-rdata1", Language::R)]
+#[case::r_comm1("et-ws-rcomm1", Language::R)]
+#[case::r_math1("et-ws-rmath1", Language::R)]
 fn r_module_load_fails(#[case] module: &str, #[case] language: Language) {
     if !mise_env_includes(language) {
         println!(
@@ -696,6 +696,73 @@ fn r_module_load_fails(#[case] module: &str, #[case] language: Language) {
         String::from_utf8_lossy(&output.stdout),
         String::from_utf8_lossy(&output.stderr),
     );
+}
+
+/// A module's own socket asks for `WS_AGENT_ID`, and rejoins a hub restarted on the same address under that id.
+///
+/// js-math1 connects and then sits waiting for a `math1-input` broadcast, so it holds its connection across the restart
+/// without the test having to drive it. Any module that opens its hub socket would do: the rejoin lives in the runner's
+/// `WebSocket` shim, not in the module. js-math1 is committed as built, so the test needs no guest-language env.
+#[test_log::test]
+fn module_rejoins_a_restarted_hub_under_the_requested_id() {
+    let budget = std::time::Duration::from_secs(60);
+    // The replacement hub has to come up on the address the runner rejoins, so the port is chosen up front.
+    let port = et_test_helpers::reserve_port();
+    let server = et_ws_test_server::start_on(port);
+    let mut runner = std::process::Command::new(env!("CARGO_BIN_EXE_et-ws-web-runner"))
+        .env("RUNNER_MODULE", served("et-ws-js-math1"))
+        .env("WS_SERVER_URL", &server.ws_url)
+        .env("WS_AGENT_ID", "web-rejoiner")
+        // Outlasts the replacement hub's start, which `start_on` says can take most of a minute.
+        .env("WS_RECONNECT_TIMEOUT", "3m")
+        .env("RUNNER_TIMEOUT", "120s")
+        .spawn()
+        .unwrap();
+
+    let before = et_ws_test_server::wait_for_connected_agents(&server.ws_url, 1, budget);
+    tokio::runtime::Builder::new_current_thread()
+        .enable_all()
+        .build()
+        .unwrap()
+        .block_on(server.stop());
+    let replacement = et_ws_test_server::start_on(port);
+    let after = et_ws_test_server::wait_for_connected_agents(&replacement.ws_url, 1, budget);
+    runner.kill().unwrap();
+    let _status = runner.wait().unwrap();
+
+    assert_eq!(before, ["web-rejoiner"]);
+    assert_eq!(after, ["web-rejoiner"]);
+}
+
+/// A rejoin gives up once `WS_RECONNECT_TIMEOUT` has passed, even when the hub's address accepts and never answers.
+///
+/// The listener left on the port takes the connection and sends nothing back, so no socket ever closes for the shim to
+/// check its deadline on: only a timer of its own ends the wait.
+#[test_log::test]
+fn a_rejoin_to_a_silent_hub_ends_at_the_reconnect_timeout() {
+    let port = et_test_helpers::reserve_port();
+    let server = et_ws_test_server::start_on(port);
+    let runner = std::process::Command::new(env!("CARGO_BIN_EXE_et-ws-web-runner"))
+        .env("RUNNER_MODULE", served("et-ws-js-math1"))
+        .env("WS_SERVER_URL", &server.ws_url)
+        .env("WS_RECONNECT_TIMEOUT", "2s")
+        .env("RUNNER_TIMEOUT", "60s")
+        .stdout(std::process::Stdio::piped())
+        .stderr(std::process::Stdio::piped())
+        .spawn()
+        .unwrap();
+
+    let joined = et_ws_test_server::wait_for_connected_agents(&server.ws_url, 1, std::time::Duration::from_secs(60));
+    tokio::runtime::Builder::new_current_thread()
+        .enable_all()
+        .build()
+        .unwrap()
+        .block_on(server.stop());
+    let _silent = std::net::TcpListener::bind(("127.0.0.1", port)).unwrap();
+    let output = runner.wait_with_output().unwrap();
+
+    assert_eq!(joined.len(), 1);
+    assert!(String::from_utf8_lossy(&output.stderr).contains("could not rejoin the hub in time; closing"));
 }
 
 /// Spawn one `et-ws-web-runner` against `ws_url` and return its captured output.

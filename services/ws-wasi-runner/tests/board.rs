@@ -35,6 +35,8 @@ use rstest::rstest;
 
 /// The id the hub assigns the guest.
 const AGENT_ID: &str = "board-agent";
+/// The id of the other agent a hub with a twin lists.
+const TWIN_ID: &str = "board-twin";
 /// One WebAssembly page.
 #[cfg(feature = "core-modules")]
 const PAGE: usize = 64 * 1024;
@@ -159,6 +161,8 @@ struct Hub {
     replies: VecDeque<Frame>,
     fault: Fault,
     storage: Buckets,
+    /// Whether its roster lists a second connected agent beside the guest.
+    twin: bool,
 }
 
 impl Hub {
@@ -197,13 +201,20 @@ impl Transport for Hub {
                     agent_id: AGENT_ID.to_owned(),
                     status: ConnectStatus::Assigned,
                 }),
-                Ok(ClientMessage::ListAgents) => Some(ServerMessage::ListAgentsResponse {
-                    agents: vec![AgentSummary::new(
-                        AGENT_ID.to_owned(),
-                        AgentConnectionState::Connected,
-                        IpAddr::V4(Ipv4Addr::LOCALHOST),
-                    )],
-                }),
+                Ok(ClientMessage::ListAgents) => {
+                    let ids: &[&str] = if self.twin { &[AGENT_ID, TWIN_ID] } else { &[AGENT_ID] };
+                    let agents = ids
+                        .iter()
+                        .map(|id| {
+                            AgentSummary::new(
+                                (*id).to_owned(),
+                                AgentConnectionState::Connected,
+                                IpAddr::V4(Ipv4Addr::LOCALHOST),
+                            )
+                        })
+                        .collect();
+                    Some(ServerMessage::ListAgentsResponse { agents })
+                }
                 _ => None,
             };
             if let Some(reply) = reply {
@@ -354,19 +365,37 @@ async fn comm1_finds_itself_in_the_roster_and_broadcasts() {
     ));
 }
 
+/// The sender polls the roster until a twin joins or its polls run out, then broadcasts its pointers.
+///
+/// It asks 240 times on a hub where no twin joins, and sends 100 pointers either way. A twin takes two polls to see,
+/// since the first `recv` reads the connect ack the host leaves queued for the guest.
+#[rstest]
+#[case::twin_present(true, 2, "a twin is on the hub")]
+#[case::no_twin_joins(false, 240, "no twin joined within the wait")]
 #[test_log::test(tokio::test)]
-async fn math1_sender_broadcasts_its_pointer_once_a_second_of_the_boards_clock() {
-    let (outcome, lines, sent, closed) = ran_on(&compiled("wasi-math1-sender"), Hub::default()).await;
+async fn math1_sender_broadcasts_its_pointer_once_a_second_of_the_boards_clock(
+    #[case] twin: bool,
+    #[case] polls: usize,
+    #[case] logged: &str,
+) {
+    let hub = Hub { twin, ..Hub::default() };
+    let (outcome, lines, sent, closed) = ran_on(&compiled("wasi-math1-sender"), hub).await;
     outcome.unwrap();
     assert!(closed && lines.iter().any(|line| line.contains("workflow complete")));
-    let [Frame::Text(connect), pointers @ ..] = sent.as_slice() else {
+    assert!(lines.iter().any(|line| line.contains(logged)));
+    let [Frame::Text(connect), rest @ ..] = sent.as_slice() else {
         panic!("math1-sender did not connect first: {sent:?}");
     };
     assert!(matches!(
         serde_json::from_str(connect).unwrap(),
         ClientMessage::Connect { agent_id: None },
     ));
-    assert_eq!(pointers.len(), 60);
+    let (roster_requests, pointers) = rest.split_at(polls);
+    assert!(roster_requests.iter().all(|request| matches!(
+        request,
+        Frame::Text(text) if matches!(serde_json::from_str(text), Ok(ClientMessage::ListAgents)),
+    )));
+    assert_eq!(pointers.len(), 100);
     assert!(pointers.iter().all(|pointer| matches!(
         pointer,
         Frame::Text(content) if content.contains(r#""bucket":"board-agent""#),

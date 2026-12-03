@@ -6,13 +6,13 @@
 use std::cell::RefCell;
 use std::rc::Rc;
 
-use et_web::{SENSOR_PERMISSION_GRANTED, request_sensor_permission};
+use et_web::{SENSOR_PERMISSION_GRANTED, request_sensor_permission, set_interval_ms};
 use et_ws_wasm_agent::{js_bool_field, js_nested_object, js_number_field, set_textarea_value};
 use tracing::info;
 use wasm_bindgen::prelude::*;
 use web_sys::Event;
 
-const SENSOR_RENDER_INTERVAL_MS: i32 = 150;
+const SENSOR_RENDER_INTERVAL_MS: u32 = 150;
 
 #[derive(Clone, Default)]
 struct OrientationReadingState {
@@ -356,7 +356,8 @@ pub async fn run() -> Result<(), JsValue> {
     let render_closure = Closure::wrap(render_boxed);
 
     let window = web_sys::window().ok_or_else(|| JsValue::from_str("No window available"))?;
-    let render_interval_id = window.set_interval_with_callback_and_timeout_and_arguments_0(
+    let render_interval_id = set_interval_ms(
+        &window,
         render_closure.as_ref().unchecked_ref(),
         SENSOR_RENDER_INTERVAL_MS,
     )?;

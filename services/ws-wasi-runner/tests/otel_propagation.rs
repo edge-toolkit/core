@@ -45,7 +45,7 @@ use tokio::runtime::Runtime;
     clippy::too_many_lines,
     reason = "one end-to-end scenario: build, start collector, run, then match trace ids"
 )]
-fn trace_ids_propagate_between_runner_and_server() {
+fn rust_trace_ids_propagate_between_runner_and_server() {
     // wasi-data1 lives in the rust env; without it, build-ws-wasi-data1-module
     // doesn't run and the runner's package.json fetch 404s.
     if !mise_env_includes(Language::Rust) {

@@ -159,7 +159,7 @@ ripgrep = "latest"
 # OpenTelemetry Collector (contrib distro) binary for the native, non-Docker o2-winmetrics-native / o2-winperf tasks.
 # The releases repo ships several distros in one tag; matching=contrib selects the contrib archive -- the only one
 # carrying the prometheus/hostmetrics/windowsperfcounters receivers + basicauth extension those configs use.
-"github:open-telemetry/opentelemetry-collector-releases[matching=contrib]" = { version = "0.164.0" }
+"github:open-telemetry/opentelemetry-collector-releases[matching=contrib]" = { version = "0.166.0" }
 # NATS server with JetStream, the broker several hub instances share as their backplane.
 # A hub routes through it when `WS_BACKPLANE` names it, and the horizontal-scaling tests start one of their own.
 # Upstream ships prebuilt archives for all five platforms.
@@ -895,7 +895,12 @@ task_shell = 'bash -euo pipefail "{{ config_root }}/.mise/task-shell.sh"'
 # Named explicitly because taplo's own discovery walks the tree following links before it applies `exclude`, and pnpm
 # links an optional package it skips on the host to `../../../../..`, the repo root -- so `taplo lint` and
 # `taplo format --check` recursed through the repo inside node_modules forever instead of failing.
-toml_files = "git ls-files -z --cached --others --exclude-standard '*.toml'"
+# `agent-lint.toml` is left out because it is not TOML on every platform: it is a git symlink to the real config
+# under `config/`, and a Windows clone (`core.symlinks=false` by default) materialises it as a plain file holding
+# the link target, which a TOML parser reads as a bare key at line 1 column 7. taplo called it invalid TOML and
+# conftest `expected '.' or '=', but got '/' instead`, while `taplo format` would have rewritten the link outright.
+# The file worth reading is the one it points at, which every consumer here already covers under its own name.
+toml_files = "git ls-files -z --cached --others --exclude-standard '*.toml' ':(exclude,top)agent-lint.toml'"
 # `set -x` variant, for a body whose every command should be traced.
 task_shell_trace = 'bash -xeuo pipefail "{{ config_root }}/.mise/task-shell.sh"'
 # Unguarded variant, for a body that checks its own exit codes and must not abort on the first failure.
@@ -2820,9 +2825,11 @@ shell = "{{ vars.task_shell }}"
 # tool in an env the caller's `MISE_ENV` leaves out is still scanned wherever it is installed. Every other install is
 # skipped: older versions left behind by a bump, the version-alias symlinks, and the operator's own global tools.
 #
-# `--fresh-db` deletes trivy's vulnerability and Java databases first, so the scan downloads them as a CI runner does.
-# A local database is refreshed only once its next-update time passes, so an advisory published since it was fetched
-# fails CI while a local run still passes.
+# Trivy fetches a database again only once the next-update time stamped in it passes, a day after the vulnerability
+# database was built and three days after the Java one, but upstream rebuilds them every six hours and every day. A
+# local copy could therefore miss an advisory every CI runner already has, so a database older than its rebuild
+# interval is deleted first and the scan downloads the current one, as a fresh runner does. So is one fetched before
+# config/deny.toml or config/osv-scanner.toml last changed, since a change there means a new advisory has been seen.
 #
 # Only HIGH and CRITICAL fail it, and only the vulnerability scanner runs: the secret scanner reports the test
 # keys every toolchain ships in its own test suites, none of which is a credential of ours. Known findings are
@@ -2836,9 +2843,28 @@ shell = "{{ vars.task_shell }}"
 description = "Fail on HIGH or CRITICAL vulnerabilities inside the mise-installed tools"
 run = """
 ignorefile="$PWD/config/trivyignore-tools.yaml"
-if [ "${usage_fresh_db:-false}" = true ]; then
-  trivy clean --vuln-db --java-db
-fi
+skipfile="$PWD/target/scratch/trivy-tools-skip.yaml"
+coreutils mkdir -p "$PWD/target/scratch"
+dbs=$(trivy version --format json)
+now=$(coreutils date -u +%s)
+# `ls` reads the mtimes, not `coreutils stat`, which uutils builds for Unix only.
+# On Windows that dispatcher answers `stat: function/utility not found`, and the check dies on its third line
+# with trivy never reached. `coreutils ls -l --time-style=+%s` prints the epoch seconds in the field before the
+# name on every platform.
+newest_osv_config=$(coreutils ls -l --time-style=+%s config/deny.toml config/osv-scanner.toml |
+  goawk '$NF ~ /\\.toml$/ { t = $(NF - 1) + 0; if (t > newest) newest = t } END { print newest }')
+for db in VulnerabilityDB:21600:--vuln-db JavaDB:86400:--java-db; do
+  name=${db%%:*}
+  if [ "$(echo "$dbs" | yq -p json ".$name")" = null ]; then
+    continue
+  fi
+  updated=$(coreutils date -u -d "$(echo "$dbs" | yq -p json ".$name.UpdatedAt")" +%s)
+  downloaded=$(coreutils date -u -d "$(echo "$dbs" | yq -p json ".$name.DownloadedAt")" +%s)
+  rest=${db#*:}
+  if [ $((now - updated)) -gt "${rest%%:*}" ] || [ "$downloaded" -lt "$newest_osv_config" ]; then
+    trivy clean "${rest#*:}"
+  fi
+done
 # The root is mise's config_root rather than `$PWD`, which bash spells `/c/...` on Windows.
 installed=$(MISE_ENV="$ALL_LANGS,webprobe" mise ls --current --installed --json)
 keep=$(echo "$installed" | yq -p json -o tsv '.[] | .[] | [.install_path, .source.path]' |
@@ -2852,15 +2878,24 @@ tool_dir=$(coreutils dirname "$first")
 installs=$(coreutils dirname "$tool_dir")
 set -- --quiet --exit-code 1 {{ vars.trivy_table }} --scanners vuln --severity HIGH,CRITICAL --ignorefile "$ignorefile"
 cd "$installs"
-for dir in */*; do
-  if ! echo "$keep" | rg -qxF "$installs/$dir"; then
-    set -- "$@" --skip-dirs "$dir"
-  fi
-done
-trivy rootfs "$@" .
+# The directories to skip go in a config file, not in a `--skip-dirs` flag each.
+# mise's install tree holds every tool every project on the machine has asked for, so the ones this repo does not
+# name run to several hundred: 708 of them here, which is about 25KB of arguments. Windows caps a command line at
+# 32KB, and the task died on that before trivy was reached, as
+#   C:/Users/303339C/curtin/core/.mise/task-shell.sh: eval: line 114: trivy: Arg list too long
+# `scan.skip-dirs` takes the same values the flag does, relative to the scanned root, and has no length to exceed.
+{
+  echo "scan:"
+  echo "  skip-dirs:"
+  for dir in */*; do
+    if ! echo "$keep" | rg -qxF "$installs/$dir"; then
+      echo "    - \\"$dir\\""
+    fi
+  done
+} >"$skipfile"
+trivy rootfs --config "$skipfile" "$@" .
 """
 shell = "{{ vars.task_shell }}"
-usage = 'flag "--fresh-db" help="Delete the local vulnerability databases first, so the scan starts as CI does"'
 
 [tasks.repo-check]
 description = "Repository-wide checks no file-at-a-time linter can do (commit hashes, typos ignores, ...)"
@@ -3900,16 +3935,61 @@ depends = [
   "fetch-speech1-rclone",
 ]
 
+# The nextest filterset leaving out the tests of every language env MISE_ENV does not load, with a line naming each.
+# A test that needs a language env says so in its name, `<lang>_` leading the test or its rstest case, so nextest
+# lists it as skipped, and why it was left out is printed here, where the run's output shows it. Unset, MISE_ENV
+# loads no language env, so every language is left out -- the same set mise itself loads. Callers capture it with
+# `--output interleave`, as `prefix` output would label the filter `[mise-env-test-filter]` and break it.
+[tasks.mise-env-test-filter]
+description = "Print the nextest filterset leaving out the tests of each language env MISE_ENV omits"
+hide = true
+run = """
+filter='all()'
+old_ifs=$IFS
+IFS=,
+for lang in $ALL_LANGS; do
+  case ",${MISE_ENV:-}," in
+    *",$lang,"*) ;;
+    *)
+      echo "nextest: skipping the ${lang}_ tests, because MISE_ENV omits $lang" >&2
+      filter="$filter and not test(/(^|::|case_[0-9]+_)${lang}_/)"
+      ;;
+  esac
+done
+IFS=$old_ifs
+echo "$filter"
+"""
+shell = "{{ vars.task_shell }}"
+
 [tasks.cargo-test]
 alias = "cargo-nextest"
 description = "Run every Rust test via nextest (web-runner excluded on gnullvm)"
-run = "cargo nextest run --workspace {{ vars.cargo_ws_excludes }} --config-file config/nextest.toml"
+run = """
+filter="$(mise run -q --output interleave mise-env-test-filter)"
+# shellcheck disable=SC2086 # the excludes var is a space-joined flag list, split by design.
+set -- --workspace {{ vars.cargo_ws_excludes }}
+cargo nextest run --config-file config/nextest.toml --status-level skip -E "$filter" "$@"
+"""
+shell = "{{ vars.task_shell }}"
 
 # One package's tests, under the same runner config as the whole suite, for a caller that needs only that package's.
 [tasks.cargo-test-pkg]
 description = "Run one workspace package's Rust tests via nextest"
-run = 'cargo nextest run --config-file config/nextest.toml -p "$usage_package"'
-usage = 'arg "<package>" help="Workspace package name (e.g. et-int-ws-server-firmware)"'
+run = """
+filter="$(mise run -q --output interleave mise-env-test-filter)"
+# The optional name narrows the run to one test, which is what reproducing a single CI failure needs.
+# It composes with the language filter rather than replacing it, so a test whose env is not loaded still
+# reports as skipped instead of being run against a toolchain that is not there.
+if [ -n "${usage_test:-}" ]; then
+  filter="($filter) and test(/$usage_test/)"
+fi
+cargo nextest run --config-file config/nextest.toml -p "$usage_package" --status-level skip -E "$filter"
+"""
+shell = "{{ vars.task_shell }}"
+usage = """
+arg "<package>" help="Workspace package name (e.g. et-int-ws-server-firmware)"
+arg "[test]" help="Regex matching the test name(s) to run, instead of the package's whole suite"
+"""
 
 # The packages come from cargo-rail's plan of the branch's changes since its merge base with the default branch.
 # The plan widens them to every package depending on them. Without evidence it cannot rule out a build script or
@@ -3949,7 +4029,8 @@ else
 $args
 EOF
 fi
-cargo nextest run --config-file config/nextest.toml "$@"
+filter="$(mise run -q --output interleave mise-env-test-filter)"
+cargo nextest run --config-file config/nextest.toml --status-level skip -E "$filter" "$@"
 """
 shell = "{{ vars.task_shell }}"
 
@@ -3983,7 +4064,12 @@ run = "cargo run -p et-recovery-supervisor"
 # the lane to build modules and start servers, which is the full `test` task by another name.
 [tasks.cargo-test-libs]
 description = "Run the tests that need no server, module or network (toolchain bring-up lanes)"
-run = "cargo nextest run --config-file config/nextest.toml -p edge-toolkit -p et-path -p et-ws-runner-common"
+run = """
+filter="$(mise run -q --output interleave mise-env-test-filter)"
+set -- -p edge-toolkit -p et-path -p et-ws-runner-common
+cargo nextest run --config-file config/nextest.toml --status-level skip -E "$filter" "$@"
+"""
+shell = "{{ vars.task_shell }}"
 
 [tasks."test:rust"]
 # Rust tests. Always-loaded, so `test`'s glob always matches it.

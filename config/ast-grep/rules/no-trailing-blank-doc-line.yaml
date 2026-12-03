@@ -1,0 +1,31 @@
+id: no-trailing-blank-doc-line
+language: Rust
+severity: error
+message: |
+  A doc comment ends with a blank `///` (or `//!`) line. Delete it -- a blank doc line exists to separate two
+  paragraphs, so one with no paragraph after it separates the prose from the item it documents and renders as a
+  trailing empty paragraph. It is what a deleted closing paragraph leaves behind, which is why it reads as an
+  edit someone did not finish.
+# Check-only on purpose, because the obvious autofix trades one piece of debris for another.
+# The fix is to delete the whole line, and ast-grep's `fix` replaces a node's text rather than removing its line,
+# so autofixing here would leave a blank line between the doc block and the item it documents.
+rule:
+  any:
+    # An empty `///` outer-doc line not followed by another `///` doc line, so it is the block's last line.
+    # `^///($|[^/])` is how the other doc rules here spell "a doc line", and it matches an empty one too, so a
+    # blank line in the middle of a block -- which is the separator doing its job -- is left alone.
+    - kind: line_comment
+      regex: '^///\s*$'
+      not:
+        precedes:
+          kind: line_comment
+          regex: "^///($|[^/])"
+          stopBy: neighbor
+    # The same for an empty `//!` inner-doc line at the end of a module or crate doc block.
+    - kind: line_comment
+      regex: '^//!\s*$'
+      not:
+        precedes:
+          kind: line_comment
+          regex: "^//!"
+          stopBy: neighbor

@@ -24,8 +24,8 @@ use std::cell::{Cell, RefCell};
 use std::rc::Rc;
 
 use et_web::{
-    JsCastExt as _, JsFunctionExt as _, JsPromiseExt as _, describe_js_error, get_media_devices, sleep_ms,
-    websocket_url,
+    JsCastExt as _, JsFunctionExt as _, JsPromiseExt as _, describe_js_error, get_media_devices, set_interval_ms,
+    sleep_ms, websocket_url,
 };
 use et_ws_wasm_agent::{WsClient, WsClientConfig, set_textarea_value, wait_for_connected};
 use js_sys::{Array, Float32Array, Function, Promise, Reflect};
@@ -41,8 +41,8 @@ const FACE_INPUT_WIDTH: usize = 640;
 const FACE_INPUT_HEIGHT: usize = 608;
 const FACE_INPUT_WIDTH_F64: f64 = FACE_INPUT_WIDTH as f64;
 const FACE_INPUT_HEIGHT_F64: f64 = FACE_INPUT_HEIGHT as f64;
-const FACE_INFERENCE_INTERVAL_MS: i32 = 750;
-const FACE_RENDER_INTERVAL_MS: i32 = 60;
+const FACE_INFERENCE_INTERVAL_MS: u32 = 750;
+const FACE_RENDER_INTERVAL_MS: u32 = 60;
 const RETINAFACE_CONFIDENCE_THRESHOLD: f64 = 0.75;
 const RETINAFACE_NMS_THRESHOLD: f64 = 0.4;
 const RETINAFACE_VARIANCES: [f64; 2] = [0.1, 0.2];
@@ -284,11 +284,13 @@ pub async fn run() -> Result<(), JsValue> {
     let render_closure = Closure::wrap(render_closure_box);
 
     let window = web_sys::window().ok_or_else(|| JsValue::from_str("No window available"))?;
-    let inference_interval_id = window.set_interval_with_callback_and_timeout_and_arguments_0(
+    let inference_interval_id = set_interval_ms(
+        &window,
         inference_closure.as_ref().unchecked_ref(),
         FACE_INFERENCE_INTERVAL_MS,
     )?;
-    let render_interval_id = window.set_interval_with_callback_and_timeout_and_arguments_0(
+    let render_interval_id = set_interval_ms(
+        &window,
         render_closure.as_ref().unchecked_ref(),
         FACE_RENDER_INTERVAL_MS,
     )?;

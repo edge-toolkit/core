@@ -50,7 +50,7 @@ other formats are rejected rather than silently omitting supervision. Optional `
 scenario resource-limit fields.
 
 Supervised targets must be declared, continuously running native-Python workloads. Their generated settings include
-`PYO3_AGENT_ID`, `RECOVERY_JOB_ID` and `RECOVERY_SUPERVISOR_AGENT_ID`. The module must use the shared job/supervisor
+`WS_AGENT_ID`, `RECOVERY_JOB_ID` and `RECOVERY_SUPERVISOR_AGENT_ID`. The module must use the shared job/supervisor
 settings, emit matching lifecycle evidence and implement its own restoration logic. The math1 example above illustrates
 deployment wiring only: math1 does not itself report recovery progress or restore checkpoints. Generating its supervisor
 does not add these application behaviors automatically. Scheduled and other runner types are not supported targets.

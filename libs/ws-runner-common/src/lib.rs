@@ -1,13 +1,10 @@
 //! Helpers and constants shared by the native ws-server agent runners.
 //!
-//! Used by `et-ws-wasi-runner`, `et-ws-web-runner`, and `et-ws-pyo3-runner`.
-//! Bootstrap helpers talk to the ws-server REST surface to set up a module:
-//! derive the HTTP base from the WebSocket URL, drain streamed responses, and
-//! read the `main` entry from `package.json`. Connection helpers cover the
-//! shared agent-loop timing: the connect-ack timeout and the keepalive
-//! heartbeat (the server times out idle connections and never pings clients).
-//! These were duplicated across the runner crates; one implementation here
-//! keeps them in sync with the server.
+//! Used by `et-ws-wasi-runner`, `et-ws-web-runner`, and `et-ws-pyo3-runner`. Bootstrap helpers talk to the ws-server
+//! REST surface to set up a module: derive the HTTP base from the WebSocket URL, drain streamed responses, and read
+//! the `main` entry from `package.json`. Connection helpers cover the shared agent-loop timing: the connect-ack timeout
+//! and the keepalive heartbeat (the server times out idle connections and never pings clients). These were duplicated
+//! across the runner crates; one implementation here keeps them in sync with the server.
 #![cfg_attr(feature = "docs", doc = "## Feature flags")]
 #![cfg_attr(feature = "docs", doc = document_features::document_features!())]
 
@@ -31,35 +28,32 @@ pub mod web_config;
 
 /// Lower bound on the connect-ack retry interval.
 ///
-/// Stops a small configured timeout from collapsing the backoff to near-zero
-/// (which would hammer the server); also the interval used when the timeout is
-/// disabled (retry forever).
+/// Stops a small configured timeout from collapsing the backoff to near-zero (which would hammer the server); also the
+/// interval used when the timeout is disabled (retry forever).
 const MIN_RETRY_INTERVAL: Duration = Duration::from_millis(250);
 
 /// Upper bound on the connect-ack retry interval.
 ///
-/// Keeps a long or disabled timeout from letting the backoff crawl out to
-/// retry-policies' multi-minute default.
+/// Keeps a long or disabled timeout from letting the backoff crawl out to retry-policies' multi-minute default.
 const MAX_RETRY_INTERVAL: Duration = Duration::from_secs(5);
 
 /// How often a runner pings the ws-server to stay connected.
 ///
-/// The server closes connections idle longer than its connection timeout
-/// (`WS_CONNECTION_TIMEOUT`, default 15s; see `services/ws/src/lib.rs`) and
-/// never pings clients itself, so an agent that only waits for inbound frames
-/// must ping well inside that window.
+/// The server closes connections idle longer than its connection timeout (`WS_CONNECTION_TIMEOUT`, default 15s; see
+/// `services/ws/src/lib.rs`) and never pings clients itself, so an agent that only waits for inbound frames must ping
+/// well inside that window.
 pub const HEARTBEAT_INTERVAL: Duration = Duration::from_secs(5);
 
 /// How long [`fetch_main_field`] keeps retrying a module that the hub is not serving yet.
 ///
-/// A deployment starts the hub and its runners together, and the hub binds its port before it has finished
-/// scanning the module paths -- so a runner can arrive to a connection refused, or to a 404 that becomes a 200 a
-/// moment later. Retrying here fixes that race for every deployment shape at once, which a wait bolted onto one
-/// generator's tasks cannot: a compose stack gates its runners on the hub's healthcheck, and `/health` answers
-/// before the module scan finishes.
+/// A deployment starts the hub and its runners together, and the hub binds its port before it has finished scanning
+/// the module paths -- so a runner can arrive to a connection refused, or to a 404 that becomes a 200 a moment later.
+/// Retrying here fixes that race for every deployment shape at once, which a wait bolted onto one generator's tasks
+/// cannot: a compose stack gates its runners on the hub's healthcheck, and `/health` answers before the module scan
+/// finishes.
 ///
-/// The cost is that a genuinely missing module now takes this long to report. That is the right trade for a
-/// runner whose whole job is to wait for work, and the error names the module either way.
+/// The cost is that a genuinely missing module now takes this long to report. That is the right trade for a runner
+/// whose whole job is to wait for work, and the error names the module either way.
 const MODULE_WAIT: Duration = Duration::from_secs(120);
 
 /// Gap between attempts, short enough to add no noticeable delay once the module is being served.
@@ -70,9 +64,8 @@ pub type RegisteredSocket = WebSocketStream<MaybeTlsStream<TcpStream>>;
 
 /// Build a heartbeat ticker firing every [`HEARTBEAT_INTERVAL`].
 ///
-/// The immediate first tick is consumed so the first heartbeat fires one
-/// interval after connect (not instantly), and missed ticks are delayed rather
-/// than bursting to catch up. Drive it with `interval.tick().await` and send a
+/// The immediate first tick is consumed so the first heartbeat fires one interval after connect (not instantly),
+/// and missed ticks are delayed rather than bursting to catch up. Drive it with `interval.tick().await` and send a
 /// WebSocket ping each tick.
 pub async fn heartbeat_interval() -> tokio::time::Interval {
     let mut interval = tokio::time::interval(HEARTBEAT_INTERVAL);
@@ -87,9 +80,8 @@ pub async fn heartbeat_interval() -> tokio::time::Interval {
 pub enum ConnectError {
     /// Opening, sending on, or reading the websocket failed.
     ///
-    /// Boxed: `tungstenite::Error` is ~136 bytes, enough on its own to trip `clippy::result_large_err` on
-    /// every `Result<_, ConnectError>` here. The `From` impl below keeps `?` converting from the unboxed
-    /// source.
+    /// Boxed: `tungstenite::Error` is ~136 bytes, enough on its own to trip `clippy::result_large_err` on every
+    /// `Result<_, ConnectError>` here. The `From` impl below keeps `?` converting from the unboxed source.
     #[error("websocket error during connect/register: {0}")]
     WebSocket(Box<tungstenite::Error>),
 
@@ -135,16 +127,13 @@ pub const fn connect_status_label(status: &ConnectStatus) -> &'static str {
 
 /// Connect to the ws-server and complete the `et-connect` handshake.
 ///
-/// Opens the websocket, sends `et-connect` (requesting `requested_agent_id` if
-/// given), and waits for `et-connect-ack`, returning the live socket plus the
-/// assigned id and status.
+/// Opens the websocket, sends `et-connect` (requesting `requested_agent_id` if given), and waits for `et-connect-ack`,
+/// returning the live socket plus the assigned id and status.
 ///
-/// The wait is a retry loop: the whole attempt (connect + register) is retried
-/// with exponential backoff until it succeeds or `ack_timeout` elapses, so a
-/// runner started before the ws-server simply waits for it to come up.
-/// `ack_timeout = None` retries forever. The backoff interval is floored so a
-/// small timeout never degrades into a busy-loop. A hub that refuses the
-/// client ends the wait at once with [`ConnectError::Refused`].
+/// The wait is a retry loop: the whole attempt (connect + register) is retried with exponential backoff until it
+/// succeeds or `ack_timeout` elapses, so a runner started before the ws-server simply waits for it to come up.
+/// `ack_timeout = None` retries forever. The backoff interval is floored so a small timeout never degrades into a busy-
+/// loop. A hub that refuses the client ends the wait at once with [`ConnectError::Refused`].
 pub async fn connect_and_register(
     ws_url: &str,
     requested_agent_id: Option<String>,
@@ -172,12 +161,27 @@ pub async fn connect_and_register(
     }
 }
 
+/// Join the hub `ws` names, as a first connect or as a rejoin.
+///
+/// `held` is the id a lost connection was registered under, and `None` means the runner has not joined yet.
+/// A first join requests `WS_AGENT_ID` within `WS_CONNECT_ACK_TIMEOUT`; a rejoin requests the held id within
+/// `WS_RECONNECT_TIMEOUT`, so the runner keeps its storage bucket and the direct messages queued for it.
+pub async fn join(
+    ws: &config::WsConfig,
+    held: Option<&str>,
+) -> Result<(RegisteredSocket, String, ConnectStatus), ConnectError> {
+    let (requested_agent_id, budget) = held.map_or_else(
+        || (ws.agent_id.clone(), ws.connect_ack_timeout),
+        |agent_id| (Some(agent_id.to_owned()), ws.reconnect_timeout),
+    );
+    connect_and_register(&ws.server_url, requested_agent_id, budget).await
+}
+
 /// Map a timeout to a retry policy.
 ///
-/// `Some(total)` bounds total retry time to `total`; `None` retries forever.
-/// The backoff floor is a fraction of the total but never below
-/// [`MIN_RETRY_INTERVAL`] (so a small timeout doesn't collapse the interval to
-/// near-zero and hammer the server) nor above the cap.
+/// `Some(total)` bounds total retry time to `total`; `None` retries forever. The backoff floor is a fraction of the
+/// total but never below [`MIN_RETRY_INTERVAL`] (so a small timeout doesn't collapse the interval to near-zero and
+/// hammer the server) nor above the cap.
 #[expect(
     clippy::single_call_fn,
     reason = "distinct step of connect_and_register; kept separate for readability and future reuse"
@@ -198,8 +202,8 @@ fn backoff_for_timeout(timeout: Option<Duration>) -> Box<dyn RetryPolicy + Send 
 
 /// Compute this attempt's connect budget.
 ///
-/// The time left before the total deadline, clamped so one attempt can't
-/// overrun the cap and always gets a minimum window to connect.
+/// The time left before the total deadline, clamped so one attempt can't overrun the cap and always gets a minimum
+/// window to connect.
 #[expect(
     clippy::single_call_fn,
     reason = "distinct step of connect_and_register; kept separate for readability and future reuse"
@@ -255,9 +259,9 @@ pub enum BootstrapError {
 
     /// A REST request to the ws-server failed.
     ///
-    /// Boxed: progenitor's `Error<()>` is ~136 bytes, which alone pushed this enum -- and every
-    /// `Result<_, BootstrapError>` in both runners, which wrap it -- past `clippy::result_large_err`.
-    /// The `From` impl below keeps `?` converting from the unboxed source.
+    /// Boxed: progenitor's `Error<()>` is ~136 bytes, which alone pushed this enum -- and every `Result<_,
+    /// BootstrapError>` in both runners, which wrap it -- past `clippy::result_large_err`. The `From` impl below keeps
+    /// `?` converting from the unboxed source.
     #[error(transparent)]
     Rest(Box<et_rest_client::Error<()>>),
 
@@ -284,8 +288,8 @@ impl From<et_rest_client::Error<()>> for BootstrapError {
 
 /// Derive a module's HTTP base URL from the ws-server WebSocket URL.
 ///
-/// Maps the scheme (`ws://` -> `http://`, `wss://` -> `https://`) and strips a
-/// trailing `/ws` path, e.g. `ws://host:8080/ws` -> `http://host:8080`.
+/// Maps the scheme (`ws://` -> `http://`, `wss://` -> `https://`) and strips a trailing `/ws` path, e.g.
+/// `ws://host:8080/ws` -> `http://host:8080`.
 ///
 /// # Errors
 /// Returns [`BootstrapError::InvalidWsUrl`] if `ws_url` is not a `ws://` /
@@ -318,9 +322,8 @@ pub async fn collect_byte_stream(mut stream: et_rest_client::ByteStream) -> Resu
 
 /// Read a module's `main` entry-point filename from its `package.json`.
 ///
-/// Fetches `package.json` from the ws-server and returns its `main` field,
-/// which names the file the runner downloads next (a WASI component for the
-/// wasi runner, a JS entry for the web runner).
+/// Fetches `package.json` from the ws-server and returns its `main` field, which names the file the runner downloads
+/// next (a WASI component for the wasi runner, a JS entry for the web runner).
 ///
 /// # Errors
 /// Returns [`BootstrapError::Rest`] / [`BootstrapError::Stream`] if the fetch
@@ -341,8 +344,8 @@ pub async fn fetch_main_field(client: &et_rest_client::Client, module_name: &str
 
 /// Fetch a module's raw `package.json`, retrying while the hub is not serving it yet.
 ///
-/// Only the fetch is retried. A body that parses but has no `main` is a property of the module rather than of
-/// timing, so it is left to fail on the first attempt instead of being deferred for the whole window.
+/// Only the fetch is retried. A body that parses but has no `main` is a property of the module rather than of timing,
+/// so it is left to fail on the first attempt instead of being deferred for the whole window.
 #[expect(
     clippy::single_call_fn,
     reason = "distinct step of fetch_main_field; kept separate so the retry reads apart from the parsing"
@@ -351,10 +354,10 @@ async fn fetch_package_json_bytes(
     client: &et_rest_client::Client,
     module_name: &str,
 ) -> Result<Vec<u8>, BootstrapError> {
-    // Tokio's clock rather than the standard one, so the window is the same two minutes in production and
-    // something a paused-time test can step through. The two are identical when time is running: this type
-    // reads the same monotonic source, and only a runtime that has explicitly paused it behaves differently.
-    // Without it the only way to reach the give-up arm below is to wait out the full `MODULE_WAIT`.
+    // Tokio's clock rather than the standard one, so the window is the same two minutes in production and something a
+    // paused-time test can step through. The two are identical when time is running: this type reads the same monotonic
+    // source, and only a runtime that has explicitly paused it behaves differently. Without it the only way to reach
+    // the give-up arm below is to wait out the full `MODULE_WAIT`.
     let start = tokio::time::Instant::now();
     loop {
         match try_fetch_package_json(client, module_name).await {
@@ -381,11 +384,11 @@ async fn try_fetch_package_json(client: &et_rest_client::Client, module_name: &s
 
 /// Fetch one file from the directory a module is served out of.
 ///
-/// Built on the raw client rather than the typed `get_module_file`, which percent-encodes each argument as a
-/// single path segment. A module is served under the name it publishes under, so the name carries the owner
-/// scope and holds a `/` and an `@`; encoded they become `%2F` and `%40`, and the request then asks for a
-/// module no hub serves -- which the hub answers with a 400 rather than the file. The same reason keeps the
-/// web runner's own module loader off the typed call.
+/// Built on the raw client rather than the typed `get_module_file`, which percent-encodes each argument as a single
+/// path segment. A module is served under the name it publishes under, so the name carries the owner scope and holds a
+/// `/` and an `@`; encoded they become `%2F` and `%40`, and the request then asks for a module no hub serves -- which
+/// the hub answers with a 400 rather than the file. The same reason keeps the web runner's own module loader off the
+/// typed call.
 pub async fn fetch_module_file(
     client: &et_rest_client::Client,
     module_name: &str,
@@ -398,9 +401,9 @@ pub async fn fetch_module_file(
 
 /// Whether a [`fetch_module_file`] failure was the hub saying it serves no such file.
 ///
-/// A caller for whom absence is an answer rather than a fault needs to tell the two apart, and going off the
-/// typed client means there is no generated `ErrorResponse` variant to match on -- the status is what is
-/// left. Anything else, including a hub that could not be reached at all, stays an error.
+/// A caller for whom absence is an answer rather than a fault needs to tell the two apart, and going off the typed
+/// client means there is no generated `ErrorResponse` variant to match on -- the status is what is left. Anything else,
+/// including a hub that could not be reached at all, stays an error.
 #[must_use]
 pub fn is_module_file_missing(err: &BootstrapError) -> bool {
     let BootstrapError::Stream(err) = err else {

@@ -44,7 +44,7 @@ const SYSTEM_PROMPT: &str = "You are a concise, helpful assistant running locall
 const MAX_NEW_TOKENS: f64 = 192.0;
 /// How long the transcript may grow before the oldest turns stop being resent as context.
 const MAX_HISTORY_TURNS: usize = 8;
-const POLL_INTERVAL_MS: i32 = 100;
+const POLL_INTERVAL_MS: u32 = 100;
 /// ~30 minutes of 100ms polls: an idle chat panel eventually closes itself rather than pending forever.
 const MAX_RUNTIME_POLLS: u32 = 18_000;
 

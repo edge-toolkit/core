@@ -16,7 +16,7 @@ async fn main() -> Result<(), Box<dyn std::error::Error + Send + Sync>> {
     let coverage = config.et_test_coverage;
     #[cfg(not(feature = "coverage"))]
     let coverage = false;
-    let run = run_module(module, ws_url, &config.location_search, coverage);
+    let run = run_module(module, &config.ws, &config.location_search, coverage);
     let result = if let Some(timeout) = config.runner.timeout {
         info!("et-ws-web-runner: module={module} server={ws_url} timeout={timeout:?}");
         match tokio::time::timeout(timeout, run).await {

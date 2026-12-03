@@ -393,7 +393,7 @@ vulnerabilities:
     paths:
       - "aqua-gitleaks-gitleaks/8.30.1/gitleaks{,.exe}"
       - "aqua-k3d-io-k3d/5.9.0/k3d{,.exe}"
-      - "aqua-kubernetes-kubernetes-kubectl/1.37.2/kubectl{,.exe}"
+      - "aqua-kubernetes-kubernetes-kubectl/1.37.3/kubectl{,.exe}"
       - "aqua-yannh-kubeconform/0.8.0/kubeconform{,.exe}"
       - "npm-oxlint-tsgolint/0.24.0~*/**/tsgolint{,.exe}"
     statement: >-
@@ -524,11 +524,11 @@ vulnerabilities:
     paths:
       - "aqua-docker-compose/5.7.0/docker-cli-plugin-docker-compose{,.exe}"
       - "aqua-k3d-io-k3d/5.9.0/k3d{,.exe}"
-      - "aqua-kubernetes-kubernetes-kubectl/1.37.2/kubectl{,.exe}"
+      - "aqua-kubernetes-kubernetes-kubectl/1.37.3/kubectl{,.exe}"
       - "aqua-styra-inc-regal/0.43.0/regal{,.exe}"
       - "conftest/0.71.1/conftest{,.exe}"
       - "gh/2.103.3/gh_2.103.3_*/bin/gh{,.exe}"
-      - "github-open-telemetry-opentelemetry-collector-releases/0.164.0/otelcol{,.exe}"
+      - "github-open-telemetry-opentelemetry-collector-releases/0.166.0/otelcol{,.exe}"
       - "osv-scanner/2.7.0/osv-scanner{,.exe}"
     statement: >-
       golang.org/x/net as compiled into each release binary; fixed in 0.62.0, which none of these releases is built
@@ -561,7 +561,7 @@ vulnerabilities:
     paths:
       - "aqua-gitleaks-gitleaks/8.30.1/gitleaks{,.exe}"
       - "aqua-k3d-io-k3d/5.9.0/k3d{,.exe}"
-      - "aqua-kubernetes-kubernetes-kubectl/1.37.2/kubectl{,.exe}"
+      - "aqua-kubernetes-kubernetes-kubectl/1.37.3/kubectl{,.exe}"
       - "aqua-mvdan-sh/3.14.1/shfmt{,.exe}"
       - "aqua-rhysd-actionlint/1.7.12/actionlint{,.exe}"
       - "aqua-styra-inc-regal/0.43.0/regal{,.exe}"
@@ -625,7 +625,6 @@ vulnerabilities:
       - "aqua-docker-compose/5.7.0/docker-cli-plugin-docker-compose{,.exe}"
       - "aqua-gitleaks-gitleaks/8.30.1/gitleaks{,.exe}"
       - "aqua-k3d-io-k3d/5.9.0/k3d{,.exe}"
-      - "aqua-kubernetes-kubernetes-kubectl/1.37.2/kubectl{,.exe}"
       - "aqua-mvdan-sh/3.14.1/shfmt{,.exe}"
       - "aqua-rhysd-actionlint/1.7.12/actionlint{,.exe}"
       - "aqua-styra-inc-regal/0.43.0/regal{,.exe}"
@@ -638,7 +637,7 @@ vulnerabilities:
       - "gh/2.103.3/gh_2.103.3_*/bin/gh{,.exe}"
       - "github-benhoyt-goawk/1.32.0/goawk{,.exe}"
       - "github-nats-io-nats-server/2.15.2/nats-server{,.exe}"
-      - "github-open-telemetry-opentelemetry-collector-releases/0.164.0/otelcol{,.exe}"
+      - "github-open-telemetry-opentelemetry-collector-releases/0.166.0/otelcol{,.exe}"
       - "github-utkuozdemir-nvidia-gpu-exporter/1.17.0/nvidia_gpu_exporter{,.exe}"
       - "go-github-com-noperator-jqfmt-cmd-jqfmt/0.1.0/bin/jqfmt{,.exe}"
       - "go/1.27.3/**"
@@ -814,6 +813,22 @@ vulnerabilities:
   # 2026-11-28, so no release of the three that the seven-day release-age hold admits carries it; CVE-2026-140242 is
   # fixed in 7.5.24 too, which the hold admits from 2026-12-03. `**` covers npm sitting under `lib/` on Unix but
   # directly under the install directory on Windows.
+  - id: CVE-2026-140230
+    paths:
+      - "node/24.22.2/**/npm/node_modules/tar/package.json"
+      - "pnpm/11.28.11/dist/node_modules/tar/package.json"
+      - "npm-asyncapi-generator/3.5.0~*/**/tar/package.json"
+    statement: >-
+      tar 7.5.22 and 7.5.23; fixed in 8.0.0.
+    expired_at: 2027-01-01
+  - id: CVE-2026-140231
+    paths:
+      - "node/24.22.2/**/npm/node_modules/tar/package.json"
+      - "pnpm/11.28.11/dist/node_modules/tar/package.json"
+      - "npm-asyncapi-generator/3.5.0~*/**/tar/package.json"
+    statement: >-
+      tar 7.5.22 and 7.5.23; fixed in 8.0.0.
+    expired_at: 2027-01-01
   - id: CVE-2026-140234
     paths:
       - "node/24.22.2/**/npm/node_modules/tar/package.json"

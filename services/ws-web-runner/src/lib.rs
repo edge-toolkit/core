@@ -4,6 +4,7 @@
 
 use std::time::Duration;
 
+use et_ws_runner_common::config::WsConfig;
 use et_ws_runner_common::{derive_http_base, fetch_main_field};
 use tracing::info;
 
@@ -23,7 +24,7 @@ pub use crate::error::RunnerError;
 )]
 pub async fn run_module(
     module_name: &str,
-    ws_url: &str,
+    hub: &WsConfig,
     location_search: &str,
     coverage: bool,
 ) -> Result<(), RunnerError> {
@@ -31,7 +32,7 @@ pub async fn run_module(
     // but the workspace `et-rest-client` we use ahead of MainWorker (to fetch package.json) also wants a provider, so
     // install eagerly here.
     let _ignore = deno_runtime::deno_tls::rustls::crypto::aws_lc_rs::default_provider().install_default();
-    let http_base = derive_http_base(ws_url)?;
+    let http_base = derive_http_base(&hub.server_url)?;
 
     let rest = build_rest_client(&http_base)?;
     let main = fetch_main_field(&rest, module_name).await?;
@@ -41,7 +42,7 @@ pub async fn run_module(
 
     info!(%entry_url, "running module JS");
 
-    runtime::run_js_module(&entry_url, &http_base, ws_url, location_search, rest, coverage).await?;
+    runtime::run_js_module(&entry_url, &http_base, hub, location_search, rest, coverage).await?;
     Ok(())
 }
 

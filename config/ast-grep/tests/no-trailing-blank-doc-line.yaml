@@ -1,0 +1,45 @@
+id: no-trailing-blank-doc-line
+valid:
+  - |
+    /// The bound on one wait.
+    const TIMEOUT: u32 = 10;
+  - |
+    /// The bound on one wait.
+    ///
+    /// Why it is this long.
+    const TIMEOUT: u32 = 10;
+  - |
+    /// The bound on one wait.
+    ///
+    ///
+    /// Two separators in a row still separate two paragraphs.
+    const TIMEOUT: u32 = 10;
+  - |
+    //! What this module covers.
+    //!
+    //! Any elaboration.
+    #![cfg(test)]
+  - |
+    /// The bound on one wait.
+    //// A banner line is not a doc line.
+    const TIMEOUT: u32 = 10;
+invalid:
+  - |
+    /// The bound on one wait.
+    ///
+    const TIMEOUT: u32 = 10;
+  - |
+    /// The bound on one wait.
+    ///
+    /// Why it is this long.
+    ///
+    const TIMEOUT: u32 = 10;
+  - |
+    /// The bound on one wait.
+    ///
+    #[expect(dead_code, reason = "a trailing blank doc line before an attribute is still trailing")]
+    const TIMEOUT: u32 = 10;
+  - |
+    //! What this module covers.
+    //!
+    #![cfg(test)]

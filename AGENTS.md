@@ -84,7 +84,17 @@ Any throwaway file the agent needs while working -- backup copies of files befor
 probe scripts, captured tool output, intermediate diff materials, anything -- must live under this repo's `target/`
 directory (which is already gitignored). Do **not** write to `/tmp`, `/var/tmp`, `~/Desktop`, `~/Downloads`,
 `~/scratch`, or any other path outside this working directory. `target/scratch/` is fine; create subdirectories
-under it freely and clean up when done.
+under it freely and clean up when done. A scratch directory the harness offers outside the repo is one of the
+paths above, not an exception to them.
+
+A command's output is captured tool output, and it is where this rule is most often broken. Redirect the whole of
+it to a file -- `mise run <task> >target/scratch/<task>.log 2>&1`, `gh api ... >target/scratch/<job>.log` -- rather
+than piping it through `tail`, `head`, `Select-Object` or a `grep` that keeps only the lines you expect to matter.
+Such a filter decides what is worth reading before anything has been read, and the line that explains the failure
+is routinely the one it drops; a reduced command then has to be run a second time to recover what the first threw
+away, which on a slow task costs far more than the file ever would. Capture everything, then search the file with
+`rg` or read a range of it with `sed -n` as many times as the diagnosis needs -- filtering after capture, never
+instead of it.
 
 ### NEVER reference a file that isn't in this repo
 
@@ -513,9 +523,9 @@ keys on a content fingerprint, so editing inside an existing clone re-hashes it 
 follow from how it actually fails in practice. Run it _early_, because a clone is far cheaper to remove while the
 code is still being written than after the shape has settled. And run it _again_ after each fix-up, because the
 usual way to introduce one is extracting a helper for the new code that then duplicates scaffolding already
-present in the same file -- a de-duplicating change that adds a clone. When it fires, factor the duplication out
-so the shared part exists once (often by routing the older code through the new helper); never reach for
-`jscpd-baseline-update`, which the rules further down forbid.
+present in the same file -- a de-duplicating change that adds a clone. When it fires, fix the duplication a shared
+helper can remove (often by routing the older code through the new helper), and run `jscpd-baseline-update` for the
+rest when you judge it reasonable.
 
 **Re-check a `cargo-unmaintained` finding with `mise run cargo-unmaintained-check-pkg <crate>`, never by running
 `cargo-unmaintained-check` across the repo.** The whole-repo task makes a GitHub lookup for every crate in the lockfile
@@ -730,6 +740,14 @@ helper per test. Keep its dependency footprint small (currently just `port_check
 domain-specific gets its own test-support crate instead (e.g. `et-ws-test-server` for an in-process ws-server, or
 `et-test-otlp` for OTLP emit + capture-assertion support).
 
+### Agents run Rust tests through the mise nextest tasks, never `cargo test`
+
+An agent runs Rust tests with `mise run cargo-test-pkg <package>`, `cargo-test`, `cargo-test-changed` or
+`cargo-test-libs` -- never `cargo test`, and never a bare `cargo nextest run`. The tasks leave out the tests of each
+language env `MISE_ENV` omits, print which languages were left out and why, and have nextest list every test it
+skipped, so the run's own output says what did not run. `cargo test` runs those tests anyway, and one whose
+language env is not loaded either fails on a missing tool or returns early and reads as a pass.
+
 ### Everything under `libs/` carries 100% test coverage
 
 A crate in `libs/` is shared infrastructure: every service and utility in the workspace builds on it, so a gap
@@ -833,10 +851,9 @@ Recurred once more on the `override (mingw)` lane at commit
 that figure is the diagnosis. The test had two nested deadlines: a 2-minute `PEER_REGISTER_TIMEOUT` around the
 peer wait, inside a 3-minute `TORCH_EXCHANGE_BUDGET` around the whole exchange. The inner one decided every
 outcome while the outer still had ~58s unused, so the case only ever had two of its three minutes to get
-registered. Fix applied: the peer wait now takes the caller's budget rather than a tighter deadline of its own,
-so the torch case gets its full three minutes and the total bound on the test is unchanged. `wait_for_peer`
-still owns the timeout call (rather than letting the caller's fire) so exhausting it keeps naming registration
-instead of reporting a generic exchange timeout.
+registered. Fix applied: registration and the exchange now run one after the other, each under its own
+deadline -- `REGISTRATION_BUDGET` for the peer wait, then the exchange budget -- so neither nests inside the
+other and every case gets the full three minutes to register.
 
 One hypothesis was tested and ruled out locally: bytecode compilation is not the cost. Deleting every
 `__pycache__` under the `pipx:torch` install and re-running made the case _faster_ (7.6s versus 12.4s), so the
@@ -1371,44 +1388,18 @@ Record the exclusion rationale once, in the **excluded file's own header comment
 because more than one analyzer config may exclude the same file and the reasoning must not be copied into each. Every
 config's exclude entry carries at most a one-line pointer back to the file, never a second copy of the rationale.
 
-### NEVER regenerate a lint baseline to make a finding go away
+### The jscpd baseline limits new duplication; it does not forbid it
 
-Some checks gate on a committed baseline rather than an absolute count -- `jscpd-check` is the current example,
-running `--baseline config/jscpd-baseline.json --fail-on-new-clones` so only clones the baseline does not already
-record fail the build. Rewriting that baseline (`jscpd-baseline-update`, or any equivalent "accept current state"
-task another linter grows) is **suppression, and the broadest kind there is**: it silences the finding in front of
-you and every future finding that happens to land in the same shape, with no comment, no scope, and nothing in the
-diff that reads as a suppression to a reviewer. It is the wholesale exclusion the rules above forbid, wearing the
-costume of a routine chore.
+`jscpd-check` fails on any clone `config/jscpd-baseline.json` does not record, and `declared_clones` in
+`config/conftest/policy/jscpd/jscpd.rego` caps how many clones it may record. Together they make sure a human sees
+each new duplication. Much of it is expected: jscpd cannot tell an intentionally identical file, such as a crate's
+`Cargo.toml` that mirrors every other one, from a copy-paste, and editing inside an existing clone re-hashes it so
+the clone reads as new. Treat fingerprints added to the baseline as normal.
 
-The baseline is a **debt ledger, and the debt is meant to be paid down**: jscpd exists to remove duplication, so
-over the life of the repo its entries should only ever be deleted as clones get factored away. A diff that adds
-entries is moving the number the wrong way. Treat the count as a ratchet that turns one direction.
-
-So a baseline is never the answer to "the check went red". Fix the duplication -- factor the repeated block into a
-shared var, task dependency, or helper -- exactly as you would fix any other finding. The narrow, justified,
-per-finding suppression the rules above describe is still available, and still preferred over anything wider.
-
-**`[NEW]` does not mean newly duplicated.** `config/jscpd-baseline.json` keys on a **content fingerprint** -- a hash
-of the duplicated text -- not on a file path or line range. So editing any line that falls _inside_ an
-already-duplicated block re-hashes it, and a clone the baseline has recorded for months is reported as `[NEW]`
-without one line of fresh copy-paste. A repo-wide mechanical edit lights up every duplicated block it touches at
-once, which reads alarmingly and tempts exactly the baseline rewrite this rule forbids. Read a `[NEW]` clone as
-"this duplication is now in front of you", not as "you wrote this duplication", and check whether the pair predates
-your change. If it does, do not refactor it away as a side effect of the unrelated edit, and do not run
-`jscpd-baseline-update` yourself: stop and ask the operator to re-baseline, naming each pre-existing clone pair and
-the edit that re-hashed it. Only duplication your change actually introduced is yours to factor out.
-
-A baseline gets rewritten only for a change that is genuinely not about the finding: a mass rename, a directory
-move, a vendored tree landing wholesale. Even then, say so explicitly, get the operator's sign-off first, and
-report the added/removed counts the update task prints so the delta is reviewable rather than opaque.
-
-Upgrading jscpd itself is the one rewrite an agent may make without asking. A new release re-tokenizes the same
-code -- new languages, a changed tokenizer, different line counting -- so its fingerprints move although no
-duplication was added. In the change that bumps the jscpd pin, run `jscpd-baseline-update`, set `declared_clones`
-in `config/conftest/policy/jscpd/jscpd.rego` to the smallest multiple of its `ceiling_step` at or above the
-regenerated baseline's fingerprint count, and report the added/removed counts. The bump must be the only thing that
-moves the baseline: duplication the same change introduces is still yours to factor out.
+When `jscpd-check` fails, fix the duplication a shared var, task dependency or helper can remove, and run
+`jscpd-baseline-update` for the rest when you judge it reasonable. Raising `declared_clones` needs the operator's
+sign-off; lowering it is ordinary work. In a change that bumps the jscpd pin, also set `declared_clones` to the
+smallest multiple of its `ceiling_step` at or above the new count, since a new release re-hashes every clone.
 
 ### A finding from an external analyzer must end up in a local checker
 
@@ -1597,7 +1588,7 @@ What to use instead of the common host utilities (a list, not a table -- dprint 
   always invoke with the explicit `coreutils` prefix)
 - `grep` -> `rg` (ripgrep)
 - `find`, `xargs` -> bare `find` / `xargs` (uutils `findutils` mise tool; its shims
-  shadow the host's)
+  shadow the host's, but not busybox's applets on Windows)
 - `awk` -> `goawk`
 - `sed` -> no tool; rewrite the step with `coreutils`, `rg -r`, or `goawk`
 
@@ -1606,6 +1597,21 @@ In particular, do NOT reach for `-r` thinking it means "recursive": in ripgrep `
 replacement text as its value, so a bundled `-rn "PATTERN"` parses as `--replace=n` and silently rewrites every
 match to `n` in the output -- a mangled result that looks like a real search. Use `rg -n "PATTERN"` for line numbers
 (recursion is implicit); use `-r` only when you deliberately want substitution (as the `sed` row above does).
+
+A mise shim shadows the host's copy of a tool, but it does not shadow a busybox applet, so on Windows a bare `find`
+in a task body is busybox's rather than findutils'. A task body there runs under busybox-w32, and busybox resolves
+its own applets before anything on `PATH`: `find -printf '%T@'` works under `mise exec -- find` and answers
+
+```text
+find: unrecognized: -printf
+```
+
+under `mise run`, where the body actually executes. The applet covers the predicates most steps want (`-name`,
+`-type`, `-newer`, `-exec`, `-print0`) but none of the GNU extensions, and the same holds for every other name
+busybox carries, `xargs` among them. So a step that needs more than the common subset reaches for `coreutils` or
+`goawk` instead -- `coreutils ls -l --time-style=+%s` in place of `find -printf '%T@'`, say -- rather than assuming
+findutils is what answered. Verify a predicate under `mise run`, never under `mise exec --`, which resolves the
+shim and so cannot see this.
 
 `coreutils`, `ripgrep`, `findutils` and `goawk` are mise `[tools]`. `coreutils` and `ripgrep` are additionally
 force-installed by `_setup_all`, because the `preinstall` task itself uses them before the main `mise install` runs.

@@ -3,6 +3,7 @@
 
 use std::collections::BTreeMap;
 
+use et_ws_runner_common::config::WsConfig;
 use et_ws_runner_common::{derive_http_base, fetch_main_field};
 use tracing::{Instrument as _, info, info_span, instrument};
 use wasmparser::Parser;
@@ -32,12 +33,11 @@ use crate::{HostState, RunnerError, bindings};
 #[instrument(name = "run_module", skip_all, fields(module = module_name))]
 pub async fn run_module(
     module_name: &str,
-    ws_url: &str,
-    connect_ack_timeout: Option<std::time::Duration>,
+    hub: &WsConfig,
     coverage: bool,
     serial_ports: BTreeMap<String, String>,
 ) -> Result<(), RunnerError> {
-    let http_base = derive_http_base(ws_url)?;
+    let http_base = derive_http_base(&hub.server_url)?;
 
     let rest = et_rest_client::Client::new(&http_base);
     let main = fetch_main_field(&rest, module_name).await?;
@@ -51,7 +51,7 @@ pub async fn run_module(
         #[cfg(feature = "core-modules")]
         {
             info!(module = module_name, "running the core module on SpaceWasm");
-            let host_state = HostState::new(&http_base, ws_url.to_string(), connect_ack_timeout, coverage);
+            let host_state = HostState::new(&http_base, hub.clone(), coverage);
             return super::core_module::run_core_module(wasm_bytes, host_state).await;
         }
         #[cfg(not(feature = "core-modules"))]
@@ -88,7 +88,7 @@ pub async fn run_module(
         not(feature = "lidar"),
         expect(unused_mut, reason = "only the lidar feature lends it ports")
     )]
-    let mut host_state = HostState::new(&http_base, ws_url.to_string(), connect_ack_timeout, coverage);
+    let mut host_state = HostState::new(&http_base, hub.clone(), coverage);
     #[cfg(feature = "lidar")]
     {
         host_state.serial_ports = serial_ports;

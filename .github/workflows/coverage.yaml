@@ -332,7 +332,7 @@ jobs:
           files: lcov.info
           disable_search: true
           plugins: noop
-          flags: rust,${{ matrix.os_flag }}
+          flags: rust,${{ matrix.os_flag }},rust-${{ matrix.os_flag }}
           fail_ci_if_error: true
 
       - name: Upload Python coverage to Codecov (OIDC)
@@ -343,7 +343,7 @@ jobs:
           files: coverage-python.xml
           disable_search: true
           plugins: noop
-          flags: python,${{ matrix.os_flag }}
+          flags: python,${{ matrix.os_flag }},python-${{ matrix.os_flag }}
           fail_ci_if_error: true
 
       - name: Upload JavaScript coverage to Codecov (OIDC)
@@ -354,7 +354,7 @@ jobs:
           files: coverage-js.lcov
           disable_search: true
           plugins: noop
-          flags: javascript,${{ matrix.os_flag }}
+          flags: javascript,${{ matrix.os_flag }},javascript-${{ matrix.os_flag }}
           fail_ci_if_error: true
 
       # Skipped on a pull request from a fork, which GitHub never issues an OIDC token to.
@@ -378,8 +378,9 @@ jobs:
 
       # Upload test results even when tests failed.
       # nextest still wrote the JUnit reports, and a failing run is exactly when the per-test results on Codecov
-      # matter most; `report_type: test_results` selects the JUnit upload path. A flag applies to a whole upload,
-      # so each report goes up on its own to say which language, lane and kind of test it holds.
+      # matter most; `report_type: test_results` selects the JUnit upload path. Codecov's test analytics takes one flag
+      # per upload, so each carries the `<lang>-<os>` flag its coverage upload also carries, which keeps that flag's
+      # coverage from reading 0%.
       - name: Upload Rust unit test results to Codecov (OIDC)
         if: ${{ !cancelled() && hashFiles('target/nextest/ci-unit/junit-unit.xml') != '' }}
         uses: codecov/codecov-action@v7
@@ -387,7 +388,7 @@ jobs:
           use_oidc: true
           report_type: test_results
           files: target/nextest/ci-unit/junit-unit.xml
-          flags: rust,${{ matrix.os_flag }},unit
+          flags: rust-${{ matrix.os_flag }}
           fail_ci_if_error: true
 
       - name: Upload Rust integration test results to Codecov (OIDC)
@@ -397,7 +398,7 @@ jobs:
           use_oidc: true
           report_type: test_results
           files: target/nextest/ci-integration/junit-integration.xml
-          flags: rust,${{ matrix.os_flag }},integration
+          flags: rust-${{ matrix.os_flag }}
           fail_ci_if_error: true
 
       - name: Upload Python test results to Codecov (OIDC)
@@ -408,8 +409,7 @@ jobs:
           report_type: test_results
           # The pytest-cov task writes one junit-<module>.xml per module here, which the CLI's search picks up.
           directory: target/pycov
-          # pytest exercises each module's own code in process, with nothing spawned or served.
-          flags: python,${{ matrix.os_flag }},unit
+          flags: python-${{ matrix.os_flag }}
           fail_ci_if_error: true
 
       - name: Upload JavaScript test results to Codecov (OIDC)
@@ -419,7 +419,7 @@ jobs:
           use_oidc: true
           report_type: test_results
           files: target/jstest/junit-js.xml
-          flags: javascript,${{ matrix.os_flag }},unit
+          flags: javascript-${{ matrix.os_flag }}
           fail_ci_if_error: true
 
       # The same reports go to flakiness.io, under a lane name kept apart from the uninstrumented test workflow's.
