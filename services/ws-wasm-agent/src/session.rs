@@ -82,16 +82,8 @@ impl WsClient {
             warn!("No window available to start alive interval");
             return;
         };
-        let Ok(interval_ms) = i32::try_from(self.config.alive_interval_ms) else {
-            warn!(
-                "alive_interval_ms ({}) exceeds i32::MAX; skipping interval",
-                self.config.alive_interval_ms,
-            );
-            return;
-        };
-
         let interval_closure = self.build_alive_closure();
-        self.install_alive_interval(&window, interval_ms, interval_closure);
+        self.install_alive_interval(&window, self.config.alive_interval_ms, interval_closure);
     }
 
     fn build_alive_closure(&self) -> Closure<dyn FnMut()> {
@@ -111,13 +103,10 @@ impl WsClient {
     fn install_alive_interval(
         &self,
         window: &web_sys::Window,
-        interval_ms: i32,
+        interval_ms: u32,
         interval_closure: Closure<dyn FnMut()>,
     ) {
-        match window.set_interval_with_callback_and_timeout_and_arguments_0(
-            interval_closure.as_ref().unchecked_ref(),
-            interval_ms,
-        ) {
+        match et_web::set_interval_ms(window, interval_closure.as_ref().unchecked_ref(), interval_ms) {
             Ok(interval_id) => {
                 self.shared.borrow_mut().alive_interval_id = Some(interval_id);
                 info!("Started alive interval at {}ms", self.config.alive_interval_ms);
@@ -177,8 +166,7 @@ impl WsClient {
         if do_reconnect {
             self.notify_state_change();
             info!("Attempting reconnection {} in {}ms", curr_attempt, next_delay);
-            let delay_i32 = i32::try_from(next_delay).unwrap_or(i32::MAX);
-            self.schedule_reconnect(delay_i32);
+            self.schedule_reconnect(next_delay);
         } else {
             error!("Max reconnection attempts reached");
         }
@@ -293,7 +281,7 @@ impl WsClient {
         clippy::cognitive_complexity,
         reason = "the score is warn!/error! expansion; the body branches twice"
     )]
-    fn schedule_reconnect(&self, delay_ms: i32) {
+    fn schedule_reconnect(&self, delay_ms: u32) {
         self.cancel_reconnect();
 
         let Some(window) = web_sys::window() else {
@@ -309,9 +297,7 @@ impl WsClient {
         });
         let reconnect_closure = Closure::once(reconnect_box);
 
-        match window
-            .set_timeout_with_callback_and_timeout_and_arguments_0(reconnect_closure.as_ref().unchecked_ref(), delay_ms)
-        {
+        match et_web::set_timeout_ms(&window, reconnect_closure.as_ref().unchecked_ref(), delay_ms) {
             Ok(timeout_id) => {
                 self.shared.borrow_mut().reconnect_timeout_id = Some(timeout_id);
                 reconnect_closure.forget();

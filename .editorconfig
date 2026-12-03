@@ -64,6 +64,15 @@ max_line_length = unset
 [.mise/locks/**]
 max_line_length = unset
 
+# A git symlink, which Windows checks out as a plain file holding the link target with no trailing newline.
+# agent-lint reads its config from the directory it lints, so the root name is a link to the real file under
+# config/ rather than a second copy. Git on Windows defaults to core.symlinks=false and writes the link's 22
+# bytes as an ordinary file, which this rule then reads as a missing final newline -- on the one platform where
+# agent-lint is never installed, its [tools] entry being os-scoped to linux and macos/arm64. Nothing ever writes
+# the file on any platform, so the rule has no newline to enforce and only reports how git stored a link.
+[agent-lint.toml]
+insert_final_newline = unset
+
 # openapi-python-client emits framework-boilerplate docstrings (e.g. the
 # "errors.UnexpectedStatus: If the server returns an undocumented status code ..." line in every operation) that exceed
 # the line length, and continuation lines inside the generated function signatures use 3-space indentation that

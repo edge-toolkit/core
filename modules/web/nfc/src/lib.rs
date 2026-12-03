@@ -11,7 +11,7 @@ use tracing::info;
 use wasm_bindgen::prelude::*;
 use wasm_bindgen_futures::JsFuture;
 
-const NFC_SCAN_TIMEOUT_MS: i32 = 60_000;
+const NFC_SCAN_TIMEOUT_MS: u32 = 60_000;
 
 #[wasm_bindgen]
 pub struct NfcScanResult {
@@ -31,7 +31,7 @@ impl NfcScanResult {
         clippy::too_many_lines,
         reason = "one Web NFC scan: reading and error callbacks raced against a timeout"
     )]
-    pub async fn scan_once_with_timeout(timeout_ms: i32) -> Result<Self, JsValue> {
+    pub async fn scan_once_with_timeout(timeout_ms: u32) -> Result<Self, JsValue> {
         let window = web_sys::window().ok_or_else(|| JsValue::from_str("No window available"))?;
         let ndef_ctor = js_sys::Reflect::get(&window, &JsValue::from_str("NDEFReader"))
             .ok()
@@ -52,7 +52,7 @@ impl NfcScanResult {
                 clippy::integer_division_remainder_used,
                 reason = "convert ms timeout to seconds for human-readable error message; not a crypto context"
             )]
-            let timeout_seconds = timeout_ms / 1000_i32;
+            let timeout_seconds = timeout_ms / 1000_u32;
             let timeout_box: Box<dyn FnOnce()> = Box::new(move || {
                 et_web::ignore(reject_for_timeout.call1(
                     &JsValue::NULL,
@@ -62,7 +62,8 @@ impl NfcScanResult {
             let timeout_closure = Closure::once(timeout_box);
 
             if let Some(window) = web_sys::window() {
-                et_web::ignore(window.set_timeout_with_callback_and_timeout_and_arguments_0(
+                et_web::ignore(et_web::set_timeout_ms(
+                    &window,
                     timeout_closure.as_ref().unchecked_ref(),
                     timeout_ms,
                 ));

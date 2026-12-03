@@ -895,7 +895,12 @@ task_shell = 'bash -euo pipefail "{{ config_root }}/.mise/task-shell.sh"'
 # Named explicitly because taplo's own discovery walks the tree following links before it applies `exclude`, and pnpm
 # links an optional package it skips on the host to `../../../../..`, the repo root -- so `taplo lint` and
 # `taplo format --check` recursed through the repo inside node_modules forever instead of failing.
-toml_files = "git ls-files -z --cached --others --exclude-standard '*.toml'"
+# `agent-lint.toml` is left out because it is not TOML on every platform: it is a git symlink to the real config
+# under `config/`, and a Windows clone (`core.symlinks=false` by default) materialises it as a plain file holding
+# the link target, which a TOML parser reads as a bare key at line 1 column 7. taplo called it invalid TOML and
+# conftest `expected '.' or '=', but got '/' instead`, while `taplo format` would have rewritten the link outright.
+# The file worth reading is the one it points at, which every consumer here already covers under its own name.
+toml_files = "git ls-files -z --cached --others --exclude-standard '*.toml' ':(exclude,top)agent-lint.toml'"
 # `set -x` variant, for a body whose every command should be traced.
 task_shell_trace = 'bash -xeuo pipefail "{{ config_root }}/.mise/task-shell.sh"'
 # Unguarded variant, for a body that checks its own exit codes and must not abort on the first failure.
@@ -2838,10 +2843,16 @@ shell = "{{ vars.task_shell }}"
 description = "Fail on HIGH or CRITICAL vulnerabilities inside the mise-installed tools"
 run = """
 ignorefile="$PWD/config/trivyignore-tools.yaml"
+skipfile="$PWD/target/scratch/trivy-tools-skip.yaml"
+coreutils mkdir -p "$PWD/target/scratch"
 dbs=$(trivy version --format json)
 now=$(coreutils date -u +%s)
-newest_osv_config=$(coreutils stat -c %Y config/deny.toml config/osv-scanner.toml | coreutils sort -n |
-  coreutils tail -n 1)
+# `ls` reads the mtimes, not `coreutils stat`, which uutils builds for Unix only.
+# On Windows that dispatcher answers `stat: function/utility not found`, and the check dies on its third line
+# with trivy never reached. `coreutils ls -l --time-style=+%s` prints the epoch seconds in the field before the
+# name on every platform.
+newest_osv_config=$(coreutils ls -l --time-style=+%s config/deny.toml config/osv-scanner.toml |
+  goawk '$NF ~ /\\.toml$/ { t = $(NF - 1) + 0; if (t > newest) newest = t } END { print newest }')
 for db in VulnerabilityDB:21600:--vuln-db JavaDB:86400:--java-db; do
   name=${db%%:*}
   if [ "$(echo "$dbs" | yq -p json ".$name")" = null ]; then
@@ -2867,12 +2878,22 @@ tool_dir=$(coreutils dirname "$first")
 installs=$(coreutils dirname "$tool_dir")
 set -- --quiet --exit-code 1 {{ vars.trivy_table }} --scanners vuln --severity HIGH,CRITICAL --ignorefile "$ignorefile"
 cd "$installs"
-for dir in */*; do
-  if ! echo "$keep" | rg -qxF "$installs/$dir"; then
-    set -- "$@" --skip-dirs "$dir"
-  fi
-done
-trivy rootfs "$@" .
+# The directories to skip go in a config file, not in a `--skip-dirs` flag each.
+# mise's install tree holds every tool every project on the machine has asked for, so the ones this repo does not
+# name run to several hundred: 708 of them here, which is about 25KB of arguments. Windows caps a command line at
+# 32KB, and the task died on that before trivy was reached, as
+#   C:/Users/303339C/curtin/core/.mise/task-shell.sh: eval: line 114: trivy: Arg list too long
+# `scan.skip-dirs` takes the same values the flag does, relative to the scanned root, and has no length to exceed.
+{
+  echo "scan:"
+  echo "  skip-dirs:"
+  for dir in */*; do
+    if ! echo "$keep" | rg -qxF "$installs/$dir"; then
+      echo "    - \\"$dir\\""
+    fi
+  done
+} >"$skipfile"
+trivy rootfs --config "$skipfile" "$@" .
 """
 shell = "{{ vars.task_shell }}"
 
@@ -3956,10 +3977,19 @@ shell = "{{ vars.task_shell }}"
 description = "Run one workspace package's Rust tests via nextest"
 run = """
 filter="$(mise run -q --output interleave mise-env-test-filter)"
+# The optional name narrows the run to one test, which is what reproducing a single CI failure needs.
+# It composes with the language filter rather than replacing it, so a test whose env is not loaded still
+# reports as skipped instead of being run against a toolchain that is not there.
+if [ -n "${usage_test:-}" ]; then
+  filter="($filter) and test(/$usage_test/)"
+fi
 cargo nextest run --config-file config/nextest.toml -p "$usage_package" --status-level skip -E "$filter"
 """
 shell = "{{ vars.task_shell }}"
-usage = 'arg "<package>" help="Workspace package name (e.g. et-int-ws-server-firmware)"'
+usage = """
+arg "<package>" help="Workspace package name (e.g. et-int-ws-server-firmware)"
+arg "[test]" help="Regex matching the test name(s) to run, instead of the package's whole suite"
+"""
 
 # The packages come from cargo-rail's plan of the branch's changes since its merge base with the default branch.
 # The plan widens them to every package depending on them. Without evidence it cannot rule out a build script or

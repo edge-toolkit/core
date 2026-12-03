@@ -13,7 +13,7 @@
     reason = "browser WASM module: JsFuture is !Send; module-local helpers are single-use by design"
 )]
 
-use et_math1::{INPUT_FILENAME, pointer_frame};
+use et_math1::{BROADCASTS, INPUT_FILENAME, pointer_frame};
 use et_web::{JsResultExt as _, sleep_ms, websocket_url};
 use et_ws_wasm_agent::{WsClient, WsClientConfig, append_to_textarea, wait_for_connected};
 use tracing::info;
@@ -21,8 +21,6 @@ use wasm_bindgen::prelude::*;
 
 /// The canonical input bytes, embedded from the committed file so there is one source of truth.
 const MATH1_INPUT_JSON: &str = include_str!(env!("ET_MATH1_INPUT_PATH"));
-/// How many one-second-spaced pointer broadcasts to send before completing.
-const BROADCASTS: u32 = 60;
 
 #[wasm_bindgen(start)]
 pub fn init() {

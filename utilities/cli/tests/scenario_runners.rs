@@ -64,7 +64,7 @@ const RUNNER_STARTUP_TIMEOUT: Duration = Duration::from_secs(300);
 /// keeps the test sitting there. A runner that comes up normally is seen inside the first slice and costs one.
 const REGISTRATION_SLICE: Duration = Duration::from_secs(15);
 
-/// `RUNNER_TIMEOUT` handed to both runners so they exit on their own rather than running until killed.
+/// `RUNNER_TIMEOUT` handed to the twin so it exits on its own rather than running until killed.
 ///
 /// The generated tasks deliberately set no timeout -- a deployed cluster runs until it is stopped -- so this
 /// bound belongs to the test. It matches the 110s that `services/ws-web-runner/tests/modules.rs` gives the same
@@ -73,11 +73,22 @@ const REGISTRATION_SLICE: Duration = Duration::from_secs(15);
 /// out, so it also sets how long the test takes.
 const RUNNER_TIMEOUT: &str = "110s";
 
+/// The same bound for the trigger, which has to outlive the twin's startup as well as the exchange.
+///
+/// A runner's timeout starts when that runner starts, and the trigger starts first -- the twin is spawned only
+/// once the hub has seen the trigger register. So the twin's whole startup is spent out of the trigger's life,
+/// and on a cold machine that startup is most of it: 102s of `mise` and `cargo run` before the twin's first log
+/// line, against a trigger that under [`RUNNER_TIMEOUT`] would have 8s of life left to hold a conversation in.
+/// The trigger still ends itself well before this, once its broadcast window closes; this is only the ceiling
+/// that stops a trigger whose twin never arrives from running until killed.
+const TRIGGER_TIMEOUT: &str = "400s";
+
 /// Ceiling for waiting out a runner after the model has been stored.
 ///
-/// Must stay comfortably longer than [`RUNNER_TIMEOUT`], because that is what actually ends the runner and this
-/// only catches one that ignores it. Set below that bound, the wait would kill a runner that was about to exit
-/// on its own and then report it as a timeout.
+/// Must stay comfortably longer than whatever actually ends each runner, because this only catches one that
+/// ignores it. Set below that, the wait would kill a runner about to exit on its own and report it as a timeout.
+/// For the twin that is [`RUNNER_TIMEOUT`]; for the trigger it is the close of its broadcast window, which is
+/// well inside [`TRIGGER_TIMEOUT`] and is reached at about the moment the twin stores the model.
 const RUNNER_EXIT_TIMEOUT: Duration = Duration::from_secs(150);
 
 /// How long a failure message waits for a killed runner's drain threads to hand over what they read.
@@ -105,13 +116,13 @@ struct Runner {
 /// hint why. Then stderr alone was captured -- which caught a runner's exit error, but the runner writes its
 /// `tracing` output to stdout, so the next failure came back with an empty capture and nothing to go on. The
 /// drained buffers fill once the child reaches EOF, which is after the wait below, so the failure can quote both.
-fn spawn_runner(scenario: &str, task: &str) -> Runner {
+fn spawn_runner(scenario: &str, task: &str, runner_timeout: &str) -> Runner {
     let scenario_dir = edge_toolkit::config::get_project_root().join(format!("verification/local/output/{scenario}"));
     let mut child = Command::new("mise")
         .arg("run")
         .arg(task)
         .current_dir(scenario_dir)
-        .env("RUNNER_TIMEOUT", RUNNER_TIMEOUT)
+        .env("RUNNER_TIMEOUT", runner_timeout)
         // Make mise narrate its own startup, so a runner that never reaches its task can still be placed.
         // On `build (windows-2025, servercore)` a trigger stayed alive for the whole 300s startup budget and
         // wrote nothing at all -- not even the `$ cargo run ...` line mise echoes before it runs a task -- while
@@ -403,7 +414,7 @@ fn run_scenario(scenario: &str, twin_task: &str, twin_crate: &str, trigger_crate
     //
     // Starting the twin second also means its `cargo run` no longer races the trigger's for cargo's build lock,
     // which is startup cost neither of them pays on a workstation and both were paying on CI.
-    let mut trigger = spawn_runner(scenario, "math1-trigger");
+    let mut trigger = spawn_runner(scenario, "math1-trigger", TRIGGER_TIMEOUT);
     let registered = wait_for_registration(&server.ws_url, &mut trigger);
     assert!(
         !registered.is_empty(),
@@ -411,7 +422,7 @@ fn run_scenario(scenario: &str, twin_task: &str, twin_crate: &str, trigger_crate
         RUNNER_STARTUP_TIMEOUT,
         quoted("math1-trigger", &mut trigger),
     );
-    let mut twin = spawn_runner(scenario, twin_task);
+    let mut twin = spawn_runner(scenario, twin_task, RUNNER_TIMEOUT);
 
     // Elapsed-versus-budget rather than a computed deadline: comparing two `Duration`s needs no arithmetic on
     // an `Instant`, which the workspace's restriction lints would otherwise object to.

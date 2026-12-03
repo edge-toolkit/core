@@ -14,8 +14,8 @@ use serde_json::json;
 use tracing::info;
 use wasm_bindgen::prelude::*;
 
-const LIST_AGENTS_POLL_MS: i32 = 1_000;
-const MESSAGE_PAUSE_MS: i32 = 3_000;
+const LIST_AGENTS_POLL_MS: u32 = 1_000;
+const MESSAGE_PAUSE_MS: u32 = 3_000;
 
 #[wasm_bindgen(start)]
 pub fn init() {

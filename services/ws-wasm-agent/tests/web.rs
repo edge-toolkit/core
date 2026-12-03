@@ -8,8 +8,8 @@
 )]
 
 use et_web::{
-    SENSOR_PERMISSION_GRANTED, describe_js_error, get_media_devices, request_sensor_permission, sleep_ms, sleep_ms_on,
-    websocket_url, websocket_url_from_location,
+    SENSOR_PERMISSION_GRANTED, TIMER_DELAY_TOO_LONG, describe_js_error, get_media_devices, request_sensor_permission,
+    set_interval_ms, set_timeout_ms, sleep_ms, sleep_ms_on, websocket_url, websocket_url_from_location,
 };
 use et_ws_wasm_agent::{WsClient, WsClientConfig, wait_for_connected};
 use js_sys::{Function, Object, Reflect};
@@ -252,6 +252,84 @@ async fn sleep_ms_on_rejects_when_set_timeout_throws() {
     let window: web_sys::Window = refusing.unchecked_into();
 
     let err = sleep_ms_on(&window, 1).await.unwrap_err();
+    assert!(
+        err.is_instance_of::<js_sys::Error>(),
+        "the rejection must carry the thrown error, got {}",
+        describe_js_error(&err),
+    );
+}
+
+/// A delay past what a browser timer can be given is refused, and refused before any timer is asked for.
+///
+/// Each stand-in throws from the call this would otherwise reach, so arriving there would produce that error
+/// instead. Getting the range message back is what shows the conversion rejects first rather than handing the
+/// browser a truncated delay. All three timer entry points share one conversion, so all three are checked.
+#[wasm_bindgen_test]
+async fn a_delay_a_browser_timer_cannot_express_is_refused() {
+    let throwing = Function::new_no_args("throw new Error('no timers here');");
+    let callback = Function::new_no_args("");
+
+    let timeout_window: web_sys::Window = object_with("setTimeout", throwing.as_ref()).unchecked_into();
+    let interval_window: web_sys::Window = object_with("setInterval", throwing.as_ref()).unchecked_into();
+
+    let refused = [
+        sleep_ms_on(&timeout_window, u32::MAX).await.unwrap_err(),
+        set_timeout_ms(&timeout_window, &callback, u32::MAX).unwrap_err(),
+        set_interval_ms(&interval_window, &callback, u32::MAX).unwrap_err(),
+    ];
+    for err in refused {
+        assert_eq!(
+            err.as_string().as_deref(),
+            Some(TIMER_DELAY_TOO_LONG),
+            "an out-of-range delay must be refused by the conversion, got {}",
+            describe_js_error(&err),
+        );
+    }
+}
+
+/// A delay the browser accepts reaches the timer, and the handle it answers with is handed back.
+///
+/// The handle is what `clearInterval`/`clearTimeout` need, so losing it would leave a caller unable to stop what
+/// it started -- which no rejection would reveal, since starting the timer succeeded.
+#[wasm_bindgen_test]
+async fn a_started_timer_hands_back_the_handle_that_cancels_it() {
+    let window = web_sys::window().unwrap();
+    let callback = Function::new_no_args("");
+
+    let interval_id = set_interval_ms(&window, &callback, 10).unwrap();
+    window.clear_interval_with_handle(interval_id);
+
+    let timeout_id = set_timeout_ms(&window, &callback, 10).unwrap();
+    window.clear_timeout_with_handle(timeout_id);
+}
+
+/// A `setInterval` that throws turns into a rejection carrying the thrown error, as `setTimeout`'s does.
+#[wasm_bindgen_test]
+async fn set_interval_ms_rejects_when_set_interval_throws() {
+    let refusing = object_with(
+        "setInterval",
+        Function::new_no_args("throw new Error('no timers here');").as_ref(),
+    );
+    let window: web_sys::Window = refusing.unchecked_into();
+
+    let err = set_interval_ms(&window, &Function::new_no_args(""), 1).unwrap_err();
+    assert!(
+        err.is_instance_of::<js_sys::Error>(),
+        "the rejection must carry the thrown error, got {}",
+        describe_js_error(&err),
+    );
+}
+
+/// A `setTimeout` that throws turns into a rejection carrying the thrown error.
+#[wasm_bindgen_test]
+async fn set_timeout_ms_rejects_when_set_timeout_throws() {
+    let refusing = object_with(
+        "setTimeout",
+        Function::new_no_args("throw new Error('no timers here');").as_ref(),
+    );
+    let window: web_sys::Window = refusing.unchecked_into();
+
+    let err = set_timeout_ms(&window, &Function::new_no_args(""), 1).unwrap_err();
     assert!(
         err.is_instance_of::<js_sys::Error>(),
         "the rejection must carry the thrown error, got {}",

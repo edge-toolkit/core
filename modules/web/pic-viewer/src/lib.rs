@@ -28,7 +28,7 @@ use wasm_bindgen::prelude::*;
 use wasm_bindgen_futures::JsFuture;
 use web_sys::{CanvasRenderingContext2d, HtmlCanvasElement, HtmlImageElement};
 
-const POLL_INTERVAL_MS: i32 = 100;
+const POLL_INTERVAL_MS: u32 = 100;
 // The idle window doubles as the wait for the first picture: generous enough to walk to the capture device
 // and start pyeye1 there, and to ride out the gap between two pyeye1 runs (pyeye1 stops itself after 30
 // seconds, and its captures arrive at least every 5 seconds while it runs with upload consent granted).

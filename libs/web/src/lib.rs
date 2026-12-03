@@ -9,6 +9,9 @@ pub use self::error::{JsCastExt, JsFunctionExt, JsPromiseExt, JsResultExt};
 
 pub const SENSOR_PERMISSION_GRANTED: &str = "granted";
 
+/// What a timer call rejects with when its delay is past what the browser can be given.
+pub const TIMER_DELAY_TOO_LONG: &str = "timer delay is longer than the browser accepts";
+
 /// Discard `value`, marking a `Result` (or other `#[must_use]`) as intentionally ignored.
 ///
 /// The workspace denies `let_underscore*` and `unused_results`, and `DeepSource RS-E1021` flags `drop()` on a
@@ -73,12 +76,45 @@ pub async fn request_sensor_permission(target: JsValue) -> Result<String, JsValu
         .unwrap_or_else(|| SENSOR_PERMISSION_GRANTED.to_string()))
 }
 
+/// Convert a millisecond delay into the type the browser's timer calls take.
+///
+/// A delay is unsigned everywhere above this line, and becomes signed only here. `WebIDL` types a timer's delay as
+/// a `long`, so every web-sys binding takes `i32`; carrying that outward lets a caller ask to wait a negative
+/// time, which the browser silently clamps to zero -- a wrong answer rather than a refused one -- and it spreads,
+/// since a constant handed to one of those bindings has to be declared `i32` to match. The only `u32` with no
+/// `i32` to become is a delay beyond 24.8 days, which is a mistake in the caller, so it is refused, not truncated.
+fn timer_delay(duration_ms: u32) -> Result<i32, JsValue> {
+    let Ok(delay_ms) = i32::try_from(duration_ms) else {
+        return Err(JsValue::from_str(TIMER_DELAY_TOO_LONG));
+    };
+    Ok(delay_ms)
+}
+
+/// Run `callback` every `interval_ms` via `window.setInterval`, returning the handle `clearInterval` takes.
+///
+/// The handle stays `i32` because that is what the browser hands back and what cancelling it wants, so nothing is
+/// gained by widening it; it is the delay going in that had no business being signed.
+pub fn set_interval_ms(
+    window: &web_sys::Window,
+    callback: &js_sys::Function,
+    interval_ms: u32,
+) -> Result<i32, JsValue> {
+    let interval_ms = timer_delay(interval_ms)?;
+    window.set_interval_with_callback_and_timeout_and_arguments_0(callback, interval_ms)
+}
+
+/// Run `callback` once after `delay_ms` via `window.setTimeout`, returning the handle `clearTimeout` takes.
+pub fn set_timeout_ms(window: &web_sys::Window, callback: &js_sys::Function, delay_ms: u32) -> Result<i32, JsValue> {
+    let delay_ms = timer_delay(delay_ms)?;
+    window.set_timeout_with_callback_and_timeout_and_arguments_0(callback, delay_ms)
+}
+
 /// Resolve after `duration_ms` milliseconds via `window.setTimeout`.
 #[expect(
     clippy::future_not_send,
     reason = "wasm_bindgen_futures::JsFuture is Rc-backed and never Send; runs in single-threaded browser WASM"
 )]
-pub async fn sleep_ms(duration_ms: i32) -> Result<(), JsValue> {
+pub async fn sleep_ms(duration_ms: u32) -> Result<(), JsValue> {
     let window = web_sys::window().ok_or_else(|| JsValue::from_str("No window available"))?;
     sleep_ms_on(&window, duration_ms).await
 }
@@ -92,7 +128,8 @@ pub async fn sleep_ms(duration_ms: i32) -> Result<(), JsValue> {
     clippy::future_not_send,
     reason = "wasm_bindgen_futures::JsFuture is Rc-backed and never Send; runs in single-threaded browser WASM"
 )]
-pub async fn sleep_ms_on(window: &web_sys::Window, duration_ms: i32) -> Result<(), JsValue> {
+pub async fn sleep_ms_on(window: &web_sys::Window, duration_ms: u32) -> Result<(), JsValue> {
+    let duration_ms = timer_delay(duration_ms)?;
     let promise = js_sys::Promise::new(&mut |resolve, reject| {
         let callback = Closure::once_into_js(move || {
             ignore(resolve.call0(&JsValue::NULL));

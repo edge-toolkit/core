@@ -84,7 +84,17 @@ Any throwaway file the agent needs while working -- backup copies of files befor
 probe scripts, captured tool output, intermediate diff materials, anything -- must live under this repo's `target/`
 directory (which is already gitignored). Do **not** write to `/tmp`, `/var/tmp`, `~/Desktop`, `~/Downloads`,
 `~/scratch`, or any other path outside this working directory. `target/scratch/` is fine; create subdirectories
-under it freely and clean up when done.
+under it freely and clean up when done. A scratch directory the harness offers outside the repo is one of the
+paths above, not an exception to them.
+
+A command's output is captured tool output, and it is where this rule is most often broken. Redirect the whole of
+it to a file -- `mise run <task> >target/scratch/<task>.log 2>&1`, `gh api ... >target/scratch/<job>.log` -- rather
+than piping it through `tail`, `head`, `Select-Object` or a `grep` that keeps only the lines you expect to matter.
+Such a filter decides what is worth reading before anything has been read, and the line that explains the failure
+is routinely the one it drops; a reduced command then has to be run a second time to recover what the first threw
+away, which on a slow task costs far more than the file ever would. Capture everything, then search the file with
+`rg` or read a range of it with `sed -n` as many times as the diagnosis needs -- filtering after capture, never
+instead of it.
 
 ### NEVER reference a file that isn't in this repo
 
@@ -1578,7 +1588,7 @@ What to use instead of the common host utilities (a list, not a table -- dprint 
   always invoke with the explicit `coreutils` prefix)
 - `grep` -> `rg` (ripgrep)
 - `find`, `xargs` -> bare `find` / `xargs` (uutils `findutils` mise tool; its shims
-  shadow the host's)
+  shadow the host's, but not busybox's applets on Windows)
 - `awk` -> `goawk`
 - `sed` -> no tool; rewrite the step with `coreutils`, `rg -r`, or `goawk`
 
@@ -1587,6 +1597,21 @@ In particular, do NOT reach for `-r` thinking it means "recursive": in ripgrep `
 replacement text as its value, so a bundled `-rn "PATTERN"` parses as `--replace=n` and silently rewrites every
 match to `n` in the output -- a mangled result that looks like a real search. Use `rg -n "PATTERN"` for line numbers
 (recursion is implicit); use `-r` only when you deliberately want substitution (as the `sed` row above does).
+
+A mise shim shadows the host's copy of a tool, but it does not shadow a busybox applet, so on Windows a bare `find`
+in a task body is busybox's rather than findutils'. A task body there runs under busybox-w32, and busybox resolves
+its own applets before anything on `PATH`: `find -printf '%T@'` works under `mise exec -- find` and answers
+
+```text
+find: unrecognized: -printf
+```
+
+under `mise run`, where the body actually executes. The applet covers the predicates most steps want (`-name`,
+`-type`, `-newer`, `-exec`, `-print0`) but none of the GNU extensions, and the same holds for every other name
+busybox carries, `xargs` among them. So a step that needs more than the common subset reaches for `coreutils` or
+`goawk` instead -- `coreutils ls -l --time-style=+%s` in place of `find -printf '%T@'`, say -- rather than assuming
+findutils is what answered. Verify a predicate under `mise run`, never under `mise exec --`, which resolves the
+shim and so cannot see this.
 
 `coreutils`, `ripgrep`, `findutils` and `goawk` are mise `[tools]`. `coreutils` and `ripgrep` are additionally
 force-installed by `_setup_all`, because the `preinstall` task itself uses them before the main `mise install` runs.

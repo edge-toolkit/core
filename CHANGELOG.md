@@ -269,6 +269,18 @@ Changelog 1.1.0.
 
 ### Changed
 
+- `et-ws-wasi-math1-sender` waits for another agent to be connected to the hub before it opens its broadcast window,
+  polling the roster for up to four minutes and broadcasting anyway if none arrives. A twin is started only once the
+  trigger has registered, so broadcasting immediately spent the window on the twin's startup -- 48s on a GitHub
+  runner, 102s on a cold workstation -- rather than on the exchange. How many pointers go out is now
+  `et_math1::BROADCASTS`, shared with the browser `math1-sender` so the two cannot drift.
+- **Breaking:** a millisecond delay is unsigned across `et-web`: `sleep_ms` and `sleep_ms_on` take `u32`, and the new
+  `set_interval_ms` and `set_timeout_ms` do too, returning the `i32` handle `clearInterval` and `clearTimeout` take.
+  `WebIDL` types a timer's delay as a `long`, so every web-sys binding takes `i32` and a caller could ask to wait a
+  negative time, which the browser silently clamps to zero. A delay past what a browser accepts -- beyond 24.8 days --
+  is now refused with `TIMER_DELAY_TOO_LONG` rather than truncated. `et-ws-nfc`'s `scanOnceWithTimeout` export takes
+  an unsigned timeout for the same reason, and `et-ws-wasm-agent` no longer clamps an out-of-range alive interval to
+  `i32::MAX`.
 - **Breaking:** a GPU probe registry row's `browser_version` may be a range, its first and last release joined by
   `to`, as `157.0.8103.80 to 158.0.8127.44`, which takes in every major version between. A reader of
   `signatures.json` or the curated YAML that compares `browser_version` as one release must read a range.
