@@ -24,15 +24,22 @@ use futures_util::{SinkExt as _, StreamExt as _};
 use pretty_assertions::assert_eq;
 use tokio_tungstenite::{connect_async, tungstenite};
 
-/// Handshake budget for both the backend and the raw peer.
+/// Handshake budget for the raw peer.
 const ACK_TIMEOUT: Duration = Duration::from_secs(10);
+/// Handshake budget for the backend under test, the minute `start_on` says a hub's start can take.
+///
+/// A hub on a contended Windows lane answered nothing for the whole of `ACK_TIMEOUT` after it was started, failing
+/// with `WsError::Transport("no et-connect-ack within 4.4959645s")` on the last attempt, at
+/// `https://github.com/edge-toolkit/core/actions/runs/47307080136/job/144952730586` (coverage) and
+/// `https://github.com/edge-toolkit/core/actions/runs/47338473178/job/145059831770` (servercore).
+const BACKEND_ACK_TIMEOUT: Duration = Duration::from_mins(1);
 /// How long to wait for a relayed frame to come back round through the hub.
 const RELAY_TIMEOUT: Duration = Duration::from_secs(10);
 
 /// The hub settings a backend under test joins `ws_url` with: the handshake budget, and no rejoining.
 fn hub(ws_url: &str) -> WsConfig {
     let mut hub = WsConfig::for_server(ws_url);
-    hub.connect_ack_timeout = Some(ACK_TIMEOUT);
+    hub.connect_ack_timeout = Some(BACKEND_ACK_TIMEOUT);
     hub.reconnect_timeout = Some(Duration::ZERO);
     hub
 }
@@ -128,11 +135,6 @@ async fn a_dropped_backend_does_not_rejoin() {
     let server = et_ws_test_server::start_on(port);
     let mut config = hub(&server.ws_url);
     config.reconnect_timeout = None;
-    // A hub on a contended Windows coverage lane answered nothing for the whole of `ACK_TIMEOUT` after `start_on`
-    // returned, failing with `WsError::Transport("no et-connect-ack within 4.4959645s")` on the last attempt, at
-    // `https://github.com/edge-toolkit/core/actions/runs/47307080136/job/144952730586`; give its first ack the minute
-    // `start_on` says a start can take.
-    config.connect_ack_timeout = Some(Duration::from_mins(1));
     let backend = WsBackend::connect(&config).await.unwrap();
     server.stop().await;
     tokio::time::sleep(Duration::from_millis(500)).await;
