@@ -18,7 +18,7 @@
 )]
 
 use std::error::Error;
-use std::path::{Component, Path, PathBuf, Prefix};
+use std::path::{Component, Path, PathBuf};
 use std::process::{Command, Stdio};
 use std::time::{Duration, Instant};
 
@@ -607,22 +607,28 @@ fn published_module_dir(module: &str) -> PathBuf {
 
 /// `path` in the form a colon-separated `PYO3_PYTHONPATH` holds whole.
 ///
-/// On Windows that is the UNC path to its drive's administrative share, `\\localhost\C$\Users\...` for
-/// `C:\Users\...`; elsewhere the path is unchanged.
+/// On Windows that is `path` relative to the working directory the runner inherits from the test, which drops the
+/// drive letter; elsewhere the path is unchanged. A drive's administrative share, `\\localhost\C$\...`, would also
+/// drop it, but a Windows container has no such share, so neither `echo` nor `edge_toolkit` resolved there and the
+/// runner failed with `ModuleNotFoundError: No module named 'edge_toolkit'` or fell back to fetching
+/// `/modules/echo/package.json` from the hub, at
+/// `https://github.com/edge-toolkit/core/actions/runs/46765689196/job/143066740213` (servercore).
 fn colon_free(path: &Path) -> PathBuf {
-    let mut components = path.components();
-    let Some(Component::Prefix(prefix)) = components.next() else {
+    if !matches!(path.components().next(), Some(Component::Prefix(_))) {
         return path.to_path_buf();
-    };
-    let (Prefix::Disk(drive) | Prefix::VerbatimDisk(drive)) = prefix.kind() else {
-        return path.to_path_buf();
-    };
-    let share = PathBuf::from(format!(r"\\localhost\{}$\", char::from(drive)));
-    share.join(
-        components
-            .filter(|component| *component != Component::RootDir)
-            .collect::<PathBuf>(),
-    )
+    }
+    // nextest runs each test, and so the runner it spawns, in the crate's own directory.
+    let cwd = Path::new(env!("CARGO_MANIFEST_DIR"));
+    let shared = cwd
+        .components()
+        .zip(path.components())
+        .take_while(|(here, there)| here == there)
+        .count();
+    cwd.components()
+        .skip(shared)
+        .map(|_| Component::ParentDir)
+        .chain(path.components().skip(shared))
+        .collect()
 }
 
 /// Spawn the runner subprocess for `module`, pointed at `ws_url`, with `envs` set beside what every case sets.

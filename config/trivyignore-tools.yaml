@@ -780,6 +780,14 @@ vulnerabilities:
     statement: >-
       cross-spawn 7.0.6; fixed in 7.1.0.
     expired_at: 2027-01-01
+  # The same cross-spawn also passes a backslash before a double quote through unescaped into a Windows command line.
+  # It needs crafted arguments too, which `gen:ws-md` never passes, and its fix is the same held 7.1.0.
+  - id: CVE-2026-137198
+    paths:
+      - "npm-asyncapi-generator/3.5.2~*/**/cross-spawn/package.json"
+    statement: >-
+      cross-spawn 7.0.6; fixed in 7.1.0.
+    expired_at: 2027-01-01
 
   # tar inside node's bundled npm, inside pnpm, and inside the AsyncAPI generator, each unpacking packages with it.
   # Its flaws need an archive extracted: escapes from the extraction directory, forged headers, and hangs and crashes.

@@ -213,6 +213,7 @@ async fn serve(listener: TcpListener, seen: tokio::sync::mpsc::UnboundedSender<S
 #[test]
 fn kubectl_queries_and_restarts_only_the_configured_namespace_and_deployment() {
     let _logging = set_default(tracing_subscriber::fmt().with_test_writer().finish());
+    warm_kubectl();
     let diagnostics = Diagnostics {
         started: Instant::now(),
     };
@@ -316,6 +317,26 @@ fn assert_restart_request(mut received: tokio::sync::mpsc::UnboundedReceiver<Str
     assert_eq!(patches.len(), 1);
     assert!(patches[0].starts_with("PATCH /apis/apps/v1/namespaces/example/deployments/example-worker"));
     assert!(patches[0].contains("kubectl.kubernetes.io/restartedAt"));
+}
+
+/// Start kubectl once, untimed, so the timed health command below does not pay for its cold first start.
+///
+/// On the Windows lanes a cold kubectl spawned and then opened no connection within the whole 60s command deadline,
+/// failing with
+///
+/// ```text
+/// kubectl health failed after 60.018s; fixture_finished=false: kubectl process exceeded its deadline
+/// ```
+///
+/// at `https://github.com/edge-toolkit/core/actions/runs/47287307368/job/144886990727` (msvc), while the same lane
+/// passed on the run before. Best-effort: a failure here only leaves the timed command cold, as it was.
+#[expect(clippy::single_call_fn, reason = "a distinct, named preparation step of the kubectl exchange test")]
+fn warm_kubectl() {
+    let _warmed = std::process::Command::new("kubectl")
+        .args(["version", "--client"])
+        .stdout(std::process::Stdio::null())
+        .stderr(std::process::Stdio::null())
+        .status();
 }
 
 /// Keep credentials isolated while making kubeconfig preparation distinct from the timed command exchange.
