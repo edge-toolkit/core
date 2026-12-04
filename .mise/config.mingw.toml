@@ -12,11 +12,11 @@
 # otherwise -- configure dies with exit 127 ("could not change to default builddir"). Same msys2 conda
 # mirror as m2-make/m2-gnupg; pinned because the [env] _.path entries below embed the versions
 # (conftest's version_drift enforces).
-"conda:m2-coreutils" = "8.32.5"
-"conda:m2-diffutils" = "3.12.1"
-"conda:m2-gawk" = "5.3.2.1"
-"conda:m2-grep" = "2.22"
-"conda:m2-sed" = "4.9.1"
+"conda:m2-coreutils" = { version = "8.32.5", os = ["windows"] }
+"conda:m2-diffutils" = { version = "3.12.1", os = ["windows"] }
+"conda:m2-gawk" = { version = "5.3.2.1", os = ["windows"] }
+"conda:m2-grep" = { version = "2.22", os = ["windows"] }
+"conda:m2-sed" = { version = "4.9.1", os = ["windows"] }
 
 # winlibs standalone mingw-w64 GCC, prebuilt zip from the brechtsanders/winlibs_mingw GitHub releases.
 # The MSVCRT variant, not UCRT: Rust's x86_64-pc-windows-gnu std links msvcrt, and a ucrt-linked
@@ -26,6 +26,7 @@
 # win_gcc_bin var below stays valid (conftest's version_drift enforces).
 [tools."github:brechtsanders/winlibs_mingw"]
 matching = "winlibs-x86_64-posix-seh-gcc-16.1.0-mingw-w64msvcrt-14.0.0-r3.zip"
+os = ["windows"]
 version = "16.1.0posix-14.0.0-msvcrt-r3"
 
 # Rust toolchains: config.windows.toml's entries plus the x86_64-pc-windows-gnu target std.
@@ -33,12 +34,14 @@ version = "16.1.0posix-14.0.0-msvcrt-r3"
 # here -- keep in sync with config.windows.toml.
 [[tools.rust]]
 components = "clippy,rust-analyzer"
+os = ["windows"]
 profile = "minimal"
 targets = "wasm32-unknown-unknown,wasm32-wasip2,wasm32v1-none,x86_64-pc-windows-gnu"
 version = "stable-x86_64-pc-windows-gnullvm"
 
 [[tools.rust]]
 components = "rust-src,rustfmt"
+os = ["windows"]
 profile = "minimal"
 targets = "wasm32-unknown-unknown,wasm32-wasip2,wasm32v1-none,x86_64-pc-windows-gnu"
 version = "{{ vars.rust_nightly }}-x86_64-pc-windows-gnullvm"

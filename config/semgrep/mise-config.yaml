@@ -16,8 +16,7 @@ rules:
       include:
         - "/.mise/config.linux.toml"
         - "/.mise/config.macos.toml"
-        - "/.mise/config.mingw.toml"
-        - "/.mise/config.msvc.toml"
+        # The Windows target envs, config.mingw.toml and config.msvc.toml, are left out: every tool there takes the key.
         - "/.mise/config.windows.toml"
     # Match every TOML spelling of an `os` key.
     # Bare or quoted (`"os"`, `'os'`), at the start of a line however indented (a `[tools."..."]` table), after the

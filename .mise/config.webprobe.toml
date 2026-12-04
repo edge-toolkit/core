@@ -88,8 +88,12 @@ shell = "{{ vars.task_shell }}"
 # gives it glue for a bundler, wasm2js turns it into JavaScript under the name the glue imports it by, esbuild bundles
 # that with the page's script and the polyfills such a browser needs, and swc lowers the bundle to ES5. The polyfills
 # are published packages the legacy directory declares, installed from the root lockfile alone.
+#
+# A frozen install verifies every workspace importer, not only the filtered one, and `static` links the agent's
+# generated pkg/, so the agent is built first even though the page never loads it. Without it pnpm refuses with
+#   Linked workspace package "@edge-toolkit/et-ws-wasm-agent" (unknown) does not satisfy range "workspace:*"
 [tasks.build-gpu-probe-page-legacy]
-depends = ["build-gpu-probe-page-compat"]
+depends = ["build-gpu-probe-page-compat", "build-ws-wasm-agent"]
 description = "Build the GPU probe page's script as ES5, with no WebAssembly, into utilities/gpu-probe/static/legacy"
 run = """
 name=et_int_gpu_probe_web

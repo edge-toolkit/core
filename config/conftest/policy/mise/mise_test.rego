@@ -210,3 +210,17 @@ test_a_task_without_a_usage_spec_is_ignored if {
 	msgs := mise.deny with input as config(".mise/config.toml", task("plain", {"run": "cargo build"}))
 	count(msgs) == 0
 }
+
+# The Windows target envs require the os scope, so the general ban does not reach them.
+test_a_windows_target_env_needs_no_allowlist_for_its_scope if {
+	tools := {"tools": {"conda:nasm": {"version": "2.16.03", "os": ["windows"]}}}
+	msgs := mise.deny with input as config(".mise/config.msvc.toml", tools)
+	count(msgs) == 0
+}
+
+# Outside the Windows target envs the scope is still banned unless allowlisted.
+test_os_scope_outside_a_windows_target_env_still_needs_the_allowlist if {
+	tools := {"tools": {"conda:nasm": {"version": "2.16.03", "os": ["windows"]}}}
+	msgs := mise.deny with input as config(".mise/config.toml", tools)
+	reports(msgs, `tool "conda:nasm" is os-scoped`)
+}

@@ -3,6 +3,7 @@
 # `--all-namespaces`).
 package mise
 
+import data.mise_windows_env
 import data.paths
 
 is_mise(file) if startswith(file.path, ".mise/config")
@@ -279,9 +280,11 @@ allowed_os_scoped_tool := {
 }
 
 # A tool must not be os-scoped unless allowlisted, since every tool must work on every OS.
+# The Windows target envs are the exception, where the scope is required instead.
 deny contains msg if {
 	some file in paths.files
 	is_mise(file)
+	not file.path in mise_windows_env.windows_target_envs
 	some name, spec in file.contents.tools
 	is_object(spec)
 	spec.os

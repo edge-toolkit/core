@@ -79,9 +79,9 @@ jobs:
       # Compute the OS list here in the strategy block, where `github.*` IS in scope.
       # `matrix` context isn't available in job-level `if:`, so we compute the
       # OS list right here:
-      #   pull_request       -> ubuntu-24.04-arm + windows-latest
-      #                        (coverage.yaml runs every test on ubuntu-latest and
-      #                        macos-latest, so both are dispatch-only here; skip slow
+      #   pull_request       -> ubuntu-24.04-arm
+      #                        (coverage.yaml runs every test on ubuntu-latest, macos-latest
+      #                        and windows-latest, so those are dispatch-only here; skip slow
       #                        Intel Mac; ubuntu-26.04 + windows-11-arm are dispatch-only)
       #   workflow_dispatch  -> the OS picked in the dropdown, or all of them
       # The combos are emitted as a fully-formed list of `{os, timeout}`
@@ -109,9 +109,7 @@ jobs:
           || github.event.inputs.os == 'windows-latest' && '[{"os":"windows-latest","timeout":120}]'
           || github.event.inputs.os == 'windows-11-arm' && '[{"os":"windows-11-arm","timeout":60}]'
           )
-          || format('[{0},{1}]',
-          '{"os":"ubuntu-24.04-arm","timeout":50}',
-          '{"os":"windows-latest","timeout":120}')
+          || '[{"os":"ubuntu-24.04-arm","timeout":50}]'
           ) }}
     steps:
       - name: Checkout

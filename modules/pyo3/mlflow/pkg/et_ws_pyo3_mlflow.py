@@ -383,7 +383,7 @@ def _log_metrics(client, run_id: str, metrics: dict[str, Any], step: int) -> Non
     """Record metric values at one measurement step with a shared timestamp."""
     timestamp = int(time.time() * 1000)
     for key, value in metrics.items():
-        client.log_metric(run_id, str(key), float(value), timestamp=timestamp, step=step)
+        client.log_metric(run_id, key, float(value), timestamp=timestamp, step=step)
 
 
 def _log_artifact(client, run_id: str, artifact: dict[str, Any]) -> None:
