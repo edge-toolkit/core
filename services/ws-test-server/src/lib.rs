@@ -10,7 +10,7 @@
 
 use std::net::{Ipv6Addr, SocketAddr, TcpListener};
 use std::path::Path;
-use std::sync::Arc;
+use std::sync::{Arc, LazyLock};
 use std::time::Duration;
 
 use actix_web::dev::ServerHandle;
@@ -291,18 +291,27 @@ fn spawn_hub(
     test_server(&addrs, schemes, storage_dir, control)
 }
 
-/// The default module search paths, with the page module named outright.
+/// The default module search paths, with the page module named outright, resolved once per test process.
 ///
 /// The server has no default for which module it serves at `/` -- that is the deployment's business, and this
 /// stand-in is a deployment.
+///
+/// The defaults ask mise where each npm module is installed, which took about 2s a module on a Windows lane, so a hub
+/// restarted on the same port came back 10s after the first stopped. js-math1 waits 10s for its socket, and gave up
+/// first, failing with `Timeout waiting for WebSocket connection` and then `assertion failed: (left == right)` on
+/// `after` in `et-ws-web-runner::modules module_rejoins_a_restarted_hub_under_the_requested_id`, at
+/// `https://github.com/edge-toolkit/core/actions/runs/47414718972/job/145327455919` (msvc).
 #[expect(
     clippy::single_call_fn,
     reason = "names the stand-in deployment's modules apart from starting the hub"
 )]
 fn page_modules() -> ModulesConfig {
-    let mut modules_config = ModulesConfig::default();
-    modules_config.root = "@edge-toolkit/et-ws-server-static".to_string();
-    modules_config
+    static PAGE_MODULES: LazyLock<ModulesConfig> = LazyLock::new(|| {
+        let mut modules_config = ModulesConfig::default();
+        modules_config.root = "@edge-toolkit/et-ws-server-static".to_string();
+        modules_config
+    });
+    PAGE_MODULES.clone()
 }
 
 /// The [`TestServer`] for a hub serving on `addrs` under the page and websocket `schemes`.
