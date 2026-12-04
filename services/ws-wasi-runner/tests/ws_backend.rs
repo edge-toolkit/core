@@ -128,6 +128,11 @@ async fn a_dropped_backend_does_not_rejoin() {
     let server = et_ws_test_server::start_on(port);
     let mut config = hub(&server.ws_url);
     config.reconnect_timeout = None;
+    // A hub on a contended Windows coverage lane answered nothing for the whole of `ACK_TIMEOUT` after `start_on`
+    // returned, failing with `WsError::Transport("no et-connect-ack within 4.4959645s")` on the last attempt, at
+    // `https://github.com/edge-toolkit/core/actions/runs/47307080136/job/144952730586`; give its first ack the minute
+    // `start_on` says a start can take.
+    config.connect_ack_timeout = Some(Duration::from_mins(1));
     let backend = WsBackend::connect(&config).await.unwrap();
     server.stop().await;
     tokio::time::sleep(Duration::from_millis(500)).await;

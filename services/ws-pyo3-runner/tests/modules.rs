@@ -296,6 +296,7 @@ fn stops_once_evicted() -> Result<(), Box<dyn Error>> {
 fn fails_to_start_when_refused() -> Result<(), Box<dyn Error>> {
     let (port, _requests) = et_test_helpers::http_answering("403 Forbidden");
     let output = Command::new(env!("CARGO_BIN_EXE_et-ws-pyo3-runner"))
+        .current_dir(edge_toolkit::config::get_project_root())
         .env("RUNNER_MODULE", "echo")
         .env("PYO3_PYTHONPATH", colon_free(&module_dir("echo")))
         .env("WS_SERVER_URL", format!("ws://127.0.0.1:{port}/ws"))
@@ -607,8 +608,8 @@ fn published_module_dir(module: &str) -> PathBuf {
 
 /// `path` in the form a colon-separated `PYO3_PYTHONPATH` holds whole.
 ///
-/// On Windows that is `path` relative to the working directory the runner inherits from the test, which drops the
-/// drive letter; elsewhere the path is unchanged. A drive's administrative share, `\\localhost\C$\...`, would also
+/// On Windows that is `path` relative to the project root, which drops the drive letter, so a runner reading it has to
+/// be started there; elsewhere the path is unchanged. A drive's administrative share, `\\localhost\C$\...`, would also
 /// drop it, but a Windows container has no such share, so neither `echo` nor `edge_toolkit` resolved there and the
 /// runner failed with `ModuleNotFoundError: No module named 'edge_toolkit'` or fell back to fetching
 /// `/modules/echo/package.json` from the hub, at
@@ -617,18 +618,9 @@ fn colon_free(path: &Path) -> PathBuf {
     if !matches!(path.components().next(), Some(Component::Prefix(_))) {
         return path.to_path_buf();
     }
-    // nextest runs each test, and so the runner it spawns, in the crate's own directory.
-    let cwd = Path::new(env!("CARGO_MANIFEST_DIR"));
-    let shared = cwd
-        .components()
-        .zip(path.components())
-        .take_while(|(here, there)| here == there)
-        .count();
-    cwd.components()
-        .skip(shared)
-        .map(|_| Component::ParentDir)
-        .chain(path.components().skip(shared))
-        .collect()
+    path.strip_prefix(edge_toolkit::config::get_project_root())
+        .unwrap()
+        .to_path_buf()
 }
 
 /// Spawn the runner subprocess for `module`, pointed at `ws_url`, with `envs` set beside what every case sets.
@@ -647,6 +639,7 @@ fn spawn_runner(module: &str, module_dirs: &[PathBuf], ws_url: &str, envs: &[(&s
         .collect::<Vec<_>>()
         .join(":");
     Command::new(env!("CARGO_BIN_EXE_et-ws-pyo3-runner"))
+        .current_dir(edge_toolkit::config::get_project_root())
         .env("RUNNER_MODULE", module)
         .env("PYO3_PYTHONPATH", python_path)
         .env("WS_SERVER_URL", ws_url)

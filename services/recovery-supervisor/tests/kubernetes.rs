@@ -322,15 +322,13 @@ fn assert_restart_request(mut received: tokio::sync::mpsc::UnboundedReceiver<Str
 /// Start kubectl once, untimed, so the timed health command below does not pay for its cold first start.
 ///
 /// On the Windows lanes a cold kubectl spawned and then opened no connection within the whole 60s command deadline,
-/// failing with
-///
-/// ```text
-/// kubectl health failed after 60.018s; fixture_finished=false: kubectl process exceeded its deadline
-/// ```
-///
+/// failing with `kubectl health failed after 60.018s; fixture_finished=false: kubectl process exceeded its deadline`
 /// at `https://github.com/edge-toolkit/core/actions/runs/47287307368/job/144886990727` (msvc), while the same lane
 /// passed on the run before. Best-effort: a failure here only leaves the timed command cold, as it was.
-#[expect(clippy::single_call_fn, reason = "a distinct, named preparation step of the kubectl exchange test")]
+#[expect(
+    clippy::single_call_fn,
+    reason = "a distinct preparation step of the kubectl exchange test"
+)]
 fn warm_kubectl() {
     let _warmed = std::process::Command::new("kubectl")
         .args(["version", "--client"])

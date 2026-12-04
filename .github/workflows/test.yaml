@@ -204,7 +204,7 @@ jobs:
       id-token: write
     runs-on: windows-latest
     # Covers every step ceiling this job declares.
-    # Install 60 + prefetch 15 + build-modules 20 + tests 55 is 150, so a slow setup cannot have the job cancelled
+    # Install 45 + prefetch 15 + build-modules 20 + tests 70 is 150, so a slow setup cannot have the job cancelled
     # while the test step still has budget left. In practice msvc runs ~68m end to end; this only binds when
     # something is already pathological.
     timeout-minutes: 150
@@ -231,9 +231,10 @@ jobs:
           fetch-depth: 1
           persist-credentials: false
 
+      # Both compilers' installs took 14-17m when the test step's budget was last raised.
       - name: Install mise + tools
         uses: $/.github/actions/install-mise-tools
-        timeout-minutes: 60
+        timeout-minutes: 45
 
       # Restore the portable MSVC + Windows SDK that prefetch:msvc stages, so a hit never reaches Microsoft.
       # The stage is a pure function of config.msvc.toml -- the pinned script and its version flags live there --
@@ -268,8 +269,11 @@ jobs:
       # msvc does the most test work of any lane: it is the only Windows lane that builds and runs
       # et-ws-web-runner, which the gnullvm default excludes, so its 233 tests take far longer than that lane's
       # 20.9m. The other lanes sat at 22.8-29.3m against their own bounds when msvc hit this one.
+      # Raised again from 55 after a dependency update left the build cache cold: compiling took 30m37s and the
+      # tests 24m, cut off at test 1263 of 1282 in
+      # `https://github.com/edge-toolkit/core/actions/runs/47307079772/job/144952729161`.
       - name: Run tests
-        timeout-minutes: 55
+        timeout-minutes: 70
         run: mise run test
 
       - name: Upload Rust test results to flakiness.io (OIDC)
