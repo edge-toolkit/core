@@ -99,6 +99,12 @@ CARGO_TARGET_X86_64_PC_WINDOWS_GNU_LINKER = "{{ vars.win_gcc_bin_fwd }}/gcc.exe"
 CARGO_TARGET_X86_64_PC_WINDOWS_GNU_RUSTFLAGS = "-Cdlltool={{ vars.win_gcc_bin_fwd }}/dlltool.exe"
 CC_x86_64_pc_windows_gnu = "{{ vars.win_gcc_bin_fwd }}/gcc.exe"
 CXX_x86_64_pc_windows_gnu = "{{ vars.win_gcc_bin_fwd }}/g++.exe"
+# Stop the msys2 runtime rewriting the arguments one m2 tool passes another.
+# The m2-* packages resolve to builds on different msys2-runtime releases, and libffi-sys's `sh ./configure` mangled
+# the `expr` calls that parse its options, failing with
+#     configure: error: invalid package name: `0'
+# on `override (mingw)` at https://github.com/edge-toolkit/core/actions/runs/47338473477/job/145059831337.
+MSYS2_ARG_CONV_EXCL = "*"
 # Point the v8 crate's build script at the staged msvc prebuilts (fetched by prefetch:mingw).
 # Without these it 404s on the nonexistent windows-gnu release asset.
 RUSTY_V8_ARCHIVE = "{{ vars.rusty_v8_dir }}/{{ vars.rusty_v8_lib_gz }}"
