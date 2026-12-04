@@ -1,6 +1,8 @@
 import json
 import unittest
-from unittest.mock import patch
+from collections.abc import Iterator
+from contextlib import contextmanager
+from unittest.mock import AsyncMock, call, patch
 
 from pydemo1 import (
     config,
@@ -11,7 +13,17 @@ from pydemo1 import (
     reset_eye_capture,
     run,
 )
-from pydemo1.demo import EyeCaptureProcessor
+from pydemo1.demo import POLL_INTERVAL_MS, WS_CONNECT_TIMEOUT_MS, EyeCaptureProcessor
+
+
+@contextmanager
+def detected_eye_processor(timestamps: list[float]) -> Iterator[EyeCaptureProcessor]:
+    with patch("pydemo1.demo.time.monotonic", side_effect=timestamps):
+        processor = EyeCaptureProcessor()
+        analysis = processor.window.analyze()
+        analysis["misalignment"]["detected"] = True
+        with patch.object(processor.window, "analyze", return_value=analysis):
+            yield processor
 
 
 class FakePlatform:
@@ -19,6 +31,7 @@ class FakePlatform:
         self.state = "connecting"
         self.calls: list[str] = []
         self.cleaned = False
+        self.stopped = False
 
     def set_loading_message(self, message: str) -> None:
         self.calls.append(message)
@@ -42,9 +55,8 @@ class FakePlatform:
     async def capture(self) -> None:
         self.calls.append("capture")
 
-    @staticmethod
-    def should_stop() -> bool:
-        return False
+    def should_stop(self) -> bool:
+        return self.stopped
 
     def cleanup(self) -> None:
         self.cleaned = True
@@ -69,6 +81,7 @@ class DemoTests(unittest.TestCase):
         self.assertEqual(result["face_count"], 0)
         self.assertEqual(result["eye_count"], 0)
         self.assertEqual(result["capture_count"], 0)
+        self.assertIsNone(result["event_json"])
         payload = json.loads(result["results_json"])
         self.assertEqual(payload["faces"], [])
         self.assertIsNone(payload["analysis"])
@@ -98,6 +111,27 @@ class DemoTests(unittest.TestCase):
         self.assertEqual(event["type"], "et.pyeye1.eye_capture_failed")
         self.assertEqual(event["source"], "/modules/@edge-toolkit/et-ws-pydemo1")
 
+    def test_detection_capture_waits_for_consent_and_fires_once_per_episode(self) -> None:
+        faces: list[list[float]] = []
+        capture = {"faces": faces, "width": 1280, "height": 720, "upload_consent": False}
+        with detected_eye_processor([0.0, 1.0, 2.0, 3.0]) as processor:
+            without_consent = processor.process(capture)
+            capture["upload_consent"] = True
+            first_consented = processor.process(capture)
+            repeated = processor.process(capture)
+        self.assertEqual(without_consent["capture_count"], 0)
+        self.assertEqual(first_consented["capture_count"], 1)
+        self.assertEqual(repeated["capture_count"], 0)
+        event_json = first_consented["event_json"]
+        assert event_json is not None
+        event = json.loads(event_json)["event"]
+        self.assertTrue(event["data"]["analysis"]["misalignment"]["detected"])
+
+    def test_detection_and_periodic_captures_are_additive(self) -> None:
+        with detected_eye_processor([0.0, 5.1]) as processor:
+            result = processor.process({"faces": [], "width": 1280, "height": 720, "upload_consent": True})
+        self.assertEqual(result["capture_count"], 2)
+
     def test_eye_capture_stored_reuses_pyeye1_broadcast(self) -> None:
         broadcast = json.loads(eye_capture_stored_json("agent-1", "capture.png"))
         self.assertEqual(broadcast["type"], "et-broadcast-message")
@@ -114,6 +148,65 @@ class DemoRunTests(unittest.IsolatedAsyncioTestCase):
         self.assertIn("show", platform.calls)
         self.assertIn("capture", platform.calls)
         self.assertTrue(platform.cleaned)
+
+    async def test_cancellation_while_connecting_skips_models_and_cleans_up(self) -> None:
+        platform = FakePlatform()
+        platform.stopped = True
+        with patch.object(platform, "sleep", new_callable=AsyncMock) as sleep:
+            await run(platform)
+        sleep.assert_not_awaited()
+        self.assertEqual(platform.calls, ["Connecting to the local service...", "connect"])
+        self.assertTrue(platform.cleaned)
+
+    async def test_cancellation_after_connection_skips_models_and_cleans_up(self) -> None:
+        platform = FakePlatform()
+        platform.state = "connected"
+        platform.stopped = True
+        await run(platform)
+        self.assertEqual(platform.calls, ["Connecting to the local service...", "connect"])
+        self.assertTrue(platform.cleaned)
+
+    async def test_cancellation_during_model_loading_skips_capture_and_cleans_up(self) -> None:
+        platform = FakePlatform()
+
+        async def cancel_during_loading() -> None:
+            platform.calls.append("models")
+            platform.stopped = True
+
+        with patch.object(platform, "load_models", side_effect=cancel_during_loading) as load_models:
+            await run(platform)
+        load_models.assert_awaited_once()
+        self.assertIn("models", platform.calls)
+        self.assertNotIn("show", platform.calls)
+        self.assertNotIn("capture", platform.calls)
+        self.assertTrue(platform.cleaned)
+
+    async def test_connection_timeout_stops_polling_and_cleans_up(self) -> None:
+        platform = FakePlatform()
+        with (
+            patch.object(platform, "sleep", new_callable=AsyncMock) as sleep,
+            self.assertRaisesRegex(RuntimeError, "^WebSocket connection timed out$"),
+        ):
+            await run(platform)
+        expected_polls = WS_CONNECT_TIMEOUT_MS // POLL_INTERVAL_MS
+        self.assertEqual(sleep.await_args_list, [call(POLL_INTERVAL_MS)] * expected_polls)
+        self.assertNotIn("models", platform.calls)
+        self.assertNotIn("capture", platform.calls)
+        self.assertTrue(platform.cleaned)
+
+    async def test_setup_failure_propagates_and_cleans_up(self) -> None:
+        for operation in ("connect_ws", "load_models"):
+            with self.subTest(operation=operation):
+                platform = FakePlatform()
+                with (
+                    patch.object(platform, operation, side_effect=RuntimeError("setup failed")) as setup,
+                    self.assertRaisesRegex(RuntimeError, "^setup failed$"),
+                ):
+                    await run(platform)
+                setup.assert_awaited_once()
+                self.assertNotIn("show", platform.calls)
+                self.assertNotIn("capture", platform.calls)
+                self.assertTrue(platform.cleaned)
 
     async def test_capture_failure_still_cleans_up(self) -> None:
         platform = FakePlatform()

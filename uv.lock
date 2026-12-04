@@ -258,10 +258,22 @@ dependencies = [
     { name = "pyodide-http" },
 ]
 
+[package.dev-dependencies]
+dev = [
+    { name = "pytest" },
+    { name = "pytest-cov" },
+]
+
 [package.metadata]
 requires-dist = [
     { name = "et-rest-client", editable = "generated/python-rest" },
     { name = "pyodide-http" },
+]
+
+[package.metadata.requires-dev]
+dev = [
+    { name = "pytest" },
+    { name = "pytest-cov" },
 ]
 
 [[package]]
@@ -357,6 +369,20 @@ dev = [
 name = "et-ws-pymath1"
 version = "0.1.0"
 source = { editable = "modules/web/pymath1" }
+
+[package.dev-dependencies]
+dev = [
+    { name = "pytest" },
+    { name = "pytest-cov" },
+]
+
+[package.metadata]
+
+[package.metadata.requires-dev]
+dev = [
+    { name = "pytest" },
+    { name = "pytest-cov" },
+]
 
 [[package]]
 name = "et-ws-pyspeech1"

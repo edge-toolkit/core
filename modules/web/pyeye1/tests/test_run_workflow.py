@@ -177,6 +177,40 @@ class FailingInferencePlatform(FakePlatform):
 
 
 class RunWorkflowTests(unittest.IsolatedAsyncioTestCase):
+    async def test_sample_limit_stops_inference_and_reports_completion(self) -> None:
+        platform = FakePlatform(stop_after=100)
+        with (
+            patch.object(eye_detection, "MAX_SAMPLES", 2),
+            patch.object(eye_detection.time, "monotonic", return_value=0.0),
+        ):
+            await eye_detection.sample_loop(platform)
+        self.assertEqual(platform.infer_calls, 2)
+        self.assertIn("workflow finished automatically after 2 samples", platform.logs)
+        self.assertEqual(platform.statuses[-1], stopped_status())
+
+    async def test_runtime_limit_stops_before_inference(self) -> None:
+        platform = FakePlatform(stop_after=100)
+        with patch.object(eye_detection.time, "monotonic", side_effect=[0.0, 30.0, 30.0]):
+            await eye_detection.sample_loop(platform)
+        self.assertEqual(platform.infer_calls, 0)
+        self.assertIn("workflow finished automatically after 30 seconds", platform.logs)
+        self.assertEqual(platform.statuses[-1], stopped_status())
+
+    def test_screening_window_expires_old_samples_and_retains_the_crop(self) -> None:
+        window = eye_detection.ScreeningWindow(started_at=0.0)
+        faces = [synthetic_face()]
+        results = eye_detection.build_results(faces, 640.0, 480.0)
+        window.observe(faces, results, 640.0, 480.0, 0.0)
+        crop = window.crop
+        self.assertIsNotNone(crop)
+        self.assertEqual(len(window.history), 1)
+        window.observe([], [], 640.0, 480.0, eye_detection.ANALYSIS_WINDOW_MS / 1000.0)
+        self.assertEqual(len(window.history), 1)
+        window.observe([], [], 640.0, 480.0, eye_detection.ANALYSIS_WINDOW_MS / 1000.0 + 0.001)
+        self.assertEqual(len(window.history), 0)
+        self.assertEqual(window.crop, crop)
+        self.assertEqual(window.analyze()["samples"], 0)
+
     async def test_happy_path_drives_the_full_workflow(self) -> None:
         platform = FakePlatform(stop_after=5)
         # Analyze every loop iteration so the event path is exercised without waiting out real time.
