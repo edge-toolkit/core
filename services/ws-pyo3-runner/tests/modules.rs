@@ -215,16 +215,20 @@ async fn shuts_down_gracefully_on_timeout() -> Result<(), Box<dyn Error>> {
         .into_child();
 
     // The runner self-exits shortly after the 3s timeout; the outer bound only stops a regression from hanging
-    // the suite. `try_wait` polls without blocking the current-thread runtime.
+    // the suite. It covers the cold start too, which alone took ~29s on the Windows coverage lane, where a 30s
+    // bound failed with `Error: "runner did not shut down gracefully within 30s"` a second after the runner's
+    // first connect: `https://github.com/edge-toolkit/core/actions/runs/47242294572/job/144735909211`.
+    // `try_wait` polls without blocking the current-thread runtime.
+    let bound = REGISTRATION_BUDGET + RUNNER_EXIT_TIMEOUT;
     let start = std::time::Instant::now();
     let status = loop {
         if let Some(status) = runner.try_wait()? {
             break status;
         }
-        if start.elapsed() >= Duration::from_secs(30) {
+        if start.elapsed() >= bound {
             runner.kill()?;
             let _reaped = runner.wait()?;
-            return Err("runner did not shut down gracefully within 30s".into());
+            return Err(format!("runner did not shut down gracefully within {bound:?}").into());
         }
         tokio::time::sleep(Duration::from_millis(50)).await;
     };

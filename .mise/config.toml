@@ -129,7 +129,12 @@ ast-grep = "latest"
 cargo-binstall = "latest"
 "cargo:cargo-expand" = { version = "latest", os = ["linux", "macos"] }
 "cargo:open" = "latest"
-"cargo:wasm-opt" = { version = "latest", os = ["linux", "macos"] }
+# wasm-opt builds with macOS 10.15 as its minimum, since it runs only on the host.
+# binaryen uses std::filesystem, which Apple's libc++ offers from 10.15, above the 10.12 floor rustc keeps for
+# macos/x64, where the tool builds from source:
+#   binaryen/src/support/path.cpp:57:55: error: 'path' is unavailable: introduced in macOS 10.15
+# at https://github.com/edge-toolkit/core/actions/runs/47242294316/job/144735909356.
+"cargo:wasm-opt" = { version = "latest", os = ["linux", "macos"], install_env = { MACOSX_DEPLOYMENT_TARGET = "10.15" } }
 cmake = "latest"
 "conda:openssl" = "3"
 conftest = "latest"
@@ -3968,11 +3973,16 @@ alias = "cargo-nextest"
 description = "Run every Rust test via nextest (web-runner excluded on gnullvm)"
 run = """
 filter="$(mise run -q --output interleave mise-env-test-filter)"
+# The optional filterset narrows the run and composes with the language filter, since nextest ORs repeated `-E`s.
+if [ -n "${usage_filter:-}" ]; then
+  filter="($filter) and ($usage_filter)"
+fi
 # shellcheck disable=SC2086 # the excludes var is a space-joined flag list, split by design.
 set -- --workspace {{ vars.cargo_ws_excludes }}
 cargo nextest run --config-file config/nextest.toml --status-level skip -E "$filter" "$@"
 """
 shell = "{{ vars.task_shell }}"
+usage = 'arg "[filter]" help="nextest filterset the run must also match, e.g. \"not test(k3s)\""'
 
 # One package's tests, under the same runner config as the whole suite, for a caller that needs only that package's.
 [tasks.cargo-test-pkg]
@@ -4180,8 +4190,10 @@ shell = "{{ vars.task_shell_plain }}"
 depends = ["install-all"]
 description = "Fail if .mise/mise*.lock or .mise/locks/ differ from what a full install resolves"
 # The staged copy of each lockfile, from git's index, and the copy install-all left must list the same entries.
-# A lockfile git does not hold yet lists none. Both the sort and comm run in the C locale, so they agree on the order
-# comm needs its input in.
+# A lockfile git does not hold yet lists none. An entry listed by only one of the two copies is printed once by
+# `uniq -u`, which needs no process substitution: busybox-w32 ash, which runs the body on Windows, has none, and
+#   comm: /dev/fd/64: No such file or directory
+# aborted the task there before it said which entries differed.
 run = """
 entries=.mise/mise-lock-check.awk
 drift=""
@@ -4189,7 +4201,7 @@ for lock in .mise/mise*.lock; do
   staged=$( (git show ":$lock" 2>/dev/null || true) | goawk -f "$entries" | LC_ALL=C coreutils sort)
   resolved=$(goawk -f "$entries" "$lock" | LC_ALL=C coreutils sort)
   if [ "$staged" != "$resolved" ]; then
-    changed=$(LC_ALL=C coreutils comm -3 <(printf '%s\\n' "$staged") <(printf '%s\\n' "$resolved"))
+    changed=$(printf '%s\\n%s\\n' "$staged" "$resolved" | LC_ALL=C coreutils sort | LC_ALL=C coreutils uniq -u)
     drift=$(printf '%s\\n%s:\\n%s' "$drift" "$lock" "$changed")
   fi
 done

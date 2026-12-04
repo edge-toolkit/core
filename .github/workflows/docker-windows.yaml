@@ -232,7 +232,7 @@ jobs:
           skip="not test(k3s) and $scenarios and $gpu"
           # $args is a word-split flag list by design; do not quote it.
           # shellcheck disable=SC2086
-          docker run $args et-windows-test mise run cargo-test -- -E "$skip"
+          docker run $args et-windows-test mise run cargo-test "$skip"
 
       # The same report after the tests, on a failure too, since running out of disk is the failure it exists to show.
       - name: Report disk after cargo-test

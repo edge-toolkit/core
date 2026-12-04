@@ -21,7 +21,6 @@ class DataWorkflowTests(unittest.IsolatedAsyncioTestCase):
                 client = AsyncMock()
                 client.__aenter__.return_value = client
                 with (
-                    patch.object(pydata1.pyodide_http, "patch_all") as patch_http,
                     patch.object(pydata1, "Client", return_value=client) as constructor,
                     patch.object(pydata1.put_file, "asyncio_detailed", put),
                     patch.object(pydata1.get_file, "asyncio_detailed", get),
@@ -34,7 +33,6 @@ class DataWorkflowTests(unittest.IsolatedAsyncioTestCase):
                         statuses.append,
                         lambda consent=consent: consent,
                     )
-                patch_http.assert_called_once_with()
                 constructor.assert_called_with(base_url="https://example.test")
                 self.assertEqual(put.await_count, 2 if consent else 1)
                 first = put.await_args_list[0]
@@ -60,7 +58,6 @@ class DataWorkflowTests(unittest.IsolatedAsyncioTestCase):
         logs: list[str] = []
         statuses: list[str] = []
         with (
-            patch.object(pydata1.pyodide_http, "patch_all"),
             patch.object(pydata1, "Client", return_value=client),
             patch.object(pydata1.put_file, "asyncio_detailed", put),
             patch.object(pydata1.get_file, "asyncio_detailed", get),

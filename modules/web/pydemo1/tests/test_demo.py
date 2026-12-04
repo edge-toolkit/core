@@ -1,6 +1,6 @@
 import json
 import unittest
-from collections.abc import Iterator
+from collections.abc import Generator
 from contextlib import contextmanager
 from unittest.mock import AsyncMock, call, patch
 
@@ -17,7 +17,7 @@ from pydemo1.demo import POLL_INTERVAL_MS, WS_CONNECT_TIMEOUT_MS, EyeCaptureProc
 
 
 @contextmanager
-def detected_eye_processor(timestamps: list[float]) -> Iterator[EyeCaptureProcessor]:
+def detected_eye_processor(timestamps: list[float]) -> Generator[EyeCaptureProcessor]:
     with patch("pydemo1.demo.time.monotonic", side_effect=timestamps):
         processor = EyeCaptureProcessor()
         analysis = processor.window.analyze()
