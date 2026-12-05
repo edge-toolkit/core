@@ -540,9 +540,9 @@ url = "https://github.com/christianhelle/openapi2zig/releases/download/v0.6.2/op
 url_api = "https://api.github.com/repos/christianhelle/openapi2zig/releases/assets/714201724"
 
 [[tools."github:mstorsjo/llvm-mingw"]]
-version = "20261006"
+version = "20261117"
 backend = "github:mstorsjo/llvm-mingw"
-specifiers = ["20261006"]
+specifiers = ["20261117"]
 
 [tools."github:mstorsjo/llvm-mingw".options]
 asset_pattern = """
@@ -550,34 +550,34 @@ llvm-mingw-*-ucrt-{{ os(linux="ubuntu-22.04-", macos="macos-universal", windows=
 {%- if os() == "linux" %}{{ x86_64_arch }}{% endif %}{{ os(linux=".tar.xz", macos=".tar.xz", windows=".zip") }}"""
 
 [tools."github:mstorsjo/llvm-mingw"."platforms.linux-arm64"]
-checksum = "sha256:e77c4acfa44184f6b0c52b814d724ad63b2ecebb3c3f6f842c0846e717cbd23c"
+checksum = "sha256:6d9442ead9ace3b3e4c3389bfef69f93f873305e0705e6cc60978ac895320872"
 checksum_source = "mise-versions"
-url = "https://github.com/mstorsjo/llvm-mingw/releases/download/20261006/llvm-mingw-20261006-ucrt-ubuntu-22.04-aarch64.tar.xz"
-url_api = "https://api.github.com/repos/mstorsjo/llvm-mingw/releases/assets/618062372"
+url = "https://github.com/mstorsjo/llvm-mingw/releases/download/20261117/llvm-mingw-20261117-ucrt-ubuntu-22.04-aarch64.tar.xz"
+url_api = "https://api.github.com/repos/mstorsjo/llvm-mingw/releases/assets/764136965"
 
 [tools."github:mstorsjo/llvm-mingw"."platforms.linux-x64"]
-checksum = "sha256:5f9c6ed95b2d4bdb2869a488c5fd5857fbdabcf288a0aa3eb1da43f6a08d8ab4"
+checksum = "sha256:e7a15a49a2ea95e9f3d8a9d0cfabe5052a4b10fb4777cc54de5a8c27b64bb701"
 checksum_source = "mise-versions"
-url = "https://github.com/mstorsjo/llvm-mingw/releases/download/20261006/llvm-mingw-20261006-ucrt-ubuntu-22.04-x86_64.tar.xz"
-url_api = "https://api.github.com/repos/mstorsjo/llvm-mingw/releases/assets/618062377"
+url = "https://github.com/mstorsjo/llvm-mingw/releases/download/20261117/llvm-mingw-20261117-ucrt-ubuntu-22.04-x86_64.tar.xz"
+url_api = "https://api.github.com/repos/mstorsjo/llvm-mingw/releases/assets/764136968"
 
 [tools."github:mstorsjo/llvm-mingw"."platforms.macos-arm64"]
-checksum = "sha256:a7a19b11048e89372637d26279cdb7c430ed3cf8c1e224310421312bf986ebf6"
+checksum = "sha256:98d340bbb8d46b09ad6886ffba88bd9d5415e131c316de48e6bd7647377446aa"
 checksum_source = "mise-versions"
-url = "https://github.com/mstorsjo/llvm-mingw/releases/download/20261006/llvm-mingw-20261006-ucrt-macos-universal.tar.xz"
-url_api = "https://api.github.com/repos/mstorsjo/llvm-mingw/releases/assets/618062368"
+url = "https://github.com/mstorsjo/llvm-mingw/releases/download/20261117/llvm-mingw-20261117-ucrt-macos-universal.tar.xz"
+url_api = "https://api.github.com/repos/mstorsjo/llvm-mingw/releases/assets/764136971"
 
 [tools."github:mstorsjo/llvm-mingw"."platforms.macos-x64"]
-checksum = "sha256:a7a19b11048e89372637d26279cdb7c430ed3cf8c1e224310421312bf986ebf6"
+checksum = "sha256:98d340bbb8d46b09ad6886ffba88bd9d5415e131c316de48e6bd7647377446aa"
 checksum_source = "mise-versions"
-url = "https://github.com/mstorsjo/llvm-mingw/releases/download/20261006/llvm-mingw-20261006-ucrt-macos-universal.tar.xz"
-url_api = "https://api.github.com/repos/mstorsjo/llvm-mingw/releases/assets/618062368"
+url = "https://github.com/mstorsjo/llvm-mingw/releases/download/20261117/llvm-mingw-20261117-ucrt-macos-universal.tar.xz"
+url_api = "https://api.github.com/repos/mstorsjo/llvm-mingw/releases/assets/764136971"
 
 [tools."github:mstorsjo/llvm-mingw"."platforms.windows-x64"]
-checksum = "sha256:317492c456aa27ee607a5919f1d2d38dcdc1112516a24d0bf4b00d078f52d17a"
+checksum = "sha256:4d002e330a0f703625aa5ccbc37e96f8f824413e163bfc7336774aabd2c3a412"
 checksum_source = "mise-versions"
-url = "https://github.com/mstorsjo/llvm-mingw/releases/download/20261006/llvm-mingw-20261006-ucrt-x86_64.zip"
-url_api = "https://api.github.com/repos/mstorsjo/llvm-mingw/releases/assets/618062564"
+url = "https://github.com/mstorsjo/llvm-mingw/releases/download/20261117/llvm-mingw-20261117-ucrt-x86_64.zip"
+url_api = "https://api.github.com/repos/mstorsjo/llvm-mingw/releases/assets/764137177"
 
 [[tools."pipx:cpplint"]]
 version = "2.0.2"

@@ -383,26 +383,31 @@ llvm-mingw-*-ucrt-{{ os(linux="ubuntu-22.04-", macos="macos-universal", windows=
 
 [tools."github:mstorsjo/llvm-mingw"."platforms.linux-arm64"]
 checksum = "sha256:6d9442ead9ace3b3e4c3389bfef69f93f873305e0705e6cc60978ac895320872"
+checksum_source = "mise-versions"
 url = "https://github.com/mstorsjo/llvm-mingw/releases/download/20261117/llvm-mingw-20261117-ucrt-ubuntu-22.04-aarch64.tar.xz"
 url_api = "https://api.github.com/repos/mstorsjo/llvm-mingw/releases/assets/764136965"
 
 [tools."github:mstorsjo/llvm-mingw"."platforms.linux-x64"]
 checksum = "sha256:e7a15a49a2ea95e9f3d8a9d0cfabe5052a4b10fb4777cc54de5a8c27b64bb701"
+checksum_source = "mise-versions"
 url = "https://github.com/mstorsjo/llvm-mingw/releases/download/20261117/llvm-mingw-20261117-ucrt-ubuntu-22.04-x86_64.tar.xz"
 url_api = "https://api.github.com/repos/mstorsjo/llvm-mingw/releases/assets/764136968"
 
 [tools."github:mstorsjo/llvm-mingw"."platforms.macos-arm64"]
 checksum = "sha256:98d340bbb8d46b09ad6886ffba88bd9d5415e131c316de48e6bd7647377446aa"
+checksum_source = "mise-versions"
 url = "https://github.com/mstorsjo/llvm-mingw/releases/download/20261117/llvm-mingw-20261117-ucrt-macos-universal.tar.xz"
 url_api = "https://api.github.com/repos/mstorsjo/llvm-mingw/releases/assets/764136971"
 
 [tools."github:mstorsjo/llvm-mingw"."platforms.macos-x64"]
 checksum = "sha256:98d340bbb8d46b09ad6886ffba88bd9d5415e131c316de48e6bd7647377446aa"
+checksum_source = "mise-versions"
 url = "https://github.com/mstorsjo/llvm-mingw/releases/download/20261117/llvm-mingw-20261117-ucrt-macos-universal.tar.xz"
 url_api = "https://api.github.com/repos/mstorsjo/llvm-mingw/releases/assets/764136971"
 
 [tools."github:mstorsjo/llvm-mingw"."platforms.windows-x64"]
 checksum = "sha256:4d002e330a0f703625aa5ccbc37e96f8f824413e163bfc7336774aabd2c3a412"
+checksum_source = "mise-versions"
 url = "https://github.com/mstorsjo/llvm-mingw/releases/download/20261117/llvm-mingw-20261117-ucrt-x86_64.zip"
 url_api = "https://api.github.com/repos/mstorsjo/llvm-mingw/releases/assets/764137177"
 

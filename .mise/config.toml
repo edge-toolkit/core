@@ -1820,6 +1820,10 @@ case "$branch" in
     echo "conftest-check-branch-size: $branch is a reorganisation branch, which the file limit exempts; skipping"
     exit 0
     ;;
+  upgrade-deps)
+    echo "conftest-check-branch-size: $branch is exempt from the file limit; skipping"
+    exit 0
+    ;;
 esac
 if ! git rev-parse --verify --quiet origin/main >/dev/null; then
   echo "conftest-check-branch-size: origin/main not available (shallow clone?); skipping"

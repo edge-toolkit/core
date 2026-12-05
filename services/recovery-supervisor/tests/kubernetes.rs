@@ -20,6 +20,9 @@ use tokio::io::{AsyncReadExt as _, AsyncWriteExt as _};
 use tokio::net::{TcpListener, TcpStream};
 use tracing::subscriber::set_default;
 
+/// How long the untimed kubectl warm-up may take before it is abandoned; twice the command deadline it prepares for.
+const WARM_KUBECTL_BUDGET: Duration = Duration::from_secs(120);
+
 const DEPENDENCY_HEALTH: [(&str, Health); 8] = [
     ("storage", Health::Ready),
     ("storage-empty", Health::Unready),
@@ -322,19 +325,32 @@ fn assert_restart_request(mut received: tokio::sync::mpsc::UnboundedReceiver<Str
 /// Start kubectl once, untimed, so the timed health command below does not pay for its cold first start.
 ///
 /// On the Windows lanes a cold kubectl spawned and then opened no connection within the whole 60s command deadline,
-/// failing with `kubectl health failed after 60.018s; fixture_finished=false: kubectl process exceeded its deadline`
-/// at `https://github.com/edge-toolkit/core/actions/runs/47287307368/job/144886990727` (msvc), while the same lane
-/// passed on the run before. Best-effort: a failure here only leaves the timed command cold, as it was.
+/// failing with `kubectl health failed after 60.018s; fixture_finished=false: kubectl process exceeded its deadline` at
+/// `https://github.com/edge-toolkit/core/actions/runs/47287307368/job/144886990727` (msvc), while the same lane passed
+/// on the run before. Best-effort: a failure here only leaves the timed command cold, as it was, and a start that
+/// outlasts `WARM_KUBECTL_BUDGET` is killed and reaped so it cannot hold the test until the job times out.
 #[expect(
     clippy::single_call_fn,
     reason = "a distinct preparation step of the kubectl exchange test"
 )]
 fn warm_kubectl() {
-    let _warmed = std::process::Command::new("kubectl")
+    let Ok(mut child) = std::process::Command::new("kubectl")
         .args(["version", "--client"])
         .stdout(std::process::Stdio::null())
         .stderr(std::process::Stdio::null())
-        .status();
+        .spawn()
+    else {
+        return;
+    };
+    let started = Instant::now();
+    while started.elapsed() < WARM_KUBECTL_BUDGET {
+        if !matches!(child.try_wait(), Ok(None)) {
+            return;
+        }
+        std::thread::sleep(Duration::from_millis(100));
+    }
+    let _killed = child.kill();
+    let _reaped = child.wait();
 }
 
 /// Keep credentials isolated while making kubeconfig preparation distinct from the timed command exchange.
