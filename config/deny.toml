@@ -189,7 +189,7 @@ ignore = [
   # zstd 0.13.2 / zstd-safe 7.3.0 -- the zstd entries below share one blocker, so it is described once, here.
   # The fixes are only in zstd 0.14.3 and zstd-safe 8.2.0, and Cargo.lock pins those for every consumer that
   # accepts them (actix-http, compression-codecs, tonic). Two cannot: deno_node pins `zstd = "=0.13.2"` by equality
-  # through its newest release, 0.198.0, and wasmtime-internal-cache requires ^0.13 through 50.0.1. cargo-deny
+  # through its newest release, 0.198.0, and wasmtime-internal-cache requires ^0.13 through 50.0.4. cargo-deny
   # ignores by id only, so these also mute the patched 0.14 copy -- re-check it when touching them. All of them go
   # when both move to zstd 0.14. Our resolution enables zstd-safe's arrays,legacy,std,zdict_builder features only
   # (`cargo tree -i zstd-safe@7.3.0 -e features`); `experimental`, `seekable` and `zstdmt` are all off.
