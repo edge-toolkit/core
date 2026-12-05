@@ -46,7 +46,7 @@ asset_pattern = """{% raw %}llvm-mingw-*-ucrt-{{ os(linux="ubuntu-22.04-", macos
 {%- if os() == "linux" %}{{ x86_64_arch }}{% endif %}{{ os(linux=".tar.xz", macos=".tar.xz", windows=".zip") }}
 {%- endraw -%}
 """
-version = "20261117"
+version = "20261006"
 
 [vars]
 # Shell helper resolving a conda tool's real executable, for the tasks below to source before using one.
