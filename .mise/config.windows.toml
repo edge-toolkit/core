@@ -183,13 +183,13 @@ m2_make_bin = '{{ vars.mise_installs }}\conda-m2-make\4.4.1.2\Library\usr\bin'
 # Maven's bin dir lives nested at `apache-maven-X.Y.Z/bin/` inside its install.
 # mise's bin auto-discovery walks into this subdir on Linux/macOS but not on Windows, so `mvn` isn't on PATH
 # without an explicit entry. Pinned to the config.java.toml [tools] maven version -- bump both together.
-maven_bin = '{{ vars.mise_installs }}\maven\3.10.0\apache-maven-3.10.0\bin'
+maven_bin = '{{ vars.mise_installs }}\maven\3.10.2\apache-maven-3.10.2\bin'
 # Gradle's bin dir lives nested at `gradle-X.Y.Z/bin/` inside its install, the same shape as maven above.
 # mise's Windows bin discovery misses it (it also expects a `gradle.exe` that Gradle doesn't ship). Pinned to
 # the config.kotlin.toml [tools] gradle version -- bump both together. Consumed by the kotlin env's GRADLE env
 # var only; deliberately NOT added to `_.path`, because the dir holds the extensionless Unix `gradle` script
 # side-by-side with `gradle.bat`, and busybox bash would resolve the Unix script first (the mvn pathology).
-gradle_bin = '{{ vars.mise_installs }}\gradle\9.8.2\gradle-9.8.2\bin'
+gradle_bin = '{{ vars.mise_installs }}\gradle\9.9.3\gradle-9.9.3\bin'
 # conda:libclang's binary dir, for the LIBCLANG_PATH below.
 # Pinned to the [tools] version above -- bump both together (conftest's version_drift enforces).
 win_libclang = '{{ vars.mise_installs }}\conda-libclang\22.1.8\Library\bin'

@@ -114,7 +114,7 @@ Changelog 1.1.0.
   a runner built without the feature. The new `wasi-lidar1` module reads the COIN-D6 lidar on Hiwonder's MentorPi
   robot through the port lent as `lidar`, storing each revolution as `lidar-scan.json` in its agent's bucket. The new
   `et-lidar` crate decodes the COIN-D6's serial stream, `no_std` for a board, and encodes its packets for a simulated
-  lidar such as the one `et_ws_test_server::lidar` serves.
+  lidar.
 - Three pyo3 modules read Hiwonder's MentorPi robot, each from a worker thread its `init` starts, storing the latest
   of what it reads in its agent's bucket. `pyo3-lidar1` stores the same `lidar-scan.json` as `wasi-lidar1`;
   `pyo3-imu1` reads the IMU on the robot's controller board, from the port `SERIAL_PORTS_CONTROLLER` names, as
@@ -248,7 +248,7 @@ Changelog 1.1.0.
   delivery between them. An agent on any hub lists, messages, broadcasts to and acknowledges agents on every other,
   uploads to storage through any hub, and can reconnect to a different hub without losing what was queued for it.
   The default, `local`, behaves as before. In NATS mode the `WS_AGENT_REGISTRY` file is neither read nor written. The
-  new `et-hub-backplane` crate holds the NATS side, and `et-test-nats` starts a throwaway broker for tests.
+  new `et-hub-backplane` crate holds the NATS side.
 - A scenario can run a hub on more than one machine: `services.hub.machines` lists them, the server among them. Each
   runner joins the hub on its own machine, or the server's when its machine runs none. Every format then also runs a
   NATS server and a rustfs object store on the server, which the hubs share as their backplane and their agent
@@ -269,6 +269,9 @@ Changelog 1.1.0.
 
 ### Changed
 
+- **Breaking:** the OpenTelemetry crates are on 0.33 (`opentelemetry`, `opentelemetry_sdk`, `opentelemetry-otlp` and
+  the rest of the family) and `tracing-opentelemetry` on 0.34. `et-otlp`'s `OtelHandles` providers are now the 0.33
+  types, so a consumer that touches them moves its own OpenTelemetry dependencies to 0.33.
 - **Breaking:** `et-ws-wasi-runner`'s `HostState::wgpu_instance` is a `OnceLock<Arc<wgpu_core::global::Global>>`,
   created on the first `wasi:webgpu` use rather than with the store, so a guest that never touches WebGPU never
   initialises a GPU backend. Code that read the field as an `Arc` reads `wgpu_instance.get()`, which is `None` until

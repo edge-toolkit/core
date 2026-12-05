@@ -37,7 +37,7 @@ tokio = { workspace = true, features = ["macros", "net", "rt", "time"] }
 tokio-tungstenite = { workspace = true, features = ["connect"] }
 # Same TracingLogger setup as the real ws-server.
 # So tests that init OTLP in-process see server-side spans parented on the propagated traceparent.
-tracing-actix-web = { workspace = true, features = ["opentelemetry_0_32"] }
+tracing-actix-web = { workspace = true, features = ["opentelemetry_0_33"] }
 
 [dev-dependencies]
 core_affinity.workspace = true

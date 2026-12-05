@@ -33,7 +33,7 @@ default = ["modules", "otlp", "qr", "storage", "tls", "tls-self-signed", "tty-im
 modules = ["dep:et-modules-service"]
 ## Exports traces and logs over OTLP when `OTLP_*` is configured.
 ## Each request span is parented on the caller's W3C `traceparent`.
-otlp = ["dep:et-otlp", "et-ws-service/otel", "tracing-actix-web/opentelemetry_0_32"]
+otlp = ["dep:et-otlp", "et-ws-service/otel", "tracing-actix-web/opentelemetry_0_33"]
 ## Prints the advertised URL as a terminal QR code at startup, for phones joining the hub.
 qr = ["dep:qr2term"]
 ## Per-agent file storage under `/storage`, backed by any `object_store` URL.

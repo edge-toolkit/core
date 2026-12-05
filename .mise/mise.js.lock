@@ -60,7 +60,7 @@ url = "https://github.com/oxc-project/oxc/releases/download/apps_v1.73.0/oxlint-
 
 [[tools."npm:@asyncapi/generator"]]
 version = "3.5.2"
-aube = { path = "locks/mise.js/npm-asyncapi-generator/3.5.2~39db1ca7", digest = "sha256:302c87b208debd9db47b1ee614ad0409e0b25a282492d56f5167810355f0cfad" }
+aube = { path = "locks/mise.js/npm-asyncapi-generator/3.5.2~39db1ca7", digest = "sha256:e4432a6e155482e56294d10b799429c6fe5407477e4e410bdd3c2a430b1764f3" }
 backend = "npm:@asyncapi/generator"
 specifiers = ["latest"]
 

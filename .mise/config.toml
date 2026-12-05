@@ -156,8 +156,9 @@ taplo = "latest"
 watchexec = "latest"
 # ripgrep (rg): the Rust grep that tasks use in place of the host's grep.
 ripgrep = "latest"
-# Apple Silicon resource monitor (CPU/GPU/ANE/power) for the o2-macmon task; macOS-only, so os-scoped.
-"github:vladkens/macmon" = { version = "0.7.2", os = ["macos"] }
+# Apple Silicon resource monitor (CPU/GPU/ANE/power) for the o2-macmon task.
+# It reads only Apple Silicon counters and publishes only an arm64 build, so it is os-scoped to macos/arm64.
+"github:vladkens/macmon" = { version = "0.12.1", os = ["macos/arm64"] }
 # NVIDIA GPU Prometheus exporter (nvidia-smi) for the o2-nvidia task; Linux-only, so os-scoped.
 # Windows GPU coverage is windows_exporter's gpu collector; Apple Silicon is macmon.
 "github:utkuozdemir/nvidia_gpu_exporter" = { version = "1.17.0", os = ["linux"] }
@@ -1788,6 +1789,21 @@ shell = "{{ vars.task_shell }}"
 [tasks.conftest-check-dockerignore]
 description = "Check .dockerignore keeps every top-level Markdown file out of the Docker build context (conftest)"
 run = "conftest test --combine --parser ignore --namespace dockerignore -p config/conftest/policy .dockerignore"
+
+# CHANGELOG.md, held to naming only crates a consumer can build on.
+# `--parser ignore` because Markdown has no parser; it hands the file over as its lines, which is all this reads.
+[tasks.conftest-check-changelog]
+description = "Check CHANGELOG.md names no internal or test-support crate (conftest)"
+run = """
+# Skip where CHANGELOG.md is absent, as it is when `check` runs inside an image.
+# It is a top-level Markdown file, which the docker build context excludes; the native check lanes enforce it.
+if [ ! -f CHANGELOG.md ]; then
+  echo "conftest-check-changelog: CHANGELOG.md absent (docker build context); skipping -- native lanes enforce it"
+  exit 0
+fi
+conftest test --combine --parser ignore --namespace changelog -p config/conftest/policy CHANGELOG.md
+"""
+shell = "{{ vars.task_shell }}"
 
 [tasks.conftest-check-generated-trees]
 description = "Cross-check config/generated-trees.toml against the linter configs it governs (conftest)"

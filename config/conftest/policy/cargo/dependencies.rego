@@ -58,6 +58,82 @@ deny contains msg if {
 	msg := $"{path}: depends on internal crate \"{pkg}\"; no crate may depend on an int- crate"
 }
 
+# A test-support crate is `et-test-*`, or any other `et-` crate with `test` as a word of its name.
+# `et-ws-test-server` is the one of the second kind.
+is_test_support_crate(name) if regex.match(`^et-(?:[a-z0-9]+-)*test(?:-[a-z0-9]+)*$`, name)
+
+# Every dependency a member crate takes outside a dev table, as [path, crate, name, spec].
+non_dev_dep contains [file.path, file.contents.package.name, name, spec] if {
+	some file in paths.files
+	is_member(file)
+	some table in {"dependencies", "build-dependencies"}
+	some name, spec in file.contents[table]
+}
+
+non_dev_dep contains [file.path, file.contents.package.name, name, spec] if {
+	some file in paths.files
+	is_member(file)
+	some tgt in file.contents.target
+	some table in {"dependencies", "build-dependencies"}
+	some name, spec in tgt[table]
+}
+
+# A test-support crate may be only a dev-dependency, except of another test-support crate.
+# Those crates carry no compatibility guarantee and exist only to build this repo's tests, so one in a normal or build
+# table would ship test scaffolding in the dependent's graph and tie its published API to crates that may change at
+# any time.
+deny contains msg if {
+	some [path, crate, name, spec] in non_dev_dep
+	pkg := dep_package(name, spec)
+	is_test_support_crate(pkg)
+	not is_test_support_crate(crate)
+	msg := $"{path}: test-support crate \"{pkg}\" may only be a dev-dependency of \"{crate}\""
+}
+
+# Features of published crates that exist only for tests, by crate.
+dev_only_features := {"et-rest-client": {"mock"}}
+
+# The features a dependency spec turns on.
+spec_features(spec) := {f | some f in spec.features} if is_object(spec)
+
+# A test-only feature may be turned on only from a dev table.
+deny contains msg if {
+	some [path, _, name, spec] in non_dev_dep
+	pkg := dep_package(name, spec)
+	some feature in (spec_features(spec) & dev_only_features[pkg])
+	msg := $"{path}: test-only feature \"{pkg}/{feature}\" may only be enabled from a dev table"
+}
+
+# A test-only feature must not be set on the root workspace entry.
+# Every table inherits that entry, so a feature set there reaches normal dependencies too.
+deny contains msg if {
+	some file in paths.files
+	file.path == "Cargo.toml"
+	some name, spec in file.contents.workspace.dependencies
+	pkg := dep_package(name, spec)
+	some feature in (spec_features(spec) & dev_only_features[pkg])
+	msg := $"Cargo.toml: test-only feature \"{pkg}/{feature}\" must not be set on the workspace entry"
+}
+
+# A crate's own `[features]` can also turn one on, through a `<dep>/<feature>` or `<dep>?/<feature>` entry.
+# Cargo only lets those name a normal dependency, so any such entry outside the crate that owns the feature counts.
+deny contains msg if {
+	some file in paths.files
+	is_member(file)
+	some enables in file.contents.features
+	some entry in enables
+	parts := split(entry, "/")
+	count(parts) == 2
+	key := trim_suffix(parts[0], "?")
+	some [path, name, spec] in dep
+	path == file.path
+	name == key
+	pkg := dep_package(name, spec)
+	pkg != file.contents.package.name
+	parts[1] in dev_only_features[pkg]
+	msg := $"{path}: test-only feature \"{pkg}/{parts[1]}\" may only be enabled from a dev table"
+}
+
 # Crates written to be used outside this repository, which therefore take no dependency on this repo's own `et-` ones.
 # Pulling one in would drag this project's internals into every consumer's build.
 standalone_crates := {"et-actix-web-config"}
