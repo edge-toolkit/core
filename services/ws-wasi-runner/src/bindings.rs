@@ -233,8 +233,11 @@ pub mod et {
                 #[component(name = "disconnected")]
                 Disconnected,
             }
-            impl core::fmt::Debug for AgentConnectionState {
-                fn fmt(&self, f: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {
+            impl ::core::fmt::Debug for AgentConnectionState {
+                fn fmt(
+                    &self,
+                    f: &mut ::core::fmt::Formatter<'_>,
+                ) -> ::core::fmt::Result {
                     match self {
                         AgentConnectionState::Connected => {
                             f.debug_tuple("AgentConnectionState::Connected").finish()
@@ -267,8 +270,11 @@ pub mod et {
                 #[component(name = "reconnected")]
                 Reconnected,
             }
-            impl core::fmt::Debug for ConnectStatus {
-                fn fmt(&self, f: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {
+            impl ::core::fmt::Debug for ConnectStatus {
+                fn fmt(
+                    &self,
+                    f: &mut ::core::fmt::Formatter<'_>,
+                ) -> ::core::fmt::Result {
                     match self {
                         ConnectStatus::Assigned => {
                             f.debug_tuple("ConnectStatus::Assigned").finish()
@@ -303,8 +309,11 @@ pub mod et {
                 #[component(name = "broadcast")]
                 Broadcast,
             }
-            impl core::fmt::Debug for MessageDeliveryStatus {
-                fn fmt(&self, f: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {
+            impl ::core::fmt::Debug for MessageDeliveryStatus {
+                fn fmt(
+                    &self,
+                    f: &mut ::core::fmt::Formatter<'_>,
+                ) -> ::core::fmt::Result {
                     match self {
                         MessageDeliveryStatus::Delivered => {
                             f.debug_tuple("MessageDeliveryStatus::Delivered").finish()
@@ -343,8 +352,11 @@ pub mod et {
                 #[component(name = "broadcast")]
                 Broadcast,
             }
-            impl core::fmt::Debug for MessageScope {
-                fn fmt(&self, f: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {
+            impl ::core::fmt::Debug for MessageScope {
+                fn fmt(
+                    &self,
+                    f: &mut ::core::fmt::Formatter<'_>,
+                ) -> ::core::fmt::Result {
                     match self {
                         MessageScope::Direct => {
                             f.debug_tuple("MessageScope::Direct").finish()
@@ -384,8 +396,11 @@ pub mod et {
                 #[component(name = "ipv6")]
                 Ipv6((u16, u16, u16, u16, u16, u16, u16, u16)),
             }
-            impl core::fmt::Debug for IpAddress {
-                fn fmt(&self, f: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {
+            impl ::core::fmt::Debug for IpAddress {
+                fn fmt(
+                    &self,
+                    f: &mut ::core::fmt::Formatter<'_>,
+                ) -> ::core::fmt::Result {
                     match self {
                         IpAddress::Ipv4(e) => {
                             f.debug_tuple("IpAddress::Ipv4").field(e).finish()
@@ -417,8 +432,11 @@ pub mod et {
                 #[component(name = "state")]
                 pub state: AgentConnectionState,
             }
-            impl core::fmt::Debug for AgentSummary {
-                fn fmt(&self, f: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {
+            impl ::core::fmt::Debug for AgentSummary {
+                fn fmt(
+                    &self,
+                    f: &mut ::core::fmt::Formatter<'_>,
+                ) -> ::core::fmt::Result {
                     f.debug_struct("AgentSummary")
                         .field("agent-id", &self.agent_id)
                         .field("last-known-ip", &self.last_known_ip)
@@ -453,8 +471,11 @@ pub mod et {
                 #[component(name = "type")]
                 pub type_: wasmtime::component::__internal::String,
             }
-            impl core::fmt::Debug for CloudEvent {
-                fn fmt(&self, f: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {
+            impl ::core::fmt::Debug for CloudEvent {
+                fn fmt(
+                    &self,
+                    f: &mut ::core::fmt::Formatter<'_>,
+                ) -> ::core::fmt::Result {
                     f.debug_struct("CloudEvent")
                         .field("data", &self.data)
                         .field("id", &self.id)
@@ -482,8 +503,11 @@ pub mod et {
                 #[component(name = "agent-id")]
                 pub agent_id: Option<wasmtime::component::__internal::String>,
             }
-            impl core::fmt::Debug for ConnectPayload {
-                fn fmt(&self, f: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {
+            impl ::core::fmt::Debug for ConnectPayload {
+                fn fmt(
+                    &self,
+                    f: &mut ::core::fmt::Formatter<'_>,
+                ) -> ::core::fmt::Result {
                     f.debug_struct("ConnectPayload")
                         .field("agent-id", &self.agent_id)
                         .finish()
@@ -508,8 +532,11 @@ pub mod et {
                 #[component(name = "timestamp")]
                 pub timestamp: wasmtime::component::__internal::String,
             }
-            impl core::fmt::Debug for AlivePayload {
-                fn fmt(&self, f: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {
+            impl ::core::fmt::Debug for AlivePayload {
+                fn fmt(
+                    &self,
+                    f: &mut ::core::fmt::Formatter<'_>,
+                ) -> ::core::fmt::Result {
                     f.debug_struct("AlivePayload")
                         .field("timestamp", &self.timestamp)
                         .finish()
@@ -534,8 +561,11 @@ pub mod et {
                 #[component(name = "to-agent-id")]
                 pub to_agent_id: wasmtime::component::__internal::String,
             }
-            impl core::fmt::Debug for SendAgentMessagePayload {
-                fn fmt(&self, f: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {
+            impl ::core::fmt::Debug for SendAgentMessagePayload {
+                fn fmt(
+                    &self,
+                    f: &mut ::core::fmt::Formatter<'_>,
+                ) -> ::core::fmt::Result {
                     f.debug_struct("SendAgentMessagePayload")
                         .field("message", &self.message)
                         .field("to-agent-id", &self.to_agent_id)
@@ -561,8 +591,11 @@ pub mod et {
                 #[component(name = "message")]
                 pub message: wasmtime::component::__internal::String,
             }
-            impl core::fmt::Debug for BroadcastMessagePayload {
-                fn fmt(&self, f: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {
+            impl ::core::fmt::Debug for BroadcastMessagePayload {
+                fn fmt(
+                    &self,
+                    f: &mut ::core::fmt::Formatter<'_>,
+                ) -> ::core::fmt::Result {
                     f.debug_struct("BroadcastMessagePayload")
                         .field("message", &self.message)
                         .finish()
@@ -587,8 +620,11 @@ pub mod et {
                 #[component(name = "message-id")]
                 pub message_id: wasmtime::component::__internal::String,
             }
-            impl core::fmt::Debug for MessageAckPayload {
-                fn fmt(&self, f: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {
+            impl ::core::fmt::Debug for MessageAckPayload {
+                fn fmt(
+                    &self,
+                    f: &mut ::core::fmt::Formatter<'_>,
+                ) -> ::core::fmt::Result {
                     f.debug_struct("MessageAckPayload")
                         .field("message-id", &self.message_id)
                         .finish()
@@ -613,8 +649,11 @@ pub mod et {
                 #[component(name = "event")]
                 pub event: CloudEvent,
             }
-            impl core::fmt::Debug for ClientEventPayload {
-                fn fmt(&self, f: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {
+            impl ::core::fmt::Debug for ClientEventPayload {
+                fn fmt(
+                    &self,
+                    f: &mut ::core::fmt::Formatter<'_>,
+                ) -> ::core::fmt::Result {
                     f.debug_struct("ClientEventPayload")
                         .field("event", &self.event)
                         .finish()
@@ -639,8 +678,11 @@ pub mod et {
                 #[component(name = "content")]
                 pub content: wasmtime::component::__internal::String,
             }
-            impl core::fmt::Debug for RelayTextPayload {
-                fn fmt(&self, f: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {
+            impl ::core::fmt::Debug for RelayTextPayload {
+                fn fmt(
+                    &self,
+                    f: &mut ::core::fmt::Formatter<'_>,
+                ) -> ::core::fmt::Result {
                     f.debug_struct("RelayTextPayload")
                         .field("content", &self.content)
                         .finish()
@@ -665,8 +707,11 @@ pub mod et {
                 #[component(name = "content")]
                 pub content: wasmtime::component::__internal::Vec<u8>,
             }
-            impl core::fmt::Debug for RelayBinaryPayload {
-                fn fmt(&self, f: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {
+            impl ::core::fmt::Debug for RelayBinaryPayload {
+                fn fmt(
+                    &self,
+                    f: &mut ::core::fmt::Formatter<'_>,
+                ) -> ::core::fmt::Result {
                     f.debug_struct("RelayBinaryPayload")
                         .field("content", &self.content)
                         .finish()
@@ -693,8 +738,11 @@ pub mod et {
                 #[component(name = "status")]
                 pub status: ConnectStatus,
             }
-            impl core::fmt::Debug for ConnectAckPayload {
-                fn fmt(&self, f: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {
+            impl ::core::fmt::Debug for ConnectAckPayload {
+                fn fmt(
+                    &self,
+                    f: &mut ::core::fmt::Formatter<'_>,
+                ) -> ::core::fmt::Result {
                     f.debug_struct("ConnectAckPayload")
                         .field("agent-id", &self.agent_id)
                         .field("status", &self.status)
@@ -720,8 +768,11 @@ pub mod et {
                 #[component(name = "agents")]
                 pub agents: wasmtime::component::__internal::Vec<AgentSummary>,
             }
-            impl core::fmt::Debug for ListAgentsResponsePayload {
-                fn fmt(&self, f: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {
+            impl ::core::fmt::Debug for ListAgentsResponsePayload {
+                fn fmt(
+                    &self,
+                    f: &mut ::core::fmt::Formatter<'_>,
+                ) -> ::core::fmt::Result {
                     f.debug_struct("ListAgentsResponsePayload")
                         .field("agents", &self.agents)
                         .finish()
@@ -754,8 +805,11 @@ pub mod et {
                 #[component(name = "server-received-at")]
                 pub server_received_at: wasmtime::component::__internal::String,
             }
-            impl core::fmt::Debug for AgentMessagePayload {
-                fn fmt(&self, f: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {
+            impl ::core::fmt::Debug for AgentMessagePayload {
+                fn fmt(
+                    &self,
+                    f: &mut ::core::fmt::Formatter<'_>,
+                ) -> ::core::fmt::Result {
                     f.debug_struct("AgentMessagePayload")
                         .field("from-agent-id", &self.from_agent_id)
                         .field("message", &self.message)
@@ -788,8 +842,11 @@ pub mod et {
                 #[component(name = "status")]
                 pub status: MessageDeliveryStatus,
             }
-            impl core::fmt::Debug for MessageStatusPayload {
-                fn fmt(&self, f: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {
+            impl ::core::fmt::Debug for MessageStatusPayload {
+                fn fmt(
+                    &self,
+                    f: &mut ::core::fmt::Formatter<'_>,
+                ) -> ::core::fmt::Result {
                     f.debug_struct("MessageStatusPayload")
                         .field("detail", &self.detail)
                         .field("message-id", &self.message_id)
@@ -818,8 +875,11 @@ pub mod et {
                 #[component(name = "message-id")]
                 pub message_id: Option<wasmtime::component::__internal::String>,
             }
-            impl core::fmt::Debug for InvalidPayload {
-                fn fmt(&self, f: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {
+            impl ::core::fmt::Debug for InvalidPayload {
+                fn fmt(
+                    &self,
+                    f: &mut ::core::fmt::Formatter<'_>,
+                ) -> ::core::fmt::Result {
                     f.debug_struct("InvalidPayload")
                         .field("detail", &self.detail)
                         .field("message-id", &self.message_id)
@@ -845,8 +905,11 @@ pub mod et {
                 #[component(name = "message")]
                 pub message: wasmtime::component::__internal::String,
             }
-            impl core::fmt::Debug for ResponsePayload {
-                fn fmt(&self, f: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {
+            impl ::core::fmt::Debug for ResponsePayload {
+                fn fmt(
+                    &self,
+                    f: &mut ::core::fmt::Formatter<'_>,
+                ) -> ::core::fmt::Result {
                     f.debug_struct("ResponsePayload")
                         .field("message", &self.message)
                         .finish()
@@ -888,8 +951,11 @@ pub mod et {
                 #[component(name = "relay-binary")]
                 RelayBinary(RelayBinaryPayload),
             }
-            impl core::fmt::Debug for ClientMessage {
-                fn fmt(&self, f: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {
+            impl ::core::fmt::Debug for ClientMessage {
+                fn fmt(
+                    &self,
+                    f: &mut ::core::fmt::Formatter<'_>,
+                ) -> ::core::fmt::Result {
                     match self {
                         ClientMessage::Connect(e) => {
                             f.debug_tuple("ClientMessage::Connect").field(e).finish()
@@ -957,8 +1023,11 @@ pub mod et {
                 #[component(name = "relay-binary")]
                 RelayBinary(RelayBinaryPayload),
             }
-            impl core::fmt::Debug for ServerMessage {
-                fn fmt(&self, f: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {
+            impl ::core::fmt::Debug for ServerMessage {
+                fn fmt(
+                    &self,
+                    f: &mut ::core::fmt::Formatter<'_>,
+                ) -> ::core::fmt::Result {
                     match self {
                         ServerMessage::ConnectAck(e) => {
                             f.debug_tuple("ServerMessage::ConnectAck").field(e).finish()
@@ -1082,8 +1151,11 @@ pub mod et {
                 #[component(name = "already-connected")]
                 AlreadyConnected,
             }
-            impl core::fmt::Debug for WsError {
-                fn fmt(&self, f: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {
+            impl ::core::fmt::Debug for WsError {
+                fn fmt(
+                    &self,
+                    f: &mut ::core::fmt::Formatter<'_>,
+                ) -> ::core::fmt::Result {
                     match self {
                         WsError::Transport(e) => {
                             f.debug_tuple("WsError::Transport").field(e).finish()
@@ -1100,12 +1172,15 @@ pub mod et {
                     }
                 }
             }
-            impl core::fmt::Display for WsError {
-                fn fmt(&self, f: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {
+            impl ::core::fmt::Display for WsError {
+                fn fmt(
+                    &self,
+                    f: &mut ::core::fmt::Formatter<'_>,
+                ) -> ::core::fmt::Result {
                     write!(f, "{:?}", self)
                 }
             }
-            impl core::error::Error for WsError {}
+            impl ::core::error::Error for WsError {}
             const _: () = {
                 assert!(12 == < WsError as wasmtime::component::ComponentType >::SIZE32);
                 assert!(4 == < WsError as wasmtime::component::ComponentType >::ALIGN32);
@@ -1126,8 +1201,11 @@ pub mod et {
                 #[component(name = "closed")]
                 Closed,
             }
-            impl core::fmt::Debug for State {
-                fn fmt(&self, f: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {
+            impl ::core::fmt::Debug for State {
+                fn fmt(
+                    &self,
+                    f: &mut ::core::fmt::Formatter<'_>,
+                ) -> ::core::fmt::Result {
                     match self {
                         State::Connecting => f.debug_tuple("State::Connecting").finish(),
                         State::Connected => f.debug_tuple("State::Connected").finish(),
@@ -1334,8 +1412,11 @@ pub mod wasi {
                 #[component(name = "other")]
                 Other(wasmtime::component::__internal::String),
             }
-            impl core::fmt::Debug for Error {
-                fn fmt(&self, f: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {
+            impl ::core::fmt::Debug for Error {
+                fn fmt(
+                    &self,
+                    f: &mut ::core::fmt::Formatter<'_>,
+                ) -> ::core::fmt::Result {
                     match self {
                         Error::NoSuchStore => {
                             f.debug_tuple("Error::NoSuchStore").finish()
@@ -1349,12 +1430,15 @@ pub mod wasi {
                     }
                 }
             }
-            impl core::fmt::Display for Error {
-                fn fmt(&self, f: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {
+            impl ::core::fmt::Display for Error {
+                fn fmt(
+                    &self,
+                    f: &mut ::core::fmt::Formatter<'_>,
+                ) -> ::core::fmt::Result {
                     write!(f, "{:?}", self)
                 }
             }
-            impl core::error::Error for Error {}
+            impl ::core::error::Error for Error {}
             const _: () = {
                 assert!(12 == < Error as wasmtime::component::ComponentType >::SIZE32);
                 assert!(4 == < Error as wasmtime::component::ComponentType >::ALIGN32);
@@ -1376,8 +1460,11 @@ pub mod wasi {
                 #[component(name = "cursor")]
                 pub cursor: Option<wasmtime::component::__internal::String>,
             }
-            impl core::fmt::Debug for KeyResponse {
-                fn fmt(&self, f: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {
+            impl ::core::fmt::Debug for KeyResponse {
+                fn fmt(
+                    &self,
+                    f: &mut ::core::fmt::Formatter<'_>,
+                ) -> ::core::fmt::Result {
                     f.debug_struct("KeyResponse")
                         .field("keys", &self.keys)
                         .field("cursor", &self.cursor)
@@ -1803,8 +1890,11 @@ pub mod wasi {
                 #[component(name = "critical")]
                 Critical,
             }
-            impl core::fmt::Debug for Level {
-                fn fmt(&self, f: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {
+            impl ::core::fmt::Debug for Level {
+                fn fmt(
+                    &self,
+                    f: &mut ::core::fmt::Formatter<'_>,
+                ) -> ::core::fmt::Result {
                     match self {
                         Level::Trace => f.debug_tuple("Level::Trace").finish(),
                         Level::Debug => f.debug_tuple("Level::Debug").finish(),
@@ -1956,11 +2046,11 @@ pub mod exports {
                     #[component(name = "unknown")]
                     Unknown,
                 }
-                impl core::fmt::Debug for NnErrorCode {
+                impl ::core::fmt::Debug for NnErrorCode {
                     fn fmt(
                         &self,
-                        f: &mut core::fmt::Formatter<'_>,
-                    ) -> core::fmt::Result {
+                        f: &mut ::core::fmt::Formatter<'_>,
+                    ) -> ::core::fmt::Result {
                         match self {
                             NnErrorCode::InvalidArgument => {
                                 f.debug_tuple("NnErrorCode::InvalidArgument").finish()
@@ -2017,11 +2107,11 @@ pub mod exports {
                     #[component(name = "data")]
                     pub data: wasmtime::component::__internal::String,
                 }
-                impl core::fmt::Debug for NnError {
+                impl ::core::fmt::Debug for NnError {
                     fn fmt(
                         &self,
-                        f: &mut core::fmt::Formatter<'_>,
-                    ) -> core::fmt::Result {
+                        f: &mut ::core::fmt::Formatter<'_>,
+                    ) -> ::core::fmt::Result {
                         f.debug_struct("NnError")
                             .field("code", &self.code)
                             .field("data", &self.data)
@@ -2051,11 +2141,11 @@ pub mod exports {
                     #[component(name = "message")]
                     pub message: wasmtime::component::__internal::String,
                 }
-                impl core::fmt::Debug for IoError {
+                impl ::core::fmt::Debug for IoError {
                     fn fmt(
                         &self,
-                        f: &mut core::fmt::Formatter<'_>,
-                    ) -> core::fmt::Result {
+                        f: &mut ::core::fmt::Formatter<'_>,
+                    ) -> ::core::fmt::Result {
                         f.debug_struct("IoError")
                             .field("source", &self.source)
                             .field("message", &self.message)
@@ -2093,11 +2183,11 @@ pub mod exports {
                     #[component(name = "message")]
                     pub message: wasmtime::component::__internal::String,
                 }
-                impl core::fmt::Debug for WebgpuError {
+                impl ::core::fmt::Debug for WebgpuError {
                     fn fmt(
                         &self,
-                        f: &mut core::fmt::Formatter<'_>,
-                    ) -> core::fmt::Result {
+                        f: &mut ::core::fmt::Formatter<'_>,
+                    ) -> ::core::fmt::Result {
                         f.debug_struct("WebgpuError")
                             .field("operation", &self.operation)
                             .field("kind", &self.kind)
@@ -2134,11 +2224,11 @@ pub mod exports {
                     #[component(name = "runtime")]
                     Runtime(wasmtime::component::__internal::String),
                 }
-                impl core::fmt::Debug for EntryError {
+                impl ::core::fmt::Debug for EntryError {
                     fn fmt(
                         &self,
-                        f: &mut core::fmt::Formatter<'_>,
-                    ) -> core::fmt::Result {
+                        f: &mut ::core::fmt::Formatter<'_>,
+                    ) -> ::core::fmt::Result {
                         match self {
                             EntryError::Ws(e) => {
                                 f.debug_tuple("EntryError::Ws").field(e).finish()
@@ -2161,15 +2251,15 @@ pub mod exports {
                         }
                     }
                 }
-                impl core::fmt::Display for EntryError {
+                impl ::core::fmt::Display for EntryError {
                     fn fmt(
                         &self,
-                        f: &mut core::fmt::Formatter<'_>,
-                    ) -> core::fmt::Result {
+                        f: &mut ::core::fmt::Formatter<'_>,
+                    ) -> ::core::fmt::Result {
                         write!(f, "{:?}", self)
                     }
                 }
-                impl core::error::Error for EntryError {}
+                impl ::core::error::Error for EntryError {}
                 const _: () = {
                     assert!(
                         28 == < EntryError as wasmtime::component::ComponentType
@@ -2476,11 +2566,11 @@ pub mod serial_host {
                     #[component(name = "closed")]
                     Closed,
                 }
-                impl core::fmt::Debug for SerialError {
+                impl ::core::fmt::Debug for SerialError {
                     fn fmt(
                         &self,
-                        f: &mut core::fmt::Formatter<'_>,
-                    ) -> core::fmt::Result {
+                        f: &mut ::core::fmt::Formatter<'_>,
+                    ) -> ::core::fmt::Result {
                         match self {
                             SerialError::UnknownPort(e) => {
                                 f.debug_tuple("SerialError::UnknownPort").field(e).finish()
@@ -2494,15 +2584,15 @@ pub mod serial_host {
                         }
                     }
                 }
-                impl core::fmt::Display for SerialError {
+                impl ::core::fmt::Display for SerialError {
                     fn fmt(
                         &self,
-                        f: &mut core::fmt::Formatter<'_>,
-                    ) -> core::fmt::Result {
+                        f: &mut ::core::fmt::Formatter<'_>,
+                    ) -> ::core::fmt::Result {
                         write!(f, "{:?}", self)
                     }
                 }
-                impl core::error::Error for SerialError {}
+                impl ::core::error::Error for SerialError {}
                 const _: () = {
                     assert!(
                         12 == < SerialError as wasmtime::component::ComponentType

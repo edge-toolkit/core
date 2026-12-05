@@ -1,6 +1,5 @@
 # .mise/config*.toml policy.
-# Evaluated over conftest's `--combine` input (an array of {path, contents}). Run with `--namespace mise` (or
-# `--all-namespaces`).
+# Run over conftest's `--combine` input (an array of {path, contents}) with `--namespace mise`.
 package mise
 
 import data.paths
@@ -55,11 +54,9 @@ deny contains msg if {
 
 # `compgen` is a bash builtin that busybox-w32 ash (Nano Server's shell) does not provide.
 # A task using it fails on Nano with the literal error `<compgen>: not found` (verified in the build-rp-native task).
-# The whole run body is checked, comments included -- compgen-narrating prose belongs in a TOML comment on
-# the task, not inside the body. config.maint.toml is exempt: maintainer-only, never runs on Nano.
-# POSIX-portable alternatives include `[ -e "$prefix/bin/foo" ] || [ -e "$prefix/bin/foo.exe" ]` for an
-# extension-agnostic existence check, and `for f in "$prefix/bin/foo"*` to walk a literal glob (no-match leaves the
-# literal as the loop var).
+# The whole run body is checked, comments included. config.maint.toml is exempt: maintainer-only, never runs on Nano.
+# POSIX-portable alternatives are `[ -e "$prefix/bin/foo" ] || [ -e "$prefix/bin/foo.exe" ]` for an existence check
+# and `for f in "$prefix/bin/foo"*` to walk a literal glob (no match leaves the literal as the loop var).
 deny contains msg if {
 	some file in paths.files
 	is_mise(file)
@@ -74,12 +71,9 @@ deny contains msg if {
 }
 
 # A task `run` must not embed version-like text (an `X.Y.Z` literal), comments included.
-# A version baked into a run body silently goes stale when the pin it mirrors is bumped -- version_drift
-# only cross-checks [vars]/[env] values, never run strings. Keep the versioned fragment in a [vars] entry
-# beside the [tools] pin it tracks and template it into the run with `{{ vars.<name> }}`; version-narrating
-# prose belongs in a TOML comment on the task, not inside the body.
-# config.maint.toml is exempt: its maintainer-only investigation/publish tasks narrate and probe specific
-# upstream versions by design.
+# A version baked into a run body silently goes stale when the pin it mirrors is bumped, and version_drift checks
+# only [vars]/[env] values. Keep it in a [vars] entry beside the [tools] pin and template it in with
+# `{{ vars.<name> }}`. config.maint.toml is exempt: its maintainer-only tasks probe specific upstream versions.
 deny contains msg if {
 	some file in paths.files
 	is_mise(file)
@@ -239,6 +233,10 @@ allowed_os_scoped_tool := {
 	# The github prebuilt covers every platform upstream ships one for; a cargo source build covers macos/x64.
 	"github:jdx/hk",
 	"cargo:hk",
+	# cargo-deny is covered by two per-platform entries.
+	# The aqua prebuilt covers every platform upstream ships one for; a cargo source build covers macos/x64.
+	"aqua:EmbarkStudios/cargo-deny",
+	"cargo:cargo-deny",
 	# vector is the OTLP store-and-forward relay, covered by two per-platform entries.
 	# The aqua prebuilt covers every platform upstream ships (no darwin/amd64 asset exists); a cargo source
 	# build from the same git tag covers macos/x64. Between the two every platform is covered.
@@ -266,8 +264,7 @@ allowed_os_scoped_tool := {
 	# own llvm-mingw is reused via auto_env.
 	"github:mstorsjo/llvm-mingw",
 	# conda:clang: a wasm-capable LLVM clang for the wasm-coverage builds (minicov's C profiler runtime).
-	# Scoped to linux/macos in config.coverage.toml -- the coverage workflow runs only there, and Windows
-	# has no coverage lane.
+	# config.coverage.toml scopes it to linux/macos, the only hosts the wasm coverage runs on.
 	"conda:clang",
 	# http:onnxruntime-gpu: ONNX Runtime 1.22's GPU build is published as a NuGet package for Linux x64 alone.
 	# config.cuda.toml, loaded only by an opt-in MISE_ENV, scopes it there; every other host keeps the CPU build.
@@ -275,9 +272,11 @@ allowed_os_scoped_tool := {
 }
 
 # A tool must not be os-scoped unless allowlisted, since every tool must work on every OS.
+# The Windows target envs are the exception, where the scope is required instead.
 deny contains msg if {
 	some file in paths.files
 	is_mise(file)
+	not file.path in windows_target_envs
 	some name, spec in file.contents.tools
 	is_object(spec)
 	spec.os
@@ -285,15 +284,36 @@ deny contains msg if {
 	msg := sprintf("%s: tool %q is os-scoped; tools must work on every OS (or allowlist it)", [file.path, name])
 }
 
+# The target envs that build for a Windows target, loaded with MISE_ENV only on a Windows host.
+windows_target_envs := {".mise/config.mingw.toml", ".mise/config.msvc.toml"}
+
+# A Windows target env declares a tool, or an entry of a tool array, without `os = ["windows"]`.
+# mise resolves a tool for every `lockfile_platforms` entry whichever file declares it, so a Windows-only tool fails
+# the install unless the scope says so, and every tool needs it, so one added later is covered before anyone checks:
+#   mise ERROR failed to resolve conda:m2-coreutils for linux-arm64: failed to solve m2-coreutils for linux-arm64
+# observed with mise 2026.12.0 at https://github.com/edge-toolkit/core/actions/runs/47229391743/job/144692156022.
+deny contains msg if {
+	some file in paths.files
+	file.path in windows_target_envs
+	some name, spec in file.contents.tools
+	some entry in tool_entries(spec)
+	not windows_scoped(entry)
+	msg := sprintf("%s: tool %q must set os = [\"windows\"], since this env runs only on Windows", [file.path, name])
+}
+
+# A tool's specs: the entries of a `[[tools.<name>]]` array, or the one spec otherwise.
+tool_entries(spec) := spec if is_array(spec)
+
+tool_entries(spec) := [spec] if not is_array(spec)
+
+windows_scoped(entry) if entry.os == ["windows"]
+
 # A [vars]/[env] value that hard-codes a tool's install path embeds the tool's version as a path segment.
 # Examples are the absolute linker in config.windows.toml, or the libpython rpath in config.toml. mise installs a tool
-# to `installs/<dir>/<version>`, where <dir> is the tool name with `:` and `/` turned into `-`. Those embedded versions
-# must track the `[tools]` pin -- a bump that updates the tool but not the var silently points at a missing dir.
-# Collect every (install-dir, version) the [tools] tables pin, across all files (--combine), since a var in
-# config.<os>.toml can reference a tool pinned in config.toml.
-# mise names the install dir after the tool with `:` and `/` flattened to `-`, and (observed on the github
-# backend) `_` flattened too: winlibs_mingw lands under github-brechtsanders-winlibs-mingw. Register both
-# spellings so a [vars]/[env] path is checked against whichever the backend actually produces.
+# to `installs/<dir>/<version>`, <dir> being the tool name with `:`, `/` and (seen on the github backend) `_` turned
+# into `-`, as winlibs_mingw lands under github-brechtsanders-winlibs-mingw; both spellings are registered. Those
+# versions must track the `[tools]` pin, since a bump that updates the tool but not the var points at a missing dir,
+# and the pins come from every file (--combine), since a var in config.<os>.toml can reference one in config.toml.
 install_dirs(name) := {base, replace(base, "_", "-")} if {
 	base := replace(replace(name, ":", "-"), "/", "-")
 }
@@ -335,8 +355,7 @@ entry_string(value) := value.default if {
 # An install path embeds a tool's version as the segment right after the tool's install dir.
 # Yield every embedded version that isn't a pinned version of that tool. The captured segment is restricted to version
 # chars so it stops at the next path separator OR a trailing delimiter (a quote, `;`, ...) when the path is spliced into
-# a larger string (as in Dockerfile ENV/RUN lines). Shared by the [vars]/[env] check here and the Dockerfile check
-# (data.mise.version_drift).
+# a larger string (as in Dockerfile ENV/RUN lines). The Dockerfile policy shares it as data.mise.version_drift.
 version_drift(value) := {drift |
 	some [dir, _] in tool_versions
 	pattern := $`(?:^|[\\/}]){dir}[\\/]([A-Za-z0-9._-]+)`
@@ -399,11 +418,10 @@ deny contains msg if {
 }
 
 # Linux + macOS preinstall MUST read its prerequisite package list from the Dockerfile.
-# The Dockerfile's ARGs are the single source of truth: a capability-based or hardcoded check would diverge from them
-# silently. Guard by requiring the preinstall task body to name the ARGs it has to parse. macOS follows the apt naming,
-# so it needs COMMON_PACKAGES + APT_PACKAGES. Linux verifies apt and dnf hosts from [bootstrap.packages] instead, and
-# the dockerfile policy holds that table to these same ARGs; only its Azure Linux / openSUSE arm still parses the file,
-# for which the RPM-family list applies.
+# The Dockerfile's ARGs are the single source of truth, which a hardcoded check would silently drift from, so the
+# preinstall body must name the ARGs it parses. macOS follows the apt naming: COMMON_PACKAGES + APT_PACKAGES. Linux
+# checks apt and dnf hosts from [bootstrap.packages], which the dockerfile policy holds to these same ARGs; only its
+# Azure Linux / openSUSE arm still parses the file, with the RPM-family list.
 required_package_args := {
 	".mise/config.linux.toml": {"COMMON_PACKAGES", "DNF_PACKAGES"},
 	".mise/config.macos.toml": {"APT_PACKAGES", "COMMON_PACKAGES"},

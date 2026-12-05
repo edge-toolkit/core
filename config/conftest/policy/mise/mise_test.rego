@@ -210,3 +210,55 @@ test_a_task_without_a_usage_spec_is_ignored if {
 	msgs := mise.deny with input as config(".mise/config.toml", task("plain", {"run": "cargo build"}))
 	count(msgs) == 0
 }
+
+# The Windows target envs require the os scope, so the general ban does not reach them.
+test_a_windows_target_env_needs_no_allowlist_for_its_scope if {
+	tools := {"tools": {"conda:nasm": {"version": "2.16.03", "os": ["windows"]}}}
+	msgs := mise.deny with input as config(".mise/config.msvc.toml", tools)
+	count(msgs) == 0
+}
+
+# Outside the Windows target envs the scope is still banned unless allowlisted.
+test_os_scope_outside_a_windows_target_env_still_needs_the_allowlist if {
+	tools := {"tools": {"conda:nasm": {"version": "2.16.03", "os": ["windows"]}}}
+	msgs := mise.deny with input as config(".mise/config.toml", tools)
+	reports(msgs, `tool "conda:nasm" is os-scoped`)
+}
+
+windows_scope_missing(name) := $`tool "{name}" must set os = ["windows"]`
+
+test_a_bare_version_pin_in_a_windows_target_env_is_flagged if {
+	msgs := mise.deny with input as config(".mise/config.mingw.toml", {"tools": {"conda:m2-sed": "4.9.1"}})
+	reports(msgs, windows_scope_missing("conda:m2-sed"))
+}
+
+test_a_scope_naming_more_than_windows_is_flagged if {
+	tools := {"tools": {"conda:nasm": {"version": "2.16.03", "os": ["linux", "windows"]}}}
+	msgs := mise.deny with input as config(".mise/config.msvc.toml", tools)
+	reports(msgs, windows_scope_missing("conda:nasm"))
+}
+
+# Each entry of a tool array is its own spec, so one unscoped entry is enough to fail.
+test_an_unscoped_entry_of_a_tool_array_is_flagged if {
+	rust := [{"version": "stable", "os": ["windows"]}, {"version": "nightly"}]
+	msgs := mise.deny with input as config(".mise/config.msvc.toml", {"tools": {"rust": rust}})
+	reports(msgs, windows_scope_missing("rust"))
+}
+
+test_a_fully_scoped_tool_array_passes if {
+	rust := [{"version": "stable", "os": ["windows"]}, {"version": "nightly", "os": ["windows"]}]
+	msgs := mise.deny with input as config(".mise/config.mingw.toml", {"tools": {"rust": rust}})
+	count(msgs) == 0
+}
+
+# conftest reports native separators on Windows, which the paths helper normalises before the env list is consulted.
+test_windows_separators_still_name_the_windows_target_env if {
+	msgs := mise.deny with input as config(`.mise\config.mingw.toml`, {"tools": {"conda:m2-sed": "4.9.1"}})
+	reports(msgs, windows_scope_missing("conda:m2-sed"))
+}
+
+# Any other config may leave its tools unscoped.
+test_other_configs_need_no_windows_scope if {
+	msgs := mise.deny with input as config(".mise/config.toml", {"tools": {"conda:m2-sed": "4.9.1"}})
+	not reports(msgs, windows_scope_missing("conda:m2-sed"))
+}

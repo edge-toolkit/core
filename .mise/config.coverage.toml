@@ -36,7 +36,7 @@
 
 [tools."github:taiki-e/cargo-llvm-cov"]
 asset_pattern = '{% raw %}*-{{ x86_64_arch }}-*{{ os(linux="musl.t",macos="darwin.t",windows="msvc.z") }}*{% endraw %}'
-version = "0.9.1"
+version = "0.9.2"
 
 [vars]
 # The libs/ crates each branch-coverage check is answerable for, as directory names under libs/.
@@ -81,6 +81,13 @@ RUSTUP_TOOLCHAIN = "{{ vars.rust_nightly }}"
 # 8000 characters off that line. Unset here, in the env, rather than in the task, because the task's nested
 # `mise run`s would otherwise set it again. Drop it once the wrapper falls back to an argfile of its own.
 CARGO_BUILD_TARGET = false
+# Let the coverage nightly read the workspace's `[lints.cargo]`, which it otherwise reports once per crate.
+# That is two lines for each of ~140 manifests on every cargo call, and on the Windows lane the flood stopped one
+# mid-line, failing with
+#   warningerror: failed to write whole buffer
+# in `build-et-cli` at https://github.com/edge-toolkit/core/actions/runs/47433452844/job/145392454947. Drop it once
+# `rust_nightly` reaches the release that stabilised cargo lints.
+CARGO_UNSTABLE_CARGO_LINTS = "true"
 # Resolve libonnxruntime at runtime from the mise install rather than from ort-sys's dylib copies.
 # ort-sys symlinks the ONNX Runtime dylibs next to the built binaries, but it derives that directory from
 # `OUT_DIR/../../..`, which nightly's `build/<pkg>/<hash>/out` layout shifts down to `<target>/debug/build`.

@@ -269,6 +269,10 @@ Changelog 1.1.0.
 
 ### Changed
 
+- **Breaking:** `et-ws-wasi-runner`'s `HostState::wgpu_instance` is a `OnceLock<Arc<wgpu_core::global::Global>>`,
+  created on the first `wasi:webgpu` use rather than with the store, so a guest that never touches WebGPU never
+  initialises a GPU backend. Code that read the field as an `Arc` reads `wgpu_instance.get()`, which is `None` until
+  a guest has used WebGPU.
 - `et-ws-wasi-math1-sender` waits for another agent to be connected to the hub before it opens its broadcast window,
   polling the roster for up to four minutes and broadcasting anyway if none arrives. A twin is started only once the
   trigger has registered, so broadcasting immediately spent the window on the twin's startup -- 48s on a GitHub

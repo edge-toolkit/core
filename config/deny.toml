@@ -189,7 +189,7 @@ ignore = [
   # zstd 0.13.2 / zstd-safe 7.3.0 -- the zstd entries below share one blocker, so it is described once, here.
   # The fixes are only in zstd 0.14.3 and zstd-safe 8.2.0, and Cargo.lock pins those for every consumer that
   # accepts them (actix-http, compression-codecs, tonic). Two cannot: deno_node pins `zstd = "=0.13.2"` by equality
-  # through its newest release, 0.198.0, and wasmtime-internal-cache requires ^0.13 through 50.0.1. cargo-deny
+  # through its newest release, 0.198.0, and wasmtime-internal-cache requires ^0.13 through 50.0.4. cargo-deny
   # ignores by id only, so these also mute the patched 0.14 copy -- re-check it when touching them. All of them go
   # when both move to zstd 0.14. Our resolution enables zstd-safe's arrays,legacy,std,zdict_builder features only
   # (`cargo tree -i zstd-safe@7.3.0 -e features`); `experimental`, `seekable` and `zstdmt` are all off.
@@ -294,6 +294,10 @@ ignore = [
   { id = "GHSA-g4wm-2vf7-vfgr", reason = "expires 2027-01-01" },
   { id = "GHSA-v5rq-49vh-5v5c", reason = "expires 2027-01-01" },
   { id = "GHSA-x6jw-m9v5-85vh", reason = "expires 2027-01-01" },
+  # cross-spawn 7.0.6, pulled in by foreground-child: command injection through a Windows batch file.
+  # It takes crafted arguments, and the generator spawns nothing from `gen:ws-md`'s input. The fixed 7.1.0,
+  # published 2026-11-28, is inside the seven-day release-age hold until 2026-12-05.
+  { id = "GHSA-m6qr-m48x-3xhh", reason = "expires 2027-01-01" },
   # ajv 5.5.2 and 6.5.2: ReDoS through a `$data` pattern, and prototype pollution from a crafted schema.
   # Pulled by json-schema-migrate 0.2.0 and webapi-parser 0.5.0 under the generator's parser stack; both need an
   # attacker-supplied schema or instance, and the only schema validated here is our own spec.

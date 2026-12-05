@@ -71,6 +71,10 @@ name = "vector_otlp_relay"
 required-features = ["std"]
 
 [[test]]
+name = "webgpu"
+required-features = ["webgpu"]
+
+[[test]]
 name = "ws_backend"
 required-features = ["std"]
 

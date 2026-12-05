@@ -18,7 +18,7 @@
 )]
 
 use std::error::Error;
-use std::path::{Component, Path, PathBuf, Prefix};
+use std::path::{Component, Path, PathBuf};
 use std::process::{Command, Stdio};
 use std::time::{Duration, Instant};
 
@@ -215,16 +215,20 @@ async fn shuts_down_gracefully_on_timeout() -> Result<(), Box<dyn Error>> {
         .into_child();
 
     // The runner self-exits shortly after the 3s timeout; the outer bound only stops a regression from hanging
-    // the suite. `try_wait` polls without blocking the current-thread runtime.
+    // the suite. It covers the cold start too, which alone took ~29s on the Windows coverage lane, where a 30s
+    // bound failed with `Error: "runner did not shut down gracefully within 30s"` a second after the runner's
+    // first connect: `https://github.com/edge-toolkit/core/actions/runs/47242294572/job/144735909211`.
+    // `try_wait` polls without blocking the current-thread runtime.
+    let bound = REGISTRATION_BUDGET + RUNNER_EXIT_TIMEOUT;
     let start = std::time::Instant::now();
     let status = loop {
         if let Some(status) = runner.try_wait()? {
             break status;
         }
-        if start.elapsed() >= Duration::from_secs(30) {
+        if start.elapsed() >= bound {
             runner.kill()?;
             let _reaped = runner.wait()?;
-            return Err("runner did not shut down gracefully within 30s".into());
+            return Err(format!("runner did not shut down gracefully within {bound:?}").into());
         }
         tokio::time::sleep(Duration::from_millis(50)).await;
     };
@@ -292,6 +296,7 @@ fn stops_once_evicted() -> Result<(), Box<dyn Error>> {
 fn fails_to_start_when_refused() -> Result<(), Box<dyn Error>> {
     let (port, _requests) = et_test_helpers::http_answering("403 Forbidden");
     let output = Command::new(env!("CARGO_BIN_EXE_et-ws-pyo3-runner"))
+        .current_dir(edge_toolkit::config::get_project_root())
         .env("RUNNER_MODULE", "echo")
         .env("PYO3_PYTHONPATH", colon_free(&module_dir("echo")))
         .env("WS_SERVER_URL", format!("ws://127.0.0.1:{port}/ws"))
@@ -603,22 +608,19 @@ fn published_module_dir(module: &str) -> PathBuf {
 
 /// `path` in the form a colon-separated `PYO3_PYTHONPATH` holds whole.
 ///
-/// On Windows that is the UNC path to its drive's administrative share, `\\localhost\C$\Users\...` for
-/// `C:\Users\...`; elsewhere the path is unchanged.
+/// On Windows that is `path` relative to the project root, which drops the drive letter, so a runner reading it has to
+/// be started there; elsewhere the path is unchanged. A drive's administrative share, `\\localhost\C$\...`, would also
+/// drop it, but a Windows container has no such share, so neither `echo` nor `edge_toolkit` resolved there and the
+/// runner failed with `ModuleNotFoundError: No module named 'edge_toolkit'` or fell back to fetching
+/// `/modules/echo/package.json` from the hub, at
+/// `https://github.com/edge-toolkit/core/actions/runs/46765689196/job/143066740213` (servercore).
 fn colon_free(path: &Path) -> PathBuf {
-    let mut components = path.components();
-    let Some(Component::Prefix(prefix)) = components.next() else {
+    if !matches!(path.components().next(), Some(Component::Prefix(_))) {
         return path.to_path_buf();
-    };
-    let (Prefix::Disk(drive) | Prefix::VerbatimDisk(drive)) = prefix.kind() else {
-        return path.to_path_buf();
-    };
-    let share = PathBuf::from(format!(r"\\localhost\{}$\", char::from(drive)));
-    share.join(
-        components
-            .filter(|component| *component != Component::RootDir)
-            .collect::<PathBuf>(),
-    )
+    }
+    path.strip_prefix(edge_toolkit::config::get_project_root())
+        .unwrap()
+        .to_path_buf()
 }
 
 /// Spawn the runner subprocess for `module`, pointed at `ws_url`, with `envs` set beside what every case sets.
@@ -637,6 +639,7 @@ fn spawn_runner(module: &str, module_dirs: &[PathBuf], ws_url: &str, envs: &[(&s
         .collect::<Vec<_>>()
         .join(":");
     Command::new(env!("CARGO_BIN_EXE_et-ws-pyo3-runner"))
+        .current_dir(edge_toolkit::config::get_project_root())
         .env("RUNNER_MODULE", module)
         .env("PYO3_PYTHONPATH", python_path)
         .env("WS_SERVER_URL", ws_url)

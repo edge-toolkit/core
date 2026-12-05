@@ -2,6 +2,6 @@
   "name": "mise-npm-install",
   "private": true,
   "dependencies": {
-    "@mediapipe/tasks-vision": "1.2.2"
+    "@asyncapi/generator": "3.5.2"
   }
 }

@@ -1,6 +1,8 @@
 #[cfg(feature = "lidar")]
 use std::collections::BTreeMap;
 use std::sync::Arc;
+#[cfg(feature = "webgpu")]
+use std::sync::OnceLock;
 
 use et_ws_runner_common::config::WsConfig;
 use tokio::sync::Mutex;
@@ -35,10 +37,12 @@ pub struct HostState {
 
     /// wgpu instance backing `wasi:webgpu`.
     ///
-    /// One per store, created eagerly: adapter enumeration is what the guest's first call needs, and
-    /// `wasi-webgpu-wasmtime` borrows this handle rather than owning it.
+    /// One per store, created on the guest's first `wasi:webgpu` call, which is when `wasi-webgpu-wasmtime` first
+    /// borrows it. Creating it with every store loads every backend's driver for guests that never touch a GPU, and
+    /// in the Windows Server Core image Mesa's `opengl32.dll` faults while doing so, aborting the whole runner with
+    /// `0xc0000005` before any guest code runs.
     #[cfg(feature = "webgpu")]
-    pub wgpu_instance: Arc<wgpu_core::global::Global>,
+    pub wgpu_instance: OnceLock<Arc<wgpu_core::global::Global>>,
 
     /// Options `wasi-webgpu-wasmtime` applies to every device the guest requests, borrowed like the instance.
     /// Upstream's defaults, so a device gets wgpu's own default memory hints.
@@ -99,17 +103,7 @@ impl HostState {
             #[cfg(feature = "nn")]
             wasi_nn_ctx: wasi_nn::new_ctx(),
             #[cfg(feature = "webgpu")]
-            wgpu_instance: Arc::new(wgpu_core::global::Global::new(
-                "webgpu",
-                wgpu_types::InstanceDescriptor {
-                    backends: wgpu_types::Backends::all(),
-                    flags: wgpu_types::InstanceFlags::from_build_config(),
-                    backend_options: wgpu_types::BackendOptions::default(),
-                    memory_budget_thresholds: wgpu_types::MemoryBudgetThresholds::default(),
-                    display: None,
-                },
-                None,
-            )),
+            wgpu_instance: OnceLock::new(),
             #[cfg(feature = "webgpu")]
             wgpu_options: wasi_webgpu_wasmtime::WasiWebGpuOptions::default(),
             #[cfg(feature = "lidar")]
@@ -122,7 +116,19 @@ impl HostState {
 impl wasi_webgpu_wasmtime::WasiWebGpuCtxView for HostState {
     fn webgpu_ctx(&mut self) -> wasi_webgpu_wasmtime::WasiWebGpuCtx<'_> {
         wasi_webgpu_wasmtime::WasiWebGpuCtx {
-            instance: &self.wgpu_instance,
+            instance: self.wgpu_instance.get_or_init(|| {
+                Arc::new(wgpu_core::global::Global::new(
+                    "webgpu",
+                    wgpu_types::InstanceDescriptor {
+                        backends: wgpu_types::Backends::all(),
+                        flags: wgpu_types::InstanceFlags::from_build_config(),
+                        backend_options: wgpu_types::BackendOptions::default(),
+                        memory_budget_thresholds: wgpu_types::MemoryBudgetThresholds::default(),
+                        display: None,
+                    },
+                    None,
+                ))
+            }),
             options: &self.wgpu_options,
             table: &mut self.resource_table,
         }

@@ -11,19 +11,21 @@
 # NASM for aws-lc-sys (deno_node_crypto's BoringSSL fork assembles its x86_64 .asm with nasm on msvc).
 # conda-forge build; pinned so the [env] _.path entry below stays valid (conftest's version_drift
 # enforces).
-"conda:nasm" = "2.16.03"
+"conda:nasm" = { version = "2.16.03", os = ["windows"] }
 
 # Rust toolchains: config.windows.toml's entries plus the x86_64-pc-windows-msvc target std.
 # A tools.rust redeclaration replaces (not merges with) the platform file's array, so every field repeats
 # here -- keep in sync with config.windows.toml.
 [[tools.rust]]
 components = "clippy,rust-analyzer"
+os = ["windows"]
 profile = "minimal"
 targets = "wasm32-unknown-unknown,wasm32-wasip2,wasm32v1-none,x86_64-pc-windows-msvc"
 version = "stable-x86_64-pc-windows-gnullvm"
 
 [[tools.rust]]
 components = "rust-src,rustfmt"
+os = ["windows"]
 profile = "minimal"
 targets = "wasm32-unknown-unknown,wasm32-wasip2,wasm32v1-none,x86_64-pc-windows-msvc"
 version = "{{ vars.rust_nightly }}-x86_64-pc-windows-gnullvm"

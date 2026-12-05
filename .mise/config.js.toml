@@ -186,6 +186,8 @@ dir = "modules/web/llm1"
 run = "{{ vars.web_pack_cov }} {{ vars.no_opt }}{{ vars.web_cargo_args }} && {{ vars.et_cli }} module-package-json"
 
 [tasks.build-ws-js-data1-module]
+# The install covers the whole workspace, whose `static` member links the agent's generated pkg/.
+depends = ["build-ws-wasm-agent"]
 description = "Bundle the js-data1 module (AWS SDK for JS v3) into pkg/ with esbuild"
 dir = "modules/web/js-data1"
 # esbuild bundles @aws-sdk/client-s3 into one self-contained ESM.

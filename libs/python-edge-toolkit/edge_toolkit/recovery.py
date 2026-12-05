@@ -169,7 +169,7 @@ class Checkpoints:
             ):
                 raise ValueError("checkpoint payload is missing, oversized or corrupt")
         self._observe("checkpoint-restored", pointer.progress, len(payload), started)
-        return bytes(payload), pointer.progress
+        return payload, pointer.progress
 
     def _read_pointer(self) -> _Pointer | None:
         """Read a bounded pointer, distinguishing an absent checkpoint from malformed state."""

@@ -79,11 +79,10 @@ jobs:
       # Compute the OS list here in the strategy block, where `github.*` IS in scope.
       # `matrix` context isn't available in job-level `if:`, so we compute the
       # OS list right here:
-      #   pull_request       -> ubuntu-24.04-arm alone, at the operator's direction
-      #                        (ubuntu-latest x64 is exercised by coverage.yaml, so
-      #                        it's dispatch-only here; every macOS and Windows lane,
-      #                        and ubuntu-26.04, are dispatch-only, to investigate a
-      #                        failure particular to one OS)
+      #   pull_request       -> ubuntu-24.04-arm
+      #                        (coverage.yaml runs every test on ubuntu-latest, macos-latest
+      #                        and windows-latest, so those are dispatch-only here; skip slow
+      #                        Intel Mac; ubuntu-26.04 + windows-11-arm are dispatch-only)
       #   workflow_dispatch  -> the OS picked in the dropdown, or all of them
       # The combos are emitted as a fully-formed list of `{os, timeout}`
       # objects so the `include:` "unmatched entries append as new jobs"
@@ -192,11 +191,11 @@ jobs:
   # `mingw` links that msvc archive into an x86_64-pc-windows-gnu binary with winlibs GCC. Separate from
   # the `default` job because they override the gnullvm default target rather than exercising it.
   override:
-    # Off for pull requests, as every Windows lane is at the operator's direction; opt-in on manual dispatches.
+    # Always on for pull requests; opt-in on manual dispatches.
     # The extra-lanes checkbox gates these lanes so a dispatch aimed at one OS doesn't also spawn two long
     # Windows jobs. It is one switch for every opt-in lane rather than one per job, so a dispatch is either
     # the `default` matrix alone or the whole set; `minimal` reads the same input for that reason.
-    if: github.event_name == 'workflow_dispatch' && inputs.extra-lanes
+    if: github.event_name != 'workflow_dispatch' || inputs.extra-lanes
     # Read-only pull of the maintainer-published ghcr.io mise-tools store (install-mise-tools restore step).
     # Never write: the stores are published only from a maintainer's machine via `mise run push-mise-tools`.
     permissions:
@@ -205,7 +204,7 @@ jobs:
       id-token: write
     runs-on: windows-latest
     # Covers every step ceiling this job declares.
-    # Install 60 + prefetch 15 + build-modules 20 + tests 55 is 150, so a slow setup cannot have the job cancelled
+    # Install 45 + prefetch 15 + build-modules 20 + tests 70 is 150, so a slow setup cannot have the job cancelled
     # while the test step still has budget left. In practice msvc runs ~68m end to end; this only binds when
     # something is already pathological.
     timeout-minutes: 150
@@ -232,9 +231,10 @@ jobs:
           fetch-depth: 1
           persist-credentials: false
 
+      # Both compilers' installs took 14-17m when the test step's budget was last raised.
       - name: Install mise + tools
         uses: $/.github/actions/install-mise-tools
-        timeout-minutes: 60
+        timeout-minutes: 45
 
       # Restore the portable MSVC + Windows SDK that prefetch:msvc stages, so a hit never reaches Microsoft.
       # The stage is a pure function of config.msvc.toml -- the pinned script and its version flags live there --
@@ -269,8 +269,11 @@ jobs:
       # msvc does the most test work of any lane: it is the only Windows lane that builds and runs
       # et-ws-web-runner, which the gnullvm default excludes, so its 233 tests take far longer than that lane's
       # 20.9m. The other lanes sat at 22.8-29.3m against their own bounds when msvc hit this one.
+      # Raised again from 55 after a dependency update left the build cache cold: compiling took 30m37s and the
+      # tests 24m, cut off at test 1263 of 1282 in
+      # `https://github.com/edge-toolkit/core/actions/runs/47307079772/job/144952729161`.
       - name: Run tests
-        timeout-minutes: 55
+        timeout-minutes: 70
         run: mise run test
 
       - name: Upload Rust test results to flakiness.io (OIDC)
@@ -298,9 +301,8 @@ jobs:
     # Gated on the same checkbox as `override`, so both opt-in lane sets turn on together.
     # Keying this on the `os` dropdown instead would let a dispatch pick one of these two platforms, but it
     # would also make a bare OS dispatch start a bring-up lane nobody asked for, which is what the gate
-    # exists to stop. One switch for every opt-in lane is the simpler contract. Both platforms are macOS or Windows,
-    # so like the other lanes of those OSes it is off for pull requests.
-    if: github.event_name == 'workflow_dispatch' && inputs.extra-lanes
+    # exists to stop. One switch for every opt-in lane is the simpler contract.
+    if: github.event_name != 'workflow_dispatch' || inputs.extra-lanes
     permissions:
       contents: read
     runs-on: ${{ matrix.os }}

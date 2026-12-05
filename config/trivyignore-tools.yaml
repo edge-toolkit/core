@@ -31,7 +31,7 @@ vulnerabilities:
   # is kept off PATH, and the modules service only serves the files beside it.
   - id: CVE-2024-34156
     paths:
-      - "http-pyodide/0.29.3/python.exe"
+      - "http-pyodide/314.0.8/python.exe"
     statement: >-
       the Go standard library as compiled into each release binary; fixed in 1.22.7, 1.23.1, which none of these
       releases is built with yet.
@@ -53,14 +53,14 @@ vulnerabilities:
   - id: CVE-2025-61726
     paths:
       - "aqua-gitleaks-gitleaks/8.30.1/gitleaks{,.exe}"
-      - "http-pyodide/0.29.3/python.exe"
+      - "http-pyodide/314.0.8/python.exe"
     statement: >-
       the Go standard library as compiled into each release binary; fixed in 1.24.12, 1.25.6, which none of these
       releases is built with yet.
     expired_at: 2027-01-01
   - id: CVE-2025-61729
     paths:
-      - "http-pyodide/0.29.3/python.exe"
+      - "http-pyodide/314.0.8/python.exe"
     statement: >-
       the Go standard library as compiled into each release binary; fixed in 1.24.11, 1.25.5, which none of these
       releases is built with yet.
@@ -68,7 +68,7 @@ vulnerabilities:
   - id: CVE-2025-68121
     paths:
       - "aqua-gitleaks-gitleaks/8.30.1/gitleaks{,.exe}"
-      - "http-pyodide/0.29.3/python.exe"
+      - "http-pyodide/314.0.8/python.exe"
     statement: >-
       the Go standard library as compiled into each release binary; fixed in 1.24.13, 1.25.7, 1.26.0-rc.3, which none
       of these releases is built with yet.
@@ -89,10 +89,9 @@ vulnerabilities:
       - "github-benhoyt-goawk/1.32.0/goawk{,.exe}"
       - "github-dbohdan-recur/3.3.0/recur{,.exe}"
       - "go-github-com-noperator-jqfmt-cmd-jqfmt/0.1.0/bin/jqfmt{,.exe}"
-      - "http-pyodide/0.29.3/python.exe"
+      - "http-pyodide/314.0.8/python.exe"
       - "ls-lint/2.3.2/ls-lint{,.exe}"
       - "npm-oxlint-tsgolint/0.24.0~*/**/tsgolint{,.exe}"
-      - "osv-scanner/2.7.0/osv-scanner{,.exe}"
     statement: >-
       the Go standard library as compiled into each release binary; fixed in 1.26.10, 1.27.3, which none of these
       releases is built with yet.
@@ -115,7 +114,7 @@ vulnerabilities:
     paths:
       - "aqua-gitleaks-gitleaks/8.30.1/gitleaks{,.exe}"
       - "aqua-styra-inc-regal/0.43.0/regal{,.exe}"
-      - "http-pyodide/0.29.3/python.exe"
+      - "http-pyodide/314.0.8/python.exe"
     statement: >-
       the Go standard library as compiled into each release binary; fixed in 1.25.8, 1.26.1, which none of these
       releases is built with yet.
@@ -137,7 +136,7 @@ vulnerabilities:
       - "github-benhoyt-goawk/1.32.0/goawk{,.exe}"
       - "github-dbohdan-recur/3.3.0/recur{,.exe}"
       - "go-github-com-noperator-jqfmt-cmd-jqfmt/0.1.0/bin/jqfmt{,.exe}"
-      - "http-pyodide/0.29.3/python.exe"
+      - "http-pyodide/314.0.8/python.exe"
     statement: >-
       the Go standard library as compiled into each release binary; fixed in 1.25.11, 1.26.4, which none of these
       releases is built with yet.
@@ -147,7 +146,7 @@ vulnerabilities:
       - "aqua-gitleaks-gitleaks/8.30.1/gitleaks{,.exe}"
       - "aqua-rhysd-actionlint/1.7.12/actionlint{,.exe}"
       - "aqua-styra-inc-regal/0.43.0/regal{,.exe}"
-      - "http-pyodide/0.29.3/python.exe"
+      - "http-pyodide/314.0.8/python.exe"
     statement: >-
       the Go standard library as compiled into each release binary; fixed in 1.25.9, 1.26.2, which none of these
       releases is built with yet.
@@ -157,7 +156,7 @@ vulnerabilities:
       - "aqua-gitleaks-gitleaks/8.30.1/gitleaks{,.exe}"
       - "aqua-rhysd-actionlint/1.7.12/actionlint{,.exe}"
       - "aqua-styra-inc-regal/0.43.0/regal{,.exe}"
-      - "http-pyodide/0.29.3/python.exe"
+      - "http-pyodide/314.0.8/python.exe"
     statement: >-
       the Go standard library as compiled into each release binary; fixed in 1.25.9, 1.26.2, which none of these
       releases is built with yet.
@@ -167,7 +166,7 @@ vulnerabilities:
       - "aqua-gitleaks-gitleaks/8.30.1/gitleaks{,.exe}"
       - "aqua-rhysd-actionlint/1.7.12/actionlint{,.exe}"
       - "aqua-styra-inc-regal/0.43.0/regal{,.exe}"
-      - "http-pyodide/0.29.3/python.exe"
+      - "http-pyodide/314.0.8/python.exe"
     statement: >-
       the Go standard library as compiled into each release binary; fixed in 1.25.9, 1.26.2, which none of these
       releases is built with yet.
@@ -186,7 +185,7 @@ vulnerabilities:
       - "aqua-rhysd-actionlint/1.7.12/actionlint{,.exe}"
       - "aqua-styra-inc-regal/0.43.0/regal{,.exe}"
       - "github-dbohdan-recur/3.3.0/recur{,.exe}"
-      - "http-pyodide/0.29.3/python.exe"
+      - "http-pyodide/314.0.8/python.exe"
     statement: >-
       the Go standard library as compiled into each release binary; fixed in 1.25.10, 1.26.3, which none of these
       releases is built with yet.
@@ -197,7 +196,7 @@ vulnerabilities:
       - "aqua-rhysd-actionlint/1.7.12/actionlint{,.exe}"
       - "aqua-styra-inc-regal/0.43.0/regal{,.exe}"
       - "github-dbohdan-recur/3.3.0/recur{,.exe}"
-      - "http-pyodide/0.29.3/python.exe"
+      - "http-pyodide/314.0.8/python.exe"
     statement: >-
       the Go standard library as compiled into each release binary; fixed in 1.25.10, 1.26.3, which none of these
       releases is built with yet.
@@ -212,7 +211,7 @@ vulnerabilities:
       - "github-benhoyt-goawk/1.32.0/goawk{,.exe}"
       - "github-dbohdan-recur/3.3.0/recur{,.exe}"
       - "go-github-com-noperator-jqfmt-cmd-jqfmt/0.1.0/bin/jqfmt{,.exe}"
-      - "http-pyodide/0.29.3/python.exe"
+      - "http-pyodide/314.0.8/python.exe"
       - "npm-oxlint-tsgolint/0.24.0~*/**/tsgolint{,.exe}"
     statement: >-
       the Go standard library as compiled into each release binary; fixed in 1.25.13, 1.26.6, 1.27.0-rc.3, which none
@@ -224,7 +223,7 @@ vulnerabilities:
       - "aqua-rhysd-actionlint/1.7.12/actionlint{,.exe}"
       - "aqua-styra-inc-regal/0.43.0/regal{,.exe}"
       - "github-dbohdan-recur/3.3.0/recur{,.exe}"
-      - "http-pyodide/0.29.3/python.exe"
+      - "http-pyodide/314.0.8/python.exe"
     statement: >-
       the Go standard library as compiled into each release binary; fixed in 1.25.10, 1.26.3, which none of these
       releases is built with yet.
@@ -239,7 +238,7 @@ vulnerabilities:
       - "github-benhoyt-goawk/1.32.0/goawk{,.exe}"
       - "github-dbohdan-recur/3.3.0/recur{,.exe}"
       - "go-github-com-noperator-jqfmt-cmd-jqfmt/0.1.0/bin/jqfmt{,.exe}"
-      - "http-pyodide/0.29.3/python.exe"
+      - "http-pyodide/314.0.8/python.exe"
       - "npm-oxlint-tsgolint/0.24.0~*/**/tsgolint{,.exe}"
     statement: >-
       the Go standard library as compiled into each release binary; fixed in 1.25.13, 1.26.6, 1.27.0-rc.3, which none
@@ -255,7 +254,7 @@ vulnerabilities:
       - "github-benhoyt-goawk/1.32.0/goawk{,.exe}"
       - "github-dbohdan-recur/3.3.0/recur{,.exe}"
       - "go-github-com-noperator-jqfmt-cmd-jqfmt/0.1.0/bin/jqfmt{,.exe}"
-      - "http-pyodide/0.29.3/python.exe"
+      - "http-pyodide/314.0.8/python.exe"
       - "npm-oxlint-tsgolint/0.24.0~*/**/tsgolint{,.exe}"
     statement: >-
       the Go standard library as compiled into each release binary; fixed in 1.25.12, 1.26.5, 1.27.0-rc.2, which none
@@ -309,7 +308,7 @@ vulnerabilities:
       - "aqua-rhysd-actionlint/1.7.12/actionlint{,.exe}"
       - "aqua-styra-inc-regal/0.43.0/regal{,.exe}"
       - "github-dbohdan-recur/3.3.0/recur{,.exe}"
-      - "http-pyodide/0.29.3/python.exe"
+      - "http-pyodide/314.0.8/python.exe"
     statement: >-
       the Go standard library as compiled into each release binary; fixed in 1.25.10, 1.26.3, which none of these
       releases is built with yet.
@@ -334,7 +333,7 @@ vulnerabilities:
       - "aqua-rhysd-actionlint/1.7.12/actionlint{,.exe}"
       - "aqua-styra-inc-regal/0.43.0/regal{,.exe}"
       - "github-dbohdan-recur/3.3.0/recur{,.exe}"
-      - "http-pyodide/0.29.3/python.exe"
+      - "http-pyodide/314.0.8/python.exe"
     statement: >-
       the Go standard library as compiled into each release binary; fixed in 1.25.10, 1.26.3, which none of these
       releases is built with yet.
@@ -349,7 +348,7 @@ vulnerabilities:
       - "github-benhoyt-goawk/1.32.0/goawk{,.exe}"
       - "github-dbohdan-recur/3.3.0/recur{,.exe}"
       - "go-github-com-noperator-jqfmt-cmd-jqfmt/0.1.0/bin/jqfmt{,.exe}"
-      - "http-pyodide/0.29.3/python.exe"
+      - "http-pyodide/314.0.8/python.exe"
     statement: >-
       the Go standard library as compiled into each release binary; fixed in 1.25.11, 1.26.4, which none of these
       releases is built with yet.
@@ -420,7 +419,7 @@ vulnerabilities:
       - "github-benhoyt-goawk/1.32.0/goawk{,.exe}"
       - "github-dbohdan-recur/3.3.0/recur{,.exe}"
       - "go-github-com-noperator-jqfmt-cmd-jqfmt/0.1.0/bin/jqfmt{,.exe}"
-      - "http-pyodide/0.29.3/python.exe"
+      - "http-pyodide/314.0.8/python.exe"
       - "npm-oxlint-tsgolint/0.24.0~*/**/tsgolint{,.exe}"
     statement: >-
       the Go standard library as compiled into each release binary; fixed in 1.25.13, 1.26.6, 1.27.0-rc.3, which none
@@ -444,7 +443,7 @@ vulnerabilities:
       - "github-benhoyt-goawk/1.32.0/goawk{,.exe}"
       - "github-dbohdan-recur/3.3.0/recur{,.exe}"
       - "go-github-com-noperator-jqfmt-cmd-jqfmt/0.1.0/bin/jqfmt{,.exe}"
-      - "http-pyodide/0.29.3/python.exe"
+      - "http-pyodide/314.0.8/python.exe"
       - "npm-oxlint-tsgolint/0.24.0~*/**/tsgolint{,.exe}"
     statement: >-
       the Go standard library as compiled into each release binary; fixed in 1.25.13, 1.26.6, 1.27.0-rc.3, which none
@@ -460,7 +459,7 @@ vulnerabilities:
       - "github-benhoyt-goawk/1.32.0/goawk{,.exe}"
       - "github-dbohdan-recur/3.3.0/recur{,.exe}"
       - "go-github-com-noperator-jqfmt-cmd-jqfmt/0.1.0/bin/jqfmt{,.exe}"
-      - "http-pyodide/0.29.3/python.exe"
+      - "http-pyodide/314.0.8/python.exe"
       - "npm-oxlint-tsgolint/0.24.0~*/**/tsgolint{,.exe}"
     statement: >-
       the Go standard library as compiled into each release binary; fixed in 1.25.13, 1.26.6, 1.27.0-rc.3, which none
@@ -476,7 +475,7 @@ vulnerabilities:
       - "github-benhoyt-goawk/1.32.0/goawk{,.exe}"
       - "github-dbohdan-recur/3.3.0/recur{,.exe}"
       - "go-github-com-noperator-jqfmt-cmd-jqfmt/0.1.0/bin/jqfmt{,.exe}"
-      - "http-pyodide/0.29.3/python.exe"
+      - "http-pyodide/314.0.8/python.exe"
       - "npm-oxlint-tsgolint/0.24.0~*/**/tsgolint{,.exe}"
     statement: >-
       the Go standard library as compiled into each release binary; fixed in 1.25.13, 1.26.6, 1.27.0-rc.3, which none
@@ -492,7 +491,7 @@ vulnerabilities:
       - "github-benhoyt-goawk/1.32.0/goawk{,.exe}"
       - "github-dbohdan-recur/3.3.0/recur{,.exe}"
       - "go-github-com-noperator-jqfmt-cmd-jqfmt/0.1.0/bin/jqfmt{,.exe}"
-      - "http-pyodide/0.29.3/python.exe"
+      - "http-pyodide/314.0.8/python.exe"
       - "npm-oxlint-tsgolint/0.24.0~*/**/tsgolint{,.exe}"
     statement: >-
       the Go standard library as compiled into each release binary; fixed in 1.25.13, 1.26.6, 1.27.0-rc.3, which none
@@ -522,14 +521,12 @@ vulnerabilities:
     expired_at: 2027-01-01
   - id: CVE-2026-78661
     paths:
-      - "aqua-docker-compose/5.7.0/docker-cli-plugin-docker-compose{,.exe}"
+      - "aqua-docker-compose/5.8.0/docker-cli-plugin-docker-compose{,.exe}"
       - "aqua-k3d-io-k3d/5.9.0/k3d{,.exe}"
       - "aqua-kubernetes-kubernetes-kubectl/1.37.3/kubectl{,.exe}"
       - "aqua-styra-inc-regal/0.43.0/regal{,.exe}"
       - "conftest/0.71.1/conftest{,.exe}"
-      - "gh/2.103.3/gh_2.103.3_*/bin/gh{,.exe}"
       - "github-open-telemetry-opentelemetry-collector-releases/0.166.0/otelcol{,.exe}"
-      - "osv-scanner/2.7.0/osv-scanner{,.exe}"
     statement: >-
       golang.org/x/net as compiled into each release binary; fixed in 0.62.0, which none of these releases is built
       with yet.
@@ -550,9 +547,8 @@ vulnerabilities:
       - "github-benhoyt-goawk/1.32.0/goawk{,.exe}"
       - "github-dbohdan-recur/3.3.0/recur{,.exe}"
       - "go-github-com-noperator-jqfmt-cmd-jqfmt/0.1.0/bin/jqfmt{,.exe}"
-      - "http-pyodide/0.29.3/python.exe"
+      - "http-pyodide/314.0.8/python.exe"
       - "npm-oxlint-tsgolint/0.24.0~*/**/tsgolint{,.exe}"
-      - "osv-scanner/2.7.0/osv-scanner{,.exe}"
     statement: >-
       the Go standard library as compiled into each release binary; fixed in 1.26.9, 1.27.2, which none of these
       releases is built with yet.
@@ -574,9 +570,8 @@ vulnerabilities:
       - "github-benhoyt-goawk/1.32.0/goawk{,.exe}"
       - "github-dbohdan-recur/3.3.0/recur{,.exe}"
       - "go-github-com-noperator-jqfmt-cmd-jqfmt/0.1.0/bin/jqfmt{,.exe}"
-      - "http-pyodide/0.29.3/python.exe"
+      - "http-pyodide/314.0.8/python.exe"
       - "npm-oxlint-tsgolint/0.24.0~*/**/tsgolint{,.exe}"
-      - "osv-scanner/2.7.0/osv-scanner{,.exe}"
     statement: >-
       the Go standard library and golang.org/x/net as compiled into each release binary; fixed in 1.26.9, 1.27.2,
       which none of these releases is built with yet.
@@ -612,9 +607,8 @@ vulnerabilities:
       - "github-benhoyt-goawk/1.32.0/goawk{,.exe}"
       - "github-dbohdan-recur/3.3.0/recur{,.exe}"
       - "go-github-com-noperator-jqfmt-cmd-jqfmt/0.1.0/bin/jqfmt{,.exe}"
-      - "http-pyodide/0.29.3/python.exe"
+      - "http-pyodide/314.0.8/python.exe"
       - "npm-oxlint-tsgolint/0.24.0~*/**/tsgolint{,.exe}"
-      - "osv-scanner/2.7.0/osv-scanner{,.exe}"
     statement: >-
       the Go standard library as compiled into each release binary; fixed in 1.26.9, 1.27.2, which none of these
       releases is built with yet.
@@ -622,7 +616,6 @@ vulnerabilities:
   - id: CVE-2026-97054
     paths:
       - "aqua-aquasecurity-trivy/0.76.2/trivy{,.exe}"
-      - "aqua-docker-compose/5.7.0/docker-cli-plugin-docker-compose{,.exe}"
       - "aqua-gitleaks-gitleaks/8.30.1/gitleaks{,.exe}"
       - "aqua-k3d-io-k3d/5.9.0/k3d{,.exe}"
       - "aqua-mvdan-sh/3.14.1/shfmt{,.exe}"
@@ -634,19 +627,15 @@ vulnerabilities:
       - "crane/0.22.1/gcrane{,.exe}"
       - "crane/0.22.1/krane{,.exe}"
       - "editorconfig-checker/4.0.2/editorconfig-checker{,.exe}"
-      - "gh/2.103.3/gh_2.103.3_*/bin/gh{,.exe}"
       - "github-benhoyt-goawk/1.32.0/goawk{,.exe}"
-      - "github-nats-io-nats-server/2.15.2/nats-server{,.exe}"
+      - "github-nats-io-nats-server/2.15.3/nats-server{,.exe}"
       - "github-open-telemetry-opentelemetry-collector-releases/0.166.0/otelcol{,.exe}"
       - "github-utkuozdemir-nvidia-gpu-exporter/1.17.0/nvidia_gpu_exporter{,.exe}"
       - "go-github-com-noperator-jqfmt-cmd-jqfmt/0.1.0/bin/jqfmt{,.exe}"
-      - "go/1.27.3/**"
-      - "http-pyodide/0.29.3/python.exe"
+      - "http-pyodide/314.0.8/python.exe"
       - "ls-lint/2.3.2/ls-lint{,.exe}"
       - "npm-oxlint-tsgolint/0.24.0~*/**/tsgolint{,.exe}"
-      - "osv-scanner/2.7.0/osv-scanner{,.exe}"
       - "rclone/1.76.0/rclone-v1.76.0-*/rclone{,.exe}"
-      - "yq/4.54.2/yq{,.exe}"
     statement: >-
       the Go standard library as compiled into each release binary; fixed in 1.26.11, 1.27.4, which none of these
       releases is built with yet.
@@ -665,37 +654,37 @@ vulnerabilities:
   # carry a newer npm, and these go with that bump.
   - id: CVE-2026-102276
     paths:
-      - "node/24.22.2/**/npm/node_modules/brace-expansion/package.json"
+      - "node/24.22.3/**/npm/node_modules/brace-expansion/package.json"
     statement: >-
       brace-expansion 5.0.9; fixed in 5.0.10, 3.0.7, 2.1.5, 1.1.19.
     expired_at: 2027-01-01
   - id: CVE-2026-102278
     paths:
-      - "node/24.22.2/**/npm/node_modules/brace-expansion/package.json"
+      - "node/24.22.3/**/npm/node_modules/brace-expansion/package.json"
     statement: >-
       brace-expansion 5.0.9; fixed in 5.0.11, 3.0.8, 2.1.6, 1.1.20.
     expired_at: 2027-01-01
   - id: CVE-2026-109383
     paths:
-      - "node/24.22.2/**/npm/node_modules/undici/package.json"
+      - "node/24.22.3/**/npm/node_modules/undici/package.json"
     statement: >-
       undici 6.28.0; fixed in 6.29.1, 7.30.1, 8.12.2.
     expired_at: 2027-01-01
   - id: CVE-2026-109869
     paths:
-      - "node/24.22.2/**/npm/node_modules/undici/package.json"
+      - "node/24.22.3/**/npm/node_modules/undici/package.json"
     statement: >-
       undici 6.28.0; fixed in 6.29.1, 7.30.1, 8.12.2.
     expired_at: 2027-01-01
   - id: CVE-2026-19534
     paths:
-      - "node/24.22.2/**/npm/node_modules/undici/package.json"
+      - "node/24.22.3/**/npm/node_modules/undici/package.json"
     statement: >-
       undici 6.28.0; fixed in 6.28.1, 7.29.1, 8.10.2.
     expired_at: 2027-01-01
   - id: CVE-2026-87018
     paths:
-      - "node/24.22.2/**/npm/node_modules/undici/package.json"
+      - "node/24.22.3/**/npm/node_modules/undici/package.json"
     statement: >-
       undici 6.28.0; fixed in 6.29.1, 7.30.1, 8.12.2.
     expired_at: 2027-01-01
@@ -736,7 +725,7 @@ vulnerabilities:
   - id: CVE-2026-115563
     paths:
       - "pipx-semgrep/1.182.0~*/**/mcp-1.29.0.dist-info/METADATA"
-      - "pipx-semgrep/1.184.0~*/**/mcp-1.29.0.dist-info/METADATA"
+      - "pipx-semgrep/1.187.0~*/**/mcp-1.29.0.dist-info/METADATA"
     statement: >-
       mcp 1.29.0; fixed in 1.30.0, 2.2.0.
     expired_at: 2027-01-01
@@ -761,37 +750,37 @@ vulnerabilities:
   # called, since the template is a local path. 3.5.0 is the newest generator release, and it still depends on both.
   - id: CVE-2024-21534
     paths:
-      - "npm-asyncapi-generator/3.5.0~*/**/jsonpath-plus/package.json"
+      - "npm-asyncapi-generator/3.5.2~*/**/jsonpath-plus/package.json"
     statement: >-
       jsonpath-plus 7.2.0; fixed in 10.2.0.
     expired_at: 2027-01-01
   - id: CVE-2025-1302
     paths:
-      - "npm-asyncapi-generator/3.5.0~*/**/jsonpath-plus/package.json"
+      - "npm-asyncapi-generator/3.5.2~*/**/jsonpath-plus/package.json"
     statement: >-
       jsonpath-plus 7.2.0; fixed in 10.3.0.
     expired_at: 2027-01-01
   - id: CVE-2026-102826
     paths:
-      - "npm-asyncapi-generator/3.5.0~*/**/simple-git/package.json"
+      - "npm-asyncapi-generator/3.5.2~*/**/simple-git/package.json"
     statement: >-
       simple-git 3.36.0; fixed in 4.0.0.
     expired_at: 2027-01-01
   - id: CVE-2026-102827
     paths:
-      - "npm-asyncapi-generator/3.5.0~*/**/simple-git/package.json"
+      - "npm-asyncapi-generator/3.5.2~*/**/simple-git/package.json"
     statement: >-
       simple-git 3.36.0; fixed in 4.0.0.
     expired_at: 2027-01-01
   - id: CVE-2026-102828
     paths:
-      - "npm-asyncapi-generator/3.5.0~*/**/simple-git/package.json"
+      - "npm-asyncapi-generator/3.5.2~*/**/simple-git/package.json"
     statement: >-
       simple-git 3.36.0; fixed in 4.0.1.
     expired_at: 2027-01-01
   - id: CVE-2026-102829
     paths:
-      - "npm-asyncapi-generator/3.5.0~*/**/@simple-git/argv-parser/package.json"
+      - "npm-asyncapi-generator/3.5.2~*/**/@simple-git/argv-parser/package.json"
     statement: >-
       @simple-git/argv-parser 1.1.1; fixed in 2.0.1.
     expired_at: 2027-01-01
@@ -800,7 +789,15 @@ vulnerabilities:
   # is inside the seven-day release-age hold.
   - id: CVE-2026-137199
     paths:
-      - "npm-asyncapi-generator/3.5.0~*/**/cross-spawn/package.json"
+      - "npm-asyncapi-generator/3.5.2~*/**/cross-spawn/package.json"
+    statement: >-
+      cross-spawn 7.0.6; fixed in 7.1.0.
+    expired_at: 2027-01-01
+  # The same cross-spawn also passes a backslash before a double quote through unescaped into a Windows command line.
+  # It needs crafted arguments too, which `gen:ws-md` never passes, and its fix is the same held 7.1.0.
+  - id: CVE-2026-137198
+    paths:
+      - "npm-asyncapi-generator/3.5.2~*/**/cross-spawn/package.json"
     statement: >-
       cross-spawn 7.0.6; fixed in 7.1.0.
     expired_at: 2027-01-01
@@ -815,153 +812,153 @@ vulnerabilities:
   # directly under the install directory on Windows.
   - id: CVE-2026-140230
     paths:
-      - "node/24.22.2/**/npm/node_modules/tar/package.json"
-      - "pnpm/11.28.11/dist/node_modules/tar/package.json"
-      - "npm-asyncapi-generator/3.5.0~*/**/tar/package.json"
+      - "node/24.22.3/**/npm/node_modules/tar/package.json"
+      - "pnpm/11.29.0/dist/node_modules/tar/package.json"
+      - "npm-asyncapi-generator/3.5.2~*/**/tar/package.json"
     statement: >-
       tar 7.5.22 and 7.5.23; fixed in 8.0.0.
     expired_at: 2027-01-01
   - id: CVE-2026-140231
     paths:
-      - "node/24.22.2/**/npm/node_modules/tar/package.json"
-      - "pnpm/11.28.11/dist/node_modules/tar/package.json"
-      - "npm-asyncapi-generator/3.5.0~*/**/tar/package.json"
+      - "node/24.22.3/**/npm/node_modules/tar/package.json"
+      - "pnpm/11.29.0/dist/node_modules/tar/package.json"
+      - "npm-asyncapi-generator/3.5.2~*/**/tar/package.json"
     statement: >-
       tar 7.5.22 and 7.5.23; fixed in 8.0.0.
     expired_at: 2027-01-01
   - id: CVE-2026-140234
     paths:
-      - "node/24.22.2/**/npm/node_modules/tar/package.json"
-      - "pnpm/11.28.11/dist/node_modules/tar/package.json"
-      - "npm-asyncapi-generator/3.5.0~*/**/tar/package.json"
+      - "node/24.22.3/**/npm/node_modules/tar/package.json"
+      - "pnpm/11.29.0/dist/node_modules/tar/package.json"
+      - "npm-asyncapi-generator/3.5.2~*/**/tar/package.json"
     statement: >-
       tar 7.5.22 and 7.5.23; fixed in 8.0.0.
     expired_at: 2027-01-01
   - id: CVE-2026-140235
     paths:
-      - "node/24.22.2/**/npm/node_modules/tar/package.json"
-      - "pnpm/11.28.11/dist/node_modules/tar/package.json"
-      - "npm-asyncapi-generator/3.5.0~*/**/tar/package.json"
+      - "node/24.22.3/**/npm/node_modules/tar/package.json"
+      - "pnpm/11.29.0/dist/node_modules/tar/package.json"
+      - "npm-asyncapi-generator/3.5.2~*/**/tar/package.json"
     statement: >-
       tar 7.5.22 and 7.5.23; fixed in 8.0.0.
     expired_at: 2027-01-01
   - id: CVE-2026-140236
     paths:
-      - "node/24.22.2/**/npm/node_modules/tar/package.json"
-      - "pnpm/11.28.11/dist/node_modules/tar/package.json"
-      - "npm-asyncapi-generator/3.5.0~*/**/tar/package.json"
+      - "node/24.22.3/**/npm/node_modules/tar/package.json"
+      - "pnpm/11.29.0/dist/node_modules/tar/package.json"
+      - "npm-asyncapi-generator/3.5.2~*/**/tar/package.json"
     statement: >-
       tar 7.5.22 and 7.5.23; fixed in 8.0.0.
     expired_at: 2027-01-01
   - id: CVE-2026-140238
     paths:
-      - "node/24.22.2/**/npm/node_modules/tar/package.json"
-      - "pnpm/11.28.11/dist/node_modules/tar/package.json"
-      - "npm-asyncapi-generator/3.5.0~*/**/tar/package.json"
+      - "node/24.22.3/**/npm/node_modules/tar/package.json"
+      - "pnpm/11.29.0/dist/node_modules/tar/package.json"
+      - "npm-asyncapi-generator/3.5.2~*/**/tar/package.json"
     statement: >-
       tar 7.5.22 and 7.5.23; fixed in 8.0.0.
     expired_at: 2027-01-01
   - id: CVE-2026-140239
     paths:
-      - "node/24.22.2/**/npm/node_modules/tar/package.json"
-      - "pnpm/11.28.11/dist/node_modules/tar/package.json"
-      - "npm-asyncapi-generator/3.5.0~*/**/tar/package.json"
+      - "node/24.22.3/**/npm/node_modules/tar/package.json"
+      - "pnpm/11.29.0/dist/node_modules/tar/package.json"
+      - "npm-asyncapi-generator/3.5.2~*/**/tar/package.json"
     statement: >-
       tar 7.5.22 and 7.5.23; fixed in 8.0.0.
     expired_at: 2027-01-01
   - id: CVE-2026-140240
     paths:
-      - "node/24.22.2/**/npm/node_modules/tar/package.json"
-      - "pnpm/11.28.11/dist/node_modules/tar/package.json"
-      - "npm-asyncapi-generator/3.5.0~*/**/tar/package.json"
+      - "node/24.22.3/**/npm/node_modules/tar/package.json"
+      - "pnpm/11.29.0/dist/node_modules/tar/package.json"
+      - "npm-asyncapi-generator/3.5.2~*/**/tar/package.json"
     statement: >-
       tar 7.5.22 and 7.5.23; fixed in 8.0.2.
     expired_at: 2027-01-01
   - id: CVE-2026-140241
     paths:
-      - "node/24.22.2/**/npm/node_modules/tar/package.json"
-      - "pnpm/11.28.11/dist/node_modules/tar/package.json"
-      - "npm-asyncapi-generator/3.5.0~*/**/tar/package.json"
+      - "node/24.22.3/**/npm/node_modules/tar/package.json"
+      - "pnpm/11.29.0/dist/node_modules/tar/package.json"
+      - "npm-asyncapi-generator/3.5.2~*/**/tar/package.json"
     statement: >-
       tar 7.5.22 and 7.5.23; fixed in 8.0.0.
     expired_at: 2027-01-01
   - id: CVE-2026-140242
     paths:
-      - "node/24.22.2/**/npm/node_modules/tar/package.json"
-      - "pnpm/11.28.11/dist/node_modules/tar/package.json"
-      - "npm-asyncapi-generator/3.5.0~*/**/tar/package.json"
+      - "node/24.22.3/**/npm/node_modules/tar/package.json"
+      - "pnpm/11.29.0/dist/node_modules/tar/package.json"
+      - "npm-asyncapi-generator/3.5.2~*/**/tar/package.json"
     statement: >-
       tar 7.5.22 and 7.5.23; fixed in 7.5.24.
     expired_at: 2027-01-01
   - id: CVE-2026-140244
     paths:
-      - "node/24.22.2/**/npm/node_modules/tar/package.json"
-      - "pnpm/11.28.11/dist/node_modules/tar/package.json"
-      - "npm-asyncapi-generator/3.5.0~*/**/tar/package.json"
+      - "node/24.22.3/**/npm/node_modules/tar/package.json"
+      - "pnpm/11.29.0/dist/node_modules/tar/package.json"
+      - "npm-asyncapi-generator/3.5.2~*/**/tar/package.json"
     statement: >-
       tar 7.5.22 and 7.5.23; fixed in 8.0.0.
     expired_at: 2027-01-01
   - id: CVE-2026-140245
     paths:
-      - "node/24.22.2/**/npm/node_modules/tar/package.json"
-      - "pnpm/11.28.11/dist/node_modules/tar/package.json"
-      - "npm-asyncapi-generator/3.5.0~*/**/tar/package.json"
+      - "node/24.22.3/**/npm/node_modules/tar/package.json"
+      - "pnpm/11.29.0/dist/node_modules/tar/package.json"
+      - "npm-asyncapi-generator/3.5.2~*/**/tar/package.json"
     statement: >-
       tar 7.5.22 and 7.5.23; fixed in 8.0.0.
     expired_at: 2027-01-01
   - id: CVE-2026-140246
     paths:
-      - "node/24.22.2/**/npm/node_modules/tar/package.json"
-      - "pnpm/11.28.11/dist/node_modules/tar/package.json"
-      - "npm-asyncapi-generator/3.5.0~*/**/tar/package.json"
+      - "node/24.22.3/**/npm/node_modules/tar/package.json"
+      - "pnpm/11.29.0/dist/node_modules/tar/package.json"
+      - "npm-asyncapi-generator/3.5.2~*/**/tar/package.json"
     statement: >-
       tar 7.5.22 and 7.5.23; fixed in 8.0.0.
     expired_at: 2027-01-01
   - id: CVE-2026-140247
     paths:
-      - "node/24.22.2/**/npm/node_modules/tar/package.json"
-      - "pnpm/11.28.11/dist/node_modules/tar/package.json"
-      - "npm-asyncapi-generator/3.5.0~*/**/tar/package.json"
+      - "node/24.22.3/**/npm/node_modules/tar/package.json"
+      - "pnpm/11.29.0/dist/node_modules/tar/package.json"
+      - "npm-asyncapi-generator/3.5.2~*/**/tar/package.json"
     statement: >-
       tar 7.5.22 and 7.5.23; fixed in 8.0.0.
     expired_at: 2027-01-01
   - id: CVE-2026-140248
     paths:
-      - "node/24.22.2/**/npm/node_modules/tar/package.json"
-      - "pnpm/11.28.11/dist/node_modules/tar/package.json"
-      - "npm-asyncapi-generator/3.5.0~*/**/tar/package.json"
+      - "node/24.22.3/**/npm/node_modules/tar/package.json"
+      - "pnpm/11.29.0/dist/node_modules/tar/package.json"
+      - "npm-asyncapi-generator/3.5.2~*/**/tar/package.json"
     statement: >-
       tar 7.5.22 and 7.5.23; fixed in 8.0.0.
     expired_at: 2027-01-01
   - id: CVE-2026-140249
     paths:
-      - "node/24.22.2/**/npm/node_modules/tar/package.json"
-      - "pnpm/11.28.11/dist/node_modules/tar/package.json"
-      - "npm-asyncapi-generator/3.5.0~*/**/tar/package.json"
+      - "node/24.22.3/**/npm/node_modules/tar/package.json"
+      - "pnpm/11.29.0/dist/node_modules/tar/package.json"
+      - "npm-asyncapi-generator/3.5.2~*/**/tar/package.json"
     statement: >-
       tar 7.5.22 and 7.5.23; fixed in 8.0.0.
     expired_at: 2027-01-01
   - id: CVE-2026-140250
     paths:
-      - "node/24.22.2/**/npm/node_modules/tar/package.json"
-      - "pnpm/11.28.11/dist/node_modules/tar/package.json"
-      - "npm-asyncapi-generator/3.5.0~*/**/tar/package.json"
+      - "node/24.22.3/**/npm/node_modules/tar/package.json"
+      - "pnpm/11.29.0/dist/node_modules/tar/package.json"
+      - "npm-asyncapi-generator/3.5.2~*/**/tar/package.json"
     statement: >-
       tar 7.5.22 and 7.5.23; fixed in 8.0.0.
     expired_at: 2027-01-01
   - id: CVE-2026-140251
     paths:
-      - "node/24.22.2/**/npm/node_modules/tar/package.json"
-      - "pnpm/11.28.11/dist/node_modules/tar/package.json"
-      - "npm-asyncapi-generator/3.5.0~*/**/tar/package.json"
+      - "node/24.22.3/**/npm/node_modules/tar/package.json"
+      - "pnpm/11.29.0/dist/node_modules/tar/package.json"
+      - "npm-asyncapi-generator/3.5.2~*/**/tar/package.json"
     statement: >-
       tar 7.5.22 and 7.5.23; fixed in 8.0.0.
     expired_at: 2027-01-01
   - id: CVE-2026-140252
     paths:
-      - "node/24.22.2/**/npm/node_modules/tar/package.json"
-      - "pnpm/11.28.11/dist/node_modules/tar/package.json"
-      - "npm-asyncapi-generator/3.5.0~*/**/tar/package.json"
+      - "node/24.22.3/**/npm/node_modules/tar/package.json"
+      - "pnpm/11.29.0/dist/node_modules/tar/package.json"
+      - "npm-asyncapi-generator/3.5.2~*/**/tar/package.json"
     statement: >-
       tar 7.5.22 and 7.5.23; fixed in 8.0.0.
     expired_at: 2027-01-01
@@ -974,9 +971,9 @@ vulnerabilities:
   # directory on Windows, and the generator's two picomatch versions sitting at different depths in its install.
   - id: CVE-2026-112366
     paths:
-      - "node/24.22.2/**/npm/node_modules/tinyglobby/node_modules/picomatch/package.json"
-      - "pnpm/11.28.11/dist/node_modules/picomatch/package.json"
-      - "npm-asyncapi-generator/3.5.0~*/**/picomatch/package.json"
+      - "node/24.22.3/**/npm/node_modules/tinyglobby/node_modules/picomatch/package.json"
+      - "pnpm/11.29.0/dist/node_modules/picomatch/package.json"
+      - "npm-asyncapi-generator/3.5.2~*/**/picomatch/package.json"
       - "npm-asyncapi-markdown-template/2.0.0~*/**/picomatch/package.json"
     statement: >-
       picomatch 2.3.2, 4.0.4 and 4.0.7; no fixed release yet.

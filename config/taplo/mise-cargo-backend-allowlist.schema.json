@@ -12,6 +12,7 @@
           {
             "enum": [
               "cargo:action-validator",
+              "cargo:cargo-deny",
               "cargo:cargo-expand",
               "cargo:cargo-rail",
               "cargo:dart-typegen",

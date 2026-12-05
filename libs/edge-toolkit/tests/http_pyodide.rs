@@ -88,7 +88,7 @@ fn python_http_pyodide_install_has_runtime_too() {
     for runtime_file in [
         "package.json",
         "pyodide.asm.wasm",
-        "pyodide.asm.js",
+        "pyodide.asm.mjs",
         "python_stdlib.zip",
     ] {
         let path = install.join(runtime_file);

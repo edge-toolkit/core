@@ -28,7 +28,7 @@ directly:
 - `python-ws/README.md`
 - `python-ws/et_ws/__init__.py` -- Package exports / re-imports.
 - `python-rest/pyproject.toml` -- Python package metadata, version, runtime
-  deps (`httpx`, `attrs`). `openapi-python-client` is invoked with
+  deps (`httpx2`, `attrs`). `openapi-python-client` is invoked with
   `--meta none`, so it only writes the source package and never touches
   this file.
 - `rust-rest/Cargo.toml` -- Crate name, deps (inherited from
@@ -68,7 +68,7 @@ directly:
 - `python-ws/et_ws/messages.py` -- Pydantic v2 models for the WS protocol.
   Pipeline: `ClientMessage` + `ServerMessage` JSON Schemas ->
   `datamodel-code-generator` -> `.py`.
-- `python-rest/et_rest_client/` -- Typed Python (httpx-based) client for the
+- `python-rest/et_rest_client/` -- Typed Python (httpx2-based) client for the
   REST surface. Pipeline: `specs/rest.yaml` -> `openapi-python-client` ->
   `et_rest_client` package.
 - `rust-rest/src/lib.rs` -- Typed Rust client for the REST surface, generated

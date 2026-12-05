@@ -98,8 +98,10 @@ action-validator = { version = "latest", os = ["linux", "macos"] }
 "conda:m2-make" = { version = "4.4.1.2", os = ["windows"] }
 # jaq: a Rust jq-compatible alternative implementation with prebuilt binaries for every platform.
 "aqua:01mf02/jaq" = "latest"
-"aqua:EmbarkStudios/cargo-deny" = "latest"
+# cargo-deny ships no macos/x64 archive from 0.22.1, so second-tier macos/x64 builds it from source instead.
+"aqua:EmbarkStudios/cargo-deny" = { version = "latest", os = ["linux", "macos/arm64", "windows"] }
 "aqua:StyraInc/regal" = "latest"
+"cargo:cargo-deny" = { version = "latest", os = ["macos/x64"] }
 # Names the machine a benchmark ran on, from the maker and model the firmware reports.
 "aqua:fastfetch-cli/fastfetch" = "latest"
 # The secret scanner Codacy and DeepSource both run against a pushed branch.
@@ -111,7 +113,7 @@ action-validator = { version = "latest", os = ["linux", "macos"] }
 "aqua:rustwasm/wasm-pack" = "latest"
 # Vector ships no darwin/amd64 prebuilt, so second-tier macos/x64 builds the same pin from source below.
 # The aqua error was: `unsupported env: darwin/amd64 (supported: ["linux", "darwin/arm64", "windows/amd64"])`.
-"aqua:vectordotdev/vector" = { version = "0.60.0", os = ["linux", "macos/arm64", "windows"] }
+"aqua:vectordotdev/vector" = { version = "0.62.0", os = ["linux", "macos/arm64", "windows"] }
 # Validates the generated Kubernetes manifests against the API schemas, which the drift check cannot do.
 "aqua:yannh/kubeconform" = "latest"
 # k3d runs a real k3s cluster in Docker, paired with kubectl to drive it.
@@ -127,7 +129,12 @@ ast-grep = "latest"
 cargo-binstall = "latest"
 "cargo:cargo-expand" = { version = "latest", os = ["linux", "macos"] }
 "cargo:open" = "latest"
-"cargo:wasm-opt" = { version = "latest", os = ["linux", "macos"] }
+# wasm-opt builds with macOS 10.15 as its minimum, since it runs only on the host.
+# binaryen uses std::filesystem, which Apple's libc++ offers from 10.15, above the 10.12 floor rustc keeps for
+# macos/x64, where the tool builds from source:
+#   binaryen/src/support/path.cpp:57:55: error: 'path' is unavailable: introduced in macOS 10.15
+# at https://github.com/edge-toolkit/core/actions/runs/47242294316/job/144735909356.
+"cargo:wasm-opt" = { version = "latest", os = ["linux", "macos"], install_env = { MACOSX_DEPLOYMENT_TARGET = "10.15" } }
 cmake = "latest"
 "conda:openssl" = "3"
 conftest = "latest"
@@ -163,16 +170,16 @@ ripgrep = "latest"
 # NATS server with JetStream, the broker several hub instances share as their backplane.
 # A hub routes through it when `WS_BACKPLANE` names it, and the horizontal-scaling tests start one of their own.
 # Upstream ships prebuilt archives for all five platforms.
-"github:nats-io/nats-server" = { version = "2.15.2" }
+"github:nats-io/nats-server" = { version = "2.15.3" }
 # uutils findutils on aarch64-linux, built from source rather than taken from the github: entry further down.
 # Its 0.8.0 release had no asset for that platform, so it builds via cargo: on the same pin as the github: entry,
 # so every platform runs the same version.
-"cargo:findutils" = { version = "0.10.0", os = ["linux/arm64"] }
+"cargo:findutils" = { version = "0.11.0", os = ["linux/arm64"] }
 # agent-lint: the linter behind agent-lint-check, over this repository's Claude configuration.
 # Scoped to the three targets upstream publishes a binary for -- macOS arm64 and Linux x86_64/aarch64, all
 # three musl or native -- because there is no Windows or macOS x86_64 asset in the release to install. The
 # task skips where the tool cannot be installed rather than failing on a missing binary.
-"github:zhupanov/agent-lint" = { version = "4.0.3", os = ["linux", "macos/arm64"] }
+"github:zhupanov/agent-lint" = { version = "4.0.7", os = ["linux", "macos/arm64"] }
 # goawk: the awk that tasks invoke as `goawk` in place of the host's awk.
 "github:benhoyt/goawk" = "latest"
 "github:caldempsey/parfit" = "latest"
@@ -260,7 +267,7 @@ protoc = "latest"
 python = "3.13.18"
 rclone = "latest"
 typos = "latest"
-uv = "0.13.3"
+uv = "0.13.10"
 wasm-tools = "latest"
 yq = "latest"
 zizmor = "latest"
@@ -301,7 +308,7 @@ version = "{{ vars.rust_nightly }}"
 
 # The macos/x64 half of vector (see the aqua:vectordotdev/vector note above).
 # A git `tag:` spec rather than the crates.io crate so this platform builds the exact source the other
-# platforms' 0.60.0 prebuilts are cut from -- bump it with the aqua entry. A source build is acceptable here
+# platforms' 0.62.0 prebuilts are cut from -- bump it with the aqua entry. A source build is acceptable here
 # because macos/x64 is second-tier. `crate` names the package to build, and is required rather than tidy: a
 # git install searches the whole repo, so cargo refuses with `error: multiple packages with binaries found`
 # on any workspace carrying more than one binary rather than choosing between them.
@@ -322,7 +329,7 @@ version = "{{ vars.rust_nightly }}"
 crate = "vector"
 install_env = { RUSTFLAGS = "--cap-lints=warn" }
 os = ["macos/x64"]
-version = "tag:v0.60.0"
+version = "tag:v0.62.0"
 
 # The macos/x64 half of rustfs, the one platform upstream ships no prebuilt for.
 # A git spec rather than a bare `cargo:rustfs`: the crates.io crate is a stale 0.0.2 placeholder while real
@@ -374,7 +381,7 @@ version = "0.6.0"
 [tools."github:uutils/findutils"]
 asset_pattern = '{% raw %}*-{{ x86_64_arch }}-*{{ os(linux="musl.t",macos="darwin.t",windows="msvc.z") }}*{% endraw %}'
 os = ["linux/x64", "macos", "windows"]
-version = "0.10.0"
+version = "0.11.0"
 
 # lychee takes its musl build on Linux for the same reason as coreutils above: the gnu one needs GLIBC_2.39.
 [tools."github:lycheeverse/lychee"]
@@ -1495,7 +1502,11 @@ description = "Type-check rustdoc with -D warnings to fail on any doc issues"
 # emission. No `target/doc/` churn; faster than a full doc build. Nightly is already in [tools] for
 # `cargo +nightly fmt`. Drop `-Z unstable-options --check` and switch back to plain `cargo doc` once
 # rustdoc stabilises `--check`.
-env = { RUSTDOCFLAGS = "-Z unstable-options --check -D warnings" }
+# CARGO_UNSTABLE_CARGO_LINTS lets `rust_nightly` read the workspace's `[lints.cargo]`, which it otherwise reports as
+# an unused key in every manifest. On the Windows lane that flood broke the pipe mid-line, failing the task with
+#   warningerror: failed to write whole buffer
+# at https://github.com/edge-toolkit/core/actions/runs/47465810719/job/145502294756.
+env = { CARGO_UNSTABLE_CARGO_LINTS = "true", RUSTDOCFLAGS = "-Z unstable-options --check -D warnings" }
 # The mkdir works around ort-sys assuming a fixed OUT_DIR depth; it must precede any nightly cargo build.
 # Nightly cargo (1.99.0-nightly, 7c83d4cc0, 2026-07-29) writes build-script output to `build/<pkg>/<hash>/out`
 # where stable still uses `build/<pkg>-<hash>/out`. ort-sys 2.0.0-rc.10's `copy_libraries` locates the profile
@@ -1798,11 +1809,10 @@ description = "Fail when the branch modifies more files than CodeRabbit reviews 
 # never writes back -- which are no part of what CodeRabbit reviews. A clone with no origin/main has nothing to
 # compare against, and skips as branch-up-to-date-check does.
 # A branch whose name contains `reorg` is exempt: a reorganisation moves files wholesale, and splitting one to fit
-# the limit would leave the tree half-moved between pull requests. Branches named in full below are exempt as
-# mechanical sweeps: `pretty_assertions` adds one import line to every test file that asserts equality, and `test-log`
-# wraps the runtime attribute of every async service test. `update-gpu-data` is exempt as a data branch: it files GPU
-# probe signatures and benchmark results, a YAML file for each device measured. CI checks out the pull request's merge
-# commit detached, so the name comes from `GITHUB_HEAD_REF` there and from git everywhere else.
+# the limit would leave the tree half-moved between pull requests. Other branches might be listed here occasionally.
+# Do not document them; remove them after the branch has been merged.
+# CI checks out the pull
+# request's merge commit detached, so the name comes from `GITHUB_HEAD_REF` there and from git everywhere else.
 run = """
 branch="${GITHUB_HEAD_REF:-$(git branch --show-current)}"
 case "$branch" in
@@ -1810,12 +1820,8 @@ case "$branch" in
     echo "conftest-check-branch-size: $branch is a reorganisation branch, which the file limit exempts; skipping"
     exit 0
     ;;
-  pretty_assertions | test-log)
-    echo "conftest-check-branch-size: $branch is a mechanical sweep, which the file limit exempts; skipping"
-    exit 0
-    ;;
-  update-gpu-data)
-    echo "conftest-check-branch-size: $branch is a data branch, which the file limit exempts; skipping"
+  upgrade-deps)
+    echo "conftest-check-branch-size: $branch is exempt from the file limit; skipping"
     exit 0
     ;;
 esac
@@ -1839,9 +1845,10 @@ branch_size() {
 }
 # A local failure lists the uncommitted part of the count, which is the part a commit has not settled yet.
 if ! printf '%s\\n' "$counted" | branch_size; then
-  if [ -z "${CI:-}" ]; then
+  pending="$(git status --short)"
+  if [ -z "${CI:-}" ] && [ -n "$pending" ]; then
     echo "conftest-check-branch-size: the count includes these working-tree changes:" >&2
-    git status --short >&2
+    printf '%s\\n' "$pending" >&2
   fi
   exit 1
 fi
@@ -3966,11 +3973,16 @@ alias = "cargo-nextest"
 description = "Run every Rust test via nextest (web-runner excluded on gnullvm)"
 run = """
 filter="$(mise run -q --output interleave mise-env-test-filter)"
+# The optional filterset narrows the run and composes with the language filter, since nextest ORs repeated `-E`s.
+if [ -n "${usage_filter:-}" ]; then
+  filter="($filter) and ($usage_filter)"
+fi
 # shellcheck disable=SC2086 # the excludes var is a space-joined flag list, split by design.
 set -- --workspace {{ vars.cargo_ws_excludes }}
 cargo nextest run --config-file config/nextest.toml --status-level skip -E "$filter" "$@"
 """
 shell = "{{ vars.task_shell }}"
+usage = 'arg "[filter]" help="nextest filterset the run must also match, e.g. \"not test(k3s)\""'
 
 # One package's tests, under the same runner config as the whole suite, for a caller that needs only that package's.
 [tasks.cargo-test-pkg]
@@ -4178,8 +4190,10 @@ shell = "{{ vars.task_shell_plain }}"
 depends = ["install-all"]
 description = "Fail if .mise/mise*.lock or .mise/locks/ differ from what a full install resolves"
 # The staged copy of each lockfile, from git's index, and the copy install-all left must list the same entries.
-# A lockfile git does not hold yet lists none. Both the sort and comm run in the C locale, so they agree on the order
-# comm needs its input in.
+# A lockfile git does not hold yet lists none. An entry listed by only one of the two copies is printed once by
+# `uniq -u`, which needs no process substitution: busybox-w32 ash, which runs the body on Windows, has none, and
+#   comm: /dev/fd/64: No such file or directory
+# aborted the task there before it said which entries differed.
 run = """
 entries=.mise/mise-lock-check.awk
 drift=""
@@ -4187,7 +4201,7 @@ for lock in .mise/mise*.lock; do
   staged=$( (git show ":$lock" 2>/dev/null || true) | goawk -f "$entries" | LC_ALL=C coreutils sort)
   resolved=$(goawk -f "$entries" "$lock" | LC_ALL=C coreutils sort)
   if [ "$staged" != "$resolved" ]; then
-    changed=$(LC_ALL=C coreutils comm -3 <(printf '%s\\n' "$staged") <(printf '%s\\n' "$resolved"))
+    changed=$(printf '%s\\n%s\\n' "$staged" "$resolved" | LC_ALL=C coreutils sort | LC_ALL=C coreutils uniq -u)
     drift=$(printf '%s\\n%s:\\n%s' "$drift" "$lock" "$changed")
   fi
 done

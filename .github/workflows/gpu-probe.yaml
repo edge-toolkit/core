@@ -292,8 +292,9 @@ jobs:
 
       # The Windows arm64 runner takes the toolchain and ONNX Runtime alone, as the full install cannot complete there.
       # ORT_DYLIB_PATH names the ONNX Runtime install on every OS, so ort finds no library of its own without it.
+      # The Intel Macs build several tools from source, which alone overran 30 minutes there.
       - name: Install the toolchain
-        timeout-minutes: 30
+        timeout-minutes: ${{ contains(matrix.image, 'intel') && 60 || 30 }}
         env:
           GITHUB_TOKEN: ${{ github.token }}
           ARM_WINDOWS: ${{ matrix.image == 'windows-11-arm' }}

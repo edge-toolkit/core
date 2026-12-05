@@ -9,8 +9,8 @@ importers:
   .:
     dependencies:
       browserstack-local:
-        specifier: 1.5.16
-        version: 1.5.16
+        specifier: 1.5.17
+        version: 1.5.17
 
 packages:
 
@@ -18,8 +18,8 @@ packages:
     resolution: {integrity: sha512-RZNwNclF7+MS/8bDg70amg32dyeZGZxiDuQmZxKLAlQjr3jGyLx+4Kkk58UO7D2QdgFIQCovuSuZESne6RG6XQ==}
     engines: {node: '>= 6.0.0'}
 
-  browserstack-local@1.5.16:
-    resolution: {integrity: sha512-WExfBqEId4t0pmJqmskrdV26OUXxcWEu3ciEbPV6RWY1ZoiofoV5+vEJT7fNXqghxA7iqDiIorsegPpvuxWdOQ==}
+  browserstack-local@1.5.17:
+    resolution: {integrity: sha512-pW/8wTg6JarYGEHIwfNmc1OOXFuS/XBA933Dft2l+Ok3m6X94rXODjYncSdsH43qgglGUnkKFPcpkpNQoYtB9g==}
 
   debug@4.4.3:
     resolution: {integrity: sha512-RGwwWnwQvkVfavKVt22FGLw+xYSdzARwm0ru6DhTVA3umU5hZc28V3kO4stgYryrTlLpuvgI9GiijltAjNbcqA==}
@@ -52,7 +52,7 @@ snapshots:
     transitivePeerDependencies:
       - supports-color
 
-  browserstack-local@1.5.16:
+  browserstack-local@1.5.17:
     dependencies:
       agent-base: 6.0.2
       https-proxy-agent: 5.0.1
