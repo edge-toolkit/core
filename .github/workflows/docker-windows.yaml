@@ -221,6 +221,12 @@ jobs:
       # opened through one instance carrying every backend, so the log cannot say whether D3D12's WARP or Mesa's
       # llvmpipe behind WGL faults; WARP passes the same tests on the Windows host lanes, while neither has run in this
       # image before. Opening each backend from an instance of its own, printing as it goes, would name it.
+      # et-ws-wasi-runner's `wasi:webgpu` instance is built the same way and aborts with the same code on creation:
+      #     ABORT [   2.686s] (1196/1207) et-ws-wasi-runner::webgpu
+      #         the_first_borrow_creates_the_instance_and_later_ones_reuse_it
+      #     - with code 0xc0000005: Invalid access to memory location. (os error 998)
+      # Observed at https://github.com/edge-toolkit/core/actions/runs/47465810534/job/145503114644, so that test is
+      # skipped with the adapter tests.
       - name: Run cargo-test
         if: matrix.base == 'servercore'
         run: |
@@ -229,7 +235,8 @@ jobs:
           scenarios='not test(pyo3_math1_scenario) and not test(wasi_math1_scenario)'
           adapters='test(/^(this_gpu|this_device_|every_set_|every_adapter_|the_registry_|the_adapter_preferred_)/)'
           gpu="not ((binary_id(et-gpu-probe::native) or binary_id(et-gpu-probe-server::measure)) and $adapters)"
-          skip="not test(k3s) and $scenarios and $gpu"
+          webgpu='not (binary_id(et-ws-wasi-runner::webgpu) and test(the_first_borrow_creates_the_instance_))'
+          skip="not test(k3s) and $scenarios and $gpu and $webgpu"
           # $args is a word-split flag list by design; do not quote it.
           # shellcheck disable=SC2086
           docker run $args et-windows-test mise run cargo-test "$skip"

@@ -1502,7 +1502,11 @@ description = "Type-check rustdoc with -D warnings to fail on any doc issues"
 # emission. No `target/doc/` churn; faster than a full doc build. Nightly is already in [tools] for
 # `cargo +nightly fmt`. Drop `-Z unstable-options --check` and switch back to plain `cargo doc` once
 # rustdoc stabilises `--check`.
-env = { RUSTDOCFLAGS = "-Z unstable-options --check -D warnings" }
+# CARGO_UNSTABLE_CARGO_LINTS lets `rust_nightly` read the workspace's `[lints.cargo]`, which it otherwise reports as
+# an unused key in every manifest. On the Windows lane that flood broke the pipe mid-line, failing the task with
+#   warningerror: failed to write whole buffer
+# at https://github.com/edge-toolkit/core/actions/runs/47465810719/job/145502294756.
+env = { CARGO_UNSTABLE_CARGO_LINTS = "true", RUSTDOCFLAGS = "-Z unstable-options --check -D warnings" }
 # The mkdir works around ort-sys assuming a fixed OUT_DIR depth; it must precede any nightly cargo build.
 # Nightly cargo (1.99.0-nightly, 7c83d4cc0, 2026-07-29) writes build-script output to `build/<pkg>/<hash>/out`
 # where stable still uses `build/<pkg>-<hash>/out`. ort-sys 2.0.0-rc.10's `copy_libraries` locates the profile

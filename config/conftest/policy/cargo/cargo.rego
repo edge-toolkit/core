@@ -250,9 +250,9 @@ patch_pin_exception := {
 	"deno_error": "exact pin: JsErrorBox must be the type deno_core holds, so a 0.7.2 would be a second copy",
 	"minicov": "exact pin: wasm-bindgen-test 0.3.80 requires =0.3.8, and cargo holds one 0.3.x copy for both",
 	"mock-collector": "exact pin: 0.2.15 moved to opentelemetry 0.33, which tracing-actix-web cannot follow yet",
-	"wasmtime": "49.0.5 is the security floor; RUSTSEC-2026-0424 and others have no fix below it in the 49 line",
-	"wasmtime-internal-wit-bindgen": "49.0.5 tracks the wasmtime release; the crate is internal and its API can move",
-	"wasmtime-wasi": "49.0.5 carries the same security floor as the wasmtime entry it ships beside",
+	"wasmtime": "50.0.4 is the security floor; RUSTSEC-2026-0634 and others have no fix below it in the 50 line",
+	"wasmtime-internal-wit-bindgen": "50.0.4 tracks the wasmtime release; the crate is internal and its API can move",
+	"wasmtime-wasi": "50.0.4 carries the same security floor as the wasmtime entry it ships beside",
 }
 
 # Matches the requirement's leading version token rather than splitting the whole string on dots.
