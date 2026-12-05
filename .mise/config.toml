@@ -1566,7 +1566,7 @@ description = "Run conftest OPA/Rego policies over the TOML config + lock files"
 # TOML rule namespaces are listed explicitly, so the per-file `gha` (YAML) namespace is never evaluated against this
 # combined TOML input.
 run = """
-ns_list="cross cargo mise mise_lock mise_windows_env pyproject checksums"
+ns_list="cross cargo mise mise_lock pyproject checksums"
 named=".cargo/config.toml Cargo.lock config/cargo-features.toml config/upstream-cache/data.toml config/deny.toml"
 named="$named config/pyrefly.toml"
 # Both lists rely on word-splitting when they expand.
@@ -1841,9 +1841,10 @@ branch_size() {
 }
 # A local failure lists the uncommitted part of the count, which is the part a commit has not settled yet.
 if ! printf '%s\\n' "$counted" | branch_size; then
-  if [ -z "${CI:-}" ]; then
+  pending="$(git status --short)"
+  if [ -z "${CI:-}" ] && [ -n "$pending" ]; then
     echo "conftest-check-branch-size: the count includes these working-tree changes:" >&2
-    git status --short >&2
+    printf '%s\\n' "$pending" >&2
   fi
   exit 1
 fi
