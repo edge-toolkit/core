@@ -204,7 +204,7 @@ jobs:
       id-token: write
     runs-on: windows-latest
     # Covers every step ceiling this job declares.
-    # Install 45 + prefetch 15 + build-modules 20 + tests 70 is 150, so a slow setup cannot have the job cancelled
+    # Install 30 + prefetch 15 + build-modules 20 + tests 85 is 150, so a slow setup cannot have the job cancelled
     # while the test step still has budget left. In practice msvc runs ~68m end to end; this only binds when
     # something is already pathological.
     timeout-minutes: 150
@@ -234,7 +234,7 @@ jobs:
       # Both compilers' installs took 14-17m when the test step's budget was last raised.
       - name: Install mise + tools
         uses: $/.github/actions/install-mise-tools
-        timeout-minutes: 45
+        timeout-minutes: 30
 
       # Restore the portable MSVC + Windows SDK that prefetch:msvc stages, so a hit never reaches Microsoft.
       # The stage is a pure function of config.msvc.toml -- the pinned script and its version flags live there --
@@ -272,8 +272,11 @@ jobs:
       # Raised again from 55 after a dependency update left the build cache cold: compiling took 30m37s and the
       # tests 24m, cut off at test 1263 of 1282 in
       # `https://github.com/edge-toolkit/core/actions/runs/47307079772/job/144952729161`.
+      # Raised again from 70 when a cold cache took 34m to compile and 36m to test, cut off in the last of 1284 tests
+      # on commit https://github.com/edge-toolkit/core/commit/831c0780b1863b9021ccb7e28cee9131f3011a3c, at
+      # https://github.com/edge-toolkit/core/actions/runs/47609905707/job/145957039135.
       - name: Run tests
-        timeout-minutes: 70
+        timeout-minutes: 85
         run: mise run test
 
       - name: Upload Rust test results to flakiness.io (OIDC)
@@ -315,13 +318,13 @@ jobs:
       # so these lanes exercise the compiler and the self-contained tests where `default` cannot run at all.
       # macos/x64 gets the larger bound because its cargo_ws_excludes is empty, so it also builds
       # et-ws-web-runner (deno -> rusty_v8) that the Windows lanes drop; it covers the sum of the step ceilings
-      # below (install 25 + lld 10 + build 45 + tests 20), so the build step's own limit is the one that binds.
+      # below (install 25 + lld 10 + build 60 + tests 20), so the build step's own limit is the one that binds.
       matrix:
         include:
           - os: windows-11-arm
             timeout: 45
           - os: macos-26-intel
-            timeout: 100
+            timeout: 115
     # Job-level so it is already set when install-mise runs `mise trust` and reports the value.
     env:
       MISE_ENV: rust
@@ -395,8 +398,12 @@ jobs:
       # visibly working -- `The action 'Build workspace' has timed out after 30 minutes.` on commit
       # https://github.com/edge-toolkit/core/commit/c6c4fce73dd25aa58754963867ccf9523caae1bb at
       # https://github.com/edge-toolkit/core/actions/runs/35045764412/job/104635143568.
+      # Raised again from 45 when a run whose tree had built in 14 to 26 minutes on its branch was cut off at 45 with
+      # rustc still compiling, on commit
+      # https://github.com/edge-toolkit/core/commit/c11256c33af800212db660c58d34e5c5f95d898b, at
+      # https://github.com/edge-toolkit/core/actions/runs/47624589278/job/146003065543.
       - name: Build workspace
-        timeout-minutes: 45
+        timeout-minutes: 60
         run: mise run cargo-build
 
       # Only the tests that need no server, module or network -- see the cargo-test-libs task for which and why.

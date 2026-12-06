@@ -32,7 +32,7 @@
 "conda:clang" = { version = "latest", os = ["linux", "macos"] }
 # coverage.py for et-ws-pyo3-runner's embedded interpreter, which imports it from mise's pipx site-packages.
 # Pinned to the release uv.lock gives the pytest runs, because `coverage combine` merges the two sets of data.
-"pipx:coverage" = "7.15.0"
+"pipx:coverage" = "7.17.5"
 
 [tools."github:taiki-e/cargo-llvm-cov"]
 asset_pattern = '{% raw %}*-{{ x86_64_arch }}-*{{ os(linux="musl.t",macos="darwin.t",windows="msvc.z") }}*{% endraw %}'

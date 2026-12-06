@@ -5,21 +5,22 @@
 //! once it does not, the reader cannot tell whether the note describes something real, and the pointer costs more than
 //! it gives.
 //!
-//! A hash that fails here is usually not wrong. Pull requests merge by squash, so a commit written down while a branch
-//! was in flight stops existing the moment it lands, even though GitHub still serves it forever. The fix is therefore
-//! to rewrite the reference as the web URL this prints, which survives the squash, rather than to hunt for a
-//! replacement hash.
+//! A hash that fails here is usually a pull request's commit. Pull requests merge by squash, so a commit written down
+//! while a branch was in flight is never on `main`. GitHub keeps serving it, so a link to it still resolves, but a
+//! clone of the repository does not have it, and on its own it says nothing about where it was seen. A commit URL is
+//! therefore accepted when its paragraph also cites the GitHub Actions job run the failure was seen on: the commit
+//! says which code failed, and the job, whose page shows that commit only in its title, says where and how.
 //!
-//! Membership is decided by `git rev-list --all`, which is reachability from a ref, and deliberately not by asking
+//! Membership is decided by `git rev-list`, which is reachability from a ref, and deliberately not by asking
 //! whether the object exists. The two differ exactly where it matters: a workstation that once fetched a pull request
 //! keeps those objects long after the branch is deleted, so `git cat-file` still answers `commit` for a hash that a
 //! fresh clone cannot resolve at any depth. Judging by object presence therefore passes locally and fails on CI, which
 //! is the wrong way round for a check whose whole job is to be trustworthy about what a reader will find.
 //!
-//! Two shapes are deliberately not checked. A hash already written as a `/commit/<sha>` URL is a reference to whatever
-//! repository the URL names, which may not be this one. A hash written as a quoted string value is a pin some code
-//! consumes -- an upstream revision, a gist revision -- and naming a foreign object is the whole point of it. Both
-//! would otherwise fail here for being exactly what they are meant to be.
+//! A hash is checked written bare or as a commit URL of the repository `origin` names. Two shapes are deliberately not
+//! checked. A commit URL of any other repository names a commit of that repository. A hash written as a quoted string
+//! value is a pin some code consumes -- an upstream revision, a gist revision -- and naming a foreign object is the
+//! whole point of it. Both would otherwise fail here for being exactly what they are meant to be.
 
 use std::collections::{BTreeMap, HashSet};
 use std::process::Command;
@@ -30,8 +31,23 @@ use regex::Regex;
 
 use crate::error::Error;
 
-/// Marks a hash already written as a web reference, which may name a repository other than this one.
+/// Where every GitHub repository's web pages start, before its `owner/repo`.
+const GITHUB: &str = "https://github.com/";
+
+/// Marks a hash written as a commit's web URL, of this repository or another.
 const URL_MARKER: &str = "/commit/";
+
+/// What a reader does about a reported commit, before the `owner/repo` its job URL names.
+const REMEDY_START: &str = concat!(
+    "    a pull request's commits never reach main; write the commit as a URL and, in the same paragraph,\n",
+    "    cite the job run it was seen on: https://github.com/",
+);
+
+/// The rest of [`REMEDY_START`], after the `owner/repo`.
+const REMEDY_END: &str = concat!(
+    "/actions/runs/<run-id>/job/<job-id>\n",
+    "    for something seen outside CI, cite the commit its pull request merged as on main instead",
+);
 
 /// Where one hash was written, so a failure can name the line a reader has to edit.
 struct Site {
@@ -39,23 +55,78 @@ struct Site {
     line: usize,
 }
 
-/// Whether this hash is one of the two shapes that name something outside this repository on purpose.
-#[expect(
-    clippy::single_call_fn,
-    reason = "distinct step of the scan; kept separate for readability"
-)]
-fn is_foreign(line: &str, start: usize, end: usize) -> bool {
-    let before = line.get(..start).unwrap_or_default();
-    let after = line.get(end..).unwrap_or_default();
-    before.ends_with(URL_MARKER) || (before.ends_with('"') && after.starts_with('"'))
+/// How a hash is written, which decides whether and when it is checked.
+enum Shape {
+    /// Written bare, always checked.
+    Bare,
+    /// A commit URL of this repository, checked unless its paragraph cites a job run.
+    OwnUrl,
+    /// A commit URL of another repository, or a quoted pin, never checked.
+    Foreign,
 }
 
-/// Every bare hash in the tracked set, mapped to the places it is written.
+/// Which [`Shape`] the hash at `start..end` of `line` is written in.
+///
+/// `own_url` is this repository's commit URL up to the hash, `https://github.com/<owner>/<repo>/commit/`, in lower
+/// case, since GitHub names a repository in any case; a commit URL ending any other way names another repository.
 #[expect(
     clippy::single_call_fn,
     reason = "distinct step of the scan; kept separate for readability"
 )]
-fn collect(files: &[String]) -> Result<BTreeMap<String, Vec<Site>>, Error> {
+fn shape(line: &str, start: usize, end: usize, own_url: &str) -> Shape {
+    let before = line.get(..start).unwrap_or_default();
+    let after = line.get(end..).unwrap_or_default();
+    if before.ends_with(URL_MARKER) {
+        return if before.to_ascii_lowercase().ends_with(own_url) {
+            Shape::OwnUrl
+        } else {
+            Shape::Foreign
+        };
+    }
+    let quoted = before.ends_with('"') && after.starts_with('"');
+    if quoted { Shape::Foreign } else { Shape::Bare }
+}
+
+/// Whether `line` holds nothing but whitespace and comment markers, which ends a paragraph.
+#[expect(
+    clippy::single_call_fn,
+    reason = "distinct step of the scan; kept separate for readability"
+)]
+fn ends_paragraph(line: &str) -> bool {
+    line.trim_start_matches(|mark: char| mark.is_whitespace() || "#/*;-!".contains(mark))
+        .is_empty()
+}
+
+/// For each line, whether the paragraph it belongs to cites a job run.
+#[expect(
+    clippy::single_call_fn,
+    reason = "distinct step of the scan; kept separate for readability"
+)]
+fn job_cited(lines: &[&str], job: &Regex) -> Vec<bool> {
+    let mut cited = vec![false; lines.len()];
+    let mut start = 0;
+    for end in 0..=lines.len() {
+        if lines.get(end).is_none_or(|line| ends_paragraph(line)) {
+            let any = lines
+                .get(start..end)
+                .unwrap_or_default()
+                .iter()
+                .any(|line| job.is_match(line));
+            cited.get_mut(start..end).unwrap_or_default().fill(any);
+            start = end.saturating_add(1);
+        }
+    }
+    cited
+}
+
+/// Every hash in the tracked set naming a commit of this repository, mapped to the places it is written.
+///
+/// A commit URL whose paragraph cites a job run is left out: the pair is the citation `run` would ask for.
+#[expect(
+    clippy::single_call_fn,
+    reason = "distinct step of the scan; kept separate for readability"
+)]
+fn collect(files: &[String], own_url: &str, job: &Regex) -> Result<BTreeMap<String, Vec<Site>>, Error> {
     let pattern = Regex::new(r"\b[0-9a-f]{40}\b")?;
     let mut found: BTreeMap<String, Vec<Site>> = BTreeMap::new();
     for path in files {
@@ -63,10 +134,15 @@ fn collect(files: &[String]) -> Result<BTreeMap<String, Vec<Site>>, Error> {
         let Ok(text) = fs::read_to_string(path) else {
             continue;
         };
-        for (offset, line) in text.lines().enumerate() {
+        let lines: Vec<&str> = text.lines().collect();
+        let cited = job_cited(&lines, job);
+        for (offset, line) in lines.iter().enumerate() {
             for hit in pattern.find_iter(line) {
-                if is_foreign(line, hit.start(), hit.end()) {
-                    continue;
+                let paired = cited.get(offset).copied().unwrap_or_default();
+                match shape(line, hit.start(), hit.end(), own_url) {
+                    Shape::Foreign => continue,
+                    Shape::OwnUrl if paired => continue,
+                    Shape::OwnUrl | Shape::Bare => {}
                 }
                 let site = Site {
                     path: path.clone(),
@@ -107,7 +183,7 @@ fn permanent_commits() -> Result<Option<HashSet<String>>, Error> {
     Ok(Some(text.lines().map(str::to_owned).collect()))
 }
 
-/// The `owner/repo` this checkout pushes to, so the suggested replacement URL points at the right place.
+/// The `owner/repo` this checkout pushes to, which says which commit URLs are this repository's.
 #[expect(
     clippy::single_call_fn,
     reason = "distinct step of the report; kept separate for readability"
@@ -132,7 +208,15 @@ fn origin_slug() -> Option<String> {
     reason = "one check of the repo-check CLI, called once by main; its findings on stdout are the tool's output"
 )]
 pub(crate) fn run(files: &[String]) -> Result<usize, Error> {
-    let hashes = collect(files)?;
+    // With no GitHub `origin` the placeholder matches no real URL, so every commit URL is left alone as foreign.
+    let slug = origin_slug().unwrap_or_else(|| "<owner>/<repo>".to_owned());
+    let repo_url = format!("{GITHUB}{slug}");
+    let job = Regex::new(&format!(
+        r"(?i-u){}/actions/runs/\d+/job/\d+\b",
+        regex::escape(&repo_url)
+    ))?;
+    let own_url = format!("{repo_url}{URL_MARKER}").to_ascii_lowercase();
+    let hashes = collect(files, &own_url, &job)?;
     let Some(known) = permanent_commits()? else {
         println!("repo-check commit-hashes: no origin/main to judge against in this checkout; skipping");
         return Ok(0);
@@ -142,13 +226,13 @@ pub(crate) fn run(files: &[String]) -> Result<usize, Error> {
         println!("repo-check commit-hashes: {} hashes, all reachable", hashes.len());
         return Ok(0);
     }
-    let slug = origin_slug().unwrap_or_else(|| "<owner>/<repo>".to_owned());
+    // The report below runs only on a tree with a finding, which the tree CI measures coverage on never has.
     for hash in &missing {
         for site in hashes.get(*hash).map_or_default(Vec::as_slice) {
-            println!("{}:{}: no commit {hash} in this repository", site.path, site.line);
+            println!("{}:{}: commit {hash} is not on origin/main", site.path, site.line);
         }
-        println!("    write it as https://github.com/{slug}/commit/{hash} if the commit is on a merged branch");
     }
+    println!("{REMEDY_START}{slug}{REMEDY_END}");
     println!(
         "repo-check commit-hashes: {} of {} hashes are unreachable",
         missing.len(),

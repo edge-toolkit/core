@@ -66,10 +66,10 @@ description = "Analyse C# sources (Roslynator)"
 # in every env var it passes to children -- DOTNET_ROOT arrives as `C:/Users/...`, a form hostfxr accepts
 # (dotnet-check works) but MSBuildLocator's SDK discovery does not, failing with:
 #     Cannot choose MSBuild location automatically. Use option '-m, --msbuild-path' to specify MSBuild location
-# Observed on commit https://github.com/edge-toolkit/core/commit/ef55945932f5d417b8d205530f0868cff6d73ffa
-# (locally; reproduced under `mise exec` by
-# setting a forward-slashed DOTNET_ROOT). The env var itself is fine as the `-m` argument -- mise's core
-# dotnet plugin exports DOTNET_ROOT on every OS, and the forward-slashed form ash delivers on Windows is
+# Observed locally, in the change merged as
+# https://github.com/edge-toolkit/core/commit/4ac20d68b1bd7bbd653161393fe86ec8f9d8b099, and reproduced under
+# `mise exec` by setting a forward-slashed DOTNET_ROOT. The env var itself is fine as the `-m` argument -- mise's
+# core dotnet plugin exports DOTNET_ROOT on every OS, and the forward-slashed form ash delivers on Windows is
 # accepted there; only MSBuildLocator's own probing of it breaks.
 run = """
 roslynator analyze -m "{{ vars.dotnet_msbuild }}" modules/web/dotnet-data1/dotnet-data1.csproj

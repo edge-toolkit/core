@@ -294,10 +294,6 @@ ignore = [
   { id = "GHSA-g4wm-2vf7-vfgr", reason = "expires 2027-01-01" },
   { id = "GHSA-v5rq-49vh-5v5c", reason = "expires 2027-01-01" },
   { id = "GHSA-x6jw-m9v5-85vh", reason = "expires 2027-01-01" },
-  # cross-spawn 7.0.6, pulled in by foreground-child: command injection through a Windows batch file.
-  # It takes crafted arguments, and the generator spawns nothing from `gen:ws-md`'s input. The fixed 7.1.0,
-  # published 2026-11-28, is inside the seven-day release-age hold until 2026-12-05.
-  { id = "GHSA-m6qr-m48x-3xhh", reason = "expires 2027-01-01" },
   # ajv 5.5.2 and 6.5.2: ReDoS through a `$data` pattern, and prototype pollution from a crafted schema.
   # Pulled by json-schema-migrate 0.2.0 and webapi-parser 0.5.0 under the generator's parser stack; both need an
   # attacker-supplied schema or instance, and the only schema validated here is our own spec.
@@ -318,10 +314,11 @@ ignore = [
   # Pulled by @npmcli/map-workspaces 5, @npmcli/package-json 7 and cacache 20 under @npmcli/arborist 9; their glob 14
   # majors come only with arborist 10, and the generator requires ^9.2.0. The ignore patterns are those packages' own.
   { id = "GHSA-qxr8-q827-836c", reason = "expires 2027-01-01" },
-  # cross-spawn 7.0.6 lets a crafted argument inject a command when it spawns a batch file on Windows.
-  # Pulled by foreground-child 3.3.1. Fixed in 7.1.0, which is inside the 7-day publish-age hold until 2026-12-05;
-  # the entry can go once a reinstall picks it up. The generator spawns nothing from `gen:ws-md`'s arguments.
-  { id = "GHSA-ghv9-86vm-4v8m", reason = "expires 2027-01-01" },
+  # glob 7.2.3, 10.5.0 and 13.0.7 drop an absolute `ignore` pattern when the walk's root path contains braces.
+  # Fixed only in 14.0.6: typescript-json-schema 0.58.1 requires ^7, @npmcli/map-workspaces 3 and @npmcli/package-json
+  # 5 require ^10, and the ^13 users are the ones above. Every walk here starts from a path in this repo or the tool's
+  # own install, and none of them has braces in it.
+  { id = "GHSA-c6wh-w8c3-cv3g", reason = "expires 2027-01-01" },
   # picomatch 2.3.2 and 4.0.7: denial of service from a glob pattern with a single-branch repeated extglob.
   # No picomatch release fixes it yet. It costs time only, and only for a caller that matches an attacker's pattern;
   # the patterns here are the generator's and the template's own.
@@ -335,15 +332,15 @@ ignore = [
   # Fixed only in 8.0.0, and pacote 21 and node-gyp 12 under @npmcli/arborist 9 require ^7. They unpack a package
   # the generator installs from the registry, which `gen:ws-md` never asks for: it renders a local template.
   { id = "GHSA-25mm-r35j-6hgm", reason = "expires 2027-01-01" },
-  # tar 7.5.23: symlinks escaping the extraction directory, forged PAX headers, and extraction hangs and crashes.
-  # Each is fixed only in 8.0.0 or 8.0.2, which the same ^7 ranges shut out, except GHSA-ph3c-p786-j4rp, fixed in
-  # 7.5.24, which the seven-day release-age hold admits from 2026-12-03. Every one needs an archive extracted, and the
-  # tree unpacks nothing `gen:ws-md` runs, as above.
+  # tar 7.5.24: escaping symlinks, forged PAX headers, unbounded decompression memory, and extraction hangs.
+  # Each is fixed only in 8.0.0 or 8.0.2, which the same ^7 ranges shut out, and each needs an archive extracted;
+  # the tree unpacks nothing `gen:ws-md` runs, as above.
   { id = "GHSA-3wwj-8j6r-q339", reason = "expires 2027-01-01" },
   { id = "GHSA-4pf9-5fpx-xmr6", reason = "expires 2027-01-01" },
   { id = "GHSA-6wwr-g865-f46r", reason = "expires 2027-01-01" },
   { id = "GHSA-72fp-85cc-g945", reason = "expires 2027-01-01" },
   { id = "GHSA-7c32-79xj-j3jp", reason = "expires 2027-01-01" },
+  { id = "GHSA-9239-v992-p74f", reason = "expires 2027-01-01" },
   { id = "GHSA-98v3-7xjr-fg83", reason = "expires 2027-01-01" },
   { id = "GHSA-ffhw-4r4q-5cwv", reason = "expires 2027-01-01" },
   { id = "GHSA-gvrf-jx37-rjv5", reason = "expires 2027-01-01" },
@@ -352,7 +349,6 @@ ignore = [
   { id = "GHSA-mhqm-9wj8-w7r4", reason = "expires 2027-01-01" },
   { id = "GHSA-mpg7-vg3p-wc3m", reason = "expires 2027-01-01" },
   { id = "GHSA-p96f-8xj2-g85p", reason = "expires 2027-01-01" },
-  { id = "GHSA-ph3c-p786-j4rp", reason = "expires 2027-01-01" },
   { id = "GHSA-qv2w-fc3h-pm27", reason = "expires 2027-01-01" },
   { id = "GHSA-rgjp-p5j7-w36x", reason = "expires 2027-01-01" },
   { id = "GHSA-wpwg-r92p-fjjh", reason = "expires 2027-01-01" },
