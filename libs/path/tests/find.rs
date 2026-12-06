@@ -56,15 +56,15 @@ fn repo_file_env_directives_name_the_var_the_file_and_both_rerun_triggers() {
     // in `relative` verbatim -- forward slashes included. `Path::join` appends a `/`-separated string as it
     // stands rather than rewriting it to the platform separator, so on Windows the value is a mixed
     // `D:\checkout\services/ws-test-server/data/math1-input.json`, which every path API there accepts. Expecting
-    // the separator to be rewritten failed on all three Windows lanes of commit
-    // https://github.com/edge-toolkit/core/commit/29dfe80a62ba7a27d8119c5b6332c3dbe2df815e with
+    // the separator to be rewritten failed on all three Windows lanes with
     //
     //     unexpected rustc-env directive:
     //     cargo:rustc-env=ET_PROBE_PATH=D:\a\core\core\services/ws-test-server/data/math1-input.json
     //
-    // e.g. https://github.com/edge-toolkit/core/actions/runs/34211905976/job/102014621935. Asserting the suffix
-    // rather than the whole string keeps the test independent of where the checkout lives, and `is_absolute` is
-    // what pins the root having been prepended at all.
+    // on commit https://github.com/edge-toolkit/core/commit/29dfe80a62ba7a27d8119c5b6332c3dbe2df815e, e.g.
+    // https://github.com/edge-toolkit/core/actions/runs/34211905976/job/102014621935. Asserting the suffix rather
+    // than the whole string keeps the test independent of where the checkout lives, and `is_absolute` is what pins
+    // the root having been prepended at all.
     let set_path = directive_path(&set_var, "cargo:rustc-env=ET_PROBE_PATH=");
     assert!(
         Path::new(set_path).is_absolute(),

@@ -156,8 +156,9 @@ taplo = "latest"
 watchexec = "latest"
 # ripgrep (rg): the Rust grep that tasks use in place of the host's grep.
 ripgrep = "latest"
-# Apple Silicon resource monitor (CPU/GPU/ANE/power) for the o2-macmon task; macOS-only, so os-scoped.
-"github:vladkens/macmon" = { version = "0.7.2", os = ["macos"] }
+# Apple Silicon resource monitor (CPU/GPU/ANE/power) for the o2-macmon task.
+# It reads only Apple Silicon counters and publishes only an arm64 build, so it is os-scoped to macos/arm64.
+"github:vladkens/macmon" = { version = "0.12.1", os = ["macos/arm64"] }
 # NVIDIA GPU Prometheus exporter (nvidia-smi) for the o2-nvidia task; Linux-only, so os-scoped.
 # Windows GPU coverage is windows_exporter's gpu collector; Apple Silicon is macmon.
 "github:utkuozdemir/nvidia_gpu_exporter" = { version = "1.17.0", os = ["linux"] }
@@ -521,10 +522,12 @@ url = "https://downloads.openobserve.ai/releases/openobserve/v1.1.2/openobserve-
 #     attack. Enable the corresponding verification setting or update the lockfile.
 #
 # observed on macos-arm64 and windows-x64 with mise 2026.8.5 at commit
-# https://github.com/edge-toolkit/core/commit/20b91714e47f52e7fcd898fc3df3dbf35bb53242. The http backend
-# performs no provenance lookup, so nothing unverifiable lands in the lockfile. It also records no
-# cross-platform checksums the way the github backend did: `mise lock` only hashes the asset for the platform
-# it runs on, so each platform's checksum appears the first time the lockfile is refreshed there.
+# https://github.com/edge-toolkit/core/commit/20b91714e47f52e7fcd898fc3df3dbf35bb53242, at
+# https://github.com/edge-toolkit/core/actions/runs/31682991624/job/94392511704 and
+# https://github.com/edge-toolkit/core/actions/runs/31682991624/job/94392511763. The http backend performs no
+# provenance lookup, so nothing unverifiable lands in the lockfile. It also records no cross-platform checksums the
+# way the github backend did: `mise lock` only hashes the asset for the platform it runs on, so each platform's
+# checksum appears the first time the lockfile is refreshed there.
 #
 # Linux takes the static musl assets rather than the gnu ones aqua used to select, which import GLIBC_2.39
 # symbols -- on every docker-linux matrix distro with glibc <= 2.38 the gnu build dies at exec and the
@@ -561,7 +564,7 @@ url = "https://github.com/rustfs/rustfs/releases/download/{{version}}/rustfs-win
 # chromedriver more than one major away from the browser refuses the session, and a desktop Chrome auto-updates along
 # that same Stable channel, so a pin went stale on its own -- 152.0.7977.75 against Chrome 154 failed with
 #   session not created: This version of ChromeDriver only supports Chrome version 152
-# locally, on commit https://github.com/edge-toolkit/core/commit/e669c188d458a4d1b931fb7268f1131603f4d7b6.
+# locally, in the change merged as https://github.com/edge-toolkit/core/commit/7e0ded250bce2a1f78053d00f3279626ea01efff.
 [tools."http:chromedriver"]
 bin = "chromedriver"
 os = ["linux/x64", "macos"]
@@ -1788,6 +1791,21 @@ shell = "{{ vars.task_shell }}"
 [tasks.conftest-check-dockerignore]
 description = "Check .dockerignore keeps every top-level Markdown file out of the Docker build context (conftest)"
 run = "conftest test --combine --parser ignore --namespace dockerignore -p config/conftest/policy .dockerignore"
+
+# CHANGELOG.md, held to naming only crates a consumer can build on.
+# `--parser ignore` because Markdown has no parser; it hands the file over as its lines, which is all this reads.
+[tasks.conftest-check-changelog]
+description = "Check CHANGELOG.md names no internal or test-support crate (conftest)"
+run = """
+# Skip where CHANGELOG.md is absent, as it is when `check` runs inside an image.
+# It is a top-level Markdown file, which the docker build context excludes; the native check lanes enforce it.
+if [ ! -f CHANGELOG.md ]; then
+  echo "conftest-check-changelog: CHANGELOG.md absent (docker build context); skipping -- native lanes enforce it"
+  exit 0
+fi
+conftest test --combine --parser ignore --namespace changelog -p config/conftest/policy CHANGELOG.md
+"""
+shell = "{{ vars.task_shell }}"
 
 [tasks.conftest-check-generated-trees]
 description = "Cross-check config/generated-trees.toml against the linter configs it governs (conftest)"

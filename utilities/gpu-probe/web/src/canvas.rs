@@ -495,10 +495,10 @@ fn draw_browserleaks(canvas: &HtmlCanvasElement, context: &CanvasRenderingContex
 ///
 /// web-sys binds the setter as one that cannot throw, but Firefox 47 on a Dell Latitude 2120 threw setting it on a
 /// canvas in a sandboxed frame, `[Exception... "Failure"  nsresult: "0x80004005 (NS_ERROR_FAILURE)"  location: "JS
-/// frame :: https://192.168.1.100:8444/legacy/probe.js :: __wbg_set_font_aa0c0c514c73a5fa :: line 1"  data: no]`, on
-/// commit <https://github.com/edge-toolkit/core/commit/903976a04eee0c44fd80a17753fa866758194a63>, and the throw unwound
-/// through the probes and ended the page's whole run. Set through `Reflect`, the throw comes back as an error, which
-/// fails only the fingerprint being drawn.
+/// frame :: https://192.168.1.100:8444/legacy/probe.js :: __wbg_set_font_aa0c0c514c73a5fa :: line 1"  data: no]`, in
+/// the change merged as <https://github.com/edge-toolkit/core/commit/aa2b671adc6c24205cb246619d4fdec9fbe2dad1>, and
+/// the throw unwound through the probes and ended the page's whole run. Set through `Reflect`, the throw comes back as
+/// an error, which fails only the fingerprint being drawn.
 fn set_font(context: &CanvasRenderingContext2d, font: &str) -> Result<(), CanvasError> {
     let _set: bool = js_sys::Reflect::set(context, &JsValue::from_str("font"), &JsValue::from_str(font))?;
     Ok(())

@@ -713,7 +713,7 @@ url_api = "https://api.github.com/repos/taiki-e/cargo-llvm-cov/releases/assets/7
 provenance = "github-attestations"
 
 [[tools."pipx:coverage"]]
-version = "7.15.0"
+version = "7.17.5"
 backend = "pipx:coverage"
-specifiers = ["7.15.0"]
-uv = { path = "locks/mise.coverage/pipx-coverage/7.15.0", digest = "sha256:f160e3736d8a57fea50e4cfcdd8bb766f78f4eae14eda08ea1984f0867a9792c" }
+specifiers = ["7.17.5"]
+uv = { path = "locks/mise.coverage/pipx-coverage/7.17.5", digest = "sha256:222dab21e7f8556bab96e1d4f3d379f7cc933b74bd26c043cb407e2a26df4b99" }

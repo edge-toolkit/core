@@ -1,7 +1,8 @@
 # Unit tests for the dependency rules, run by `conftest verify`.
 #
 # The real manifests hold none of the shapes these rules exist to reject -- a dependency on an internal crate, an
-# `et-` dependency of the standalone crate, or either one reached through a `package` rename -- so a run over them
+# `et-` dependency of the standalone crate, a test-support crate outside a dev table, or any of them reached through a
+# `package` rename -- so a run over them
 # proves only that the rules stay quiet. The cases are fed in synthetically here instead.
 package cargo_test
 
@@ -104,4 +105,94 @@ test_a_rename_on_the_inherited_workspace_entry_is_resolved if {
 	msgs := cargo.deny with input as [root, crate]
 	standalone_flagged(msgs, "et-org")
 	depends_on_internal(msgs, "et-int-gen")
+}
+
+support_crate_flagged(msgs, name) if {
+	some msg in msgs
+	contains(msg, $"test-support crate \"{name}\" may only be a dev-dependency")
+}
+
+crate_with(name, contents) := member("services/a/Cargo.toml", object.union({"package": {"name": name}}, contents))
+
+test_a_test_support_crate_in_a_normal_table_is_rejected if {
+	contents := {"dependencies": {"et-test-helpers": {"workspace": true}, "et-ws-test-server": {"workspace": true}}}
+	msgs := cargo.deny with input as crate_with("et-ws-service", contents)
+	support_crate_flagged(msgs, "et-test-helpers")
+	support_crate_flagged(msgs, "et-ws-test-server")
+}
+
+test_a_test_support_crate_in_a_build_or_target_table_is_rejected if {
+	build := crate_with("et-ws-service", {"build-dependencies": {"et-test-otlp": {"workspace": true}}})
+	build_msgs := cargo.deny with input as build
+	support_crate_flagged(build_msgs, "et-test-otlp")
+	target := {"target": {"cfg(unix)": {"dependencies": {"et-test-nats": {"workspace": true}}}}}
+	target_msgs := cargo.deny with input as crate_with("et-ws-service", target)
+	support_crate_flagged(target_msgs, "et-test-nats")
+}
+
+test_a_renamed_test_support_crate_is_still_rejected if {
+	contents := {"dependencies": {"helpers": {"package": "et-test-helpers", "version": "0.2"}}}
+	msgs := cargo.deny with input as crate_with("et-ws-service", contents)
+	support_crate_flagged(msgs, "et-test-helpers")
+}
+
+test_a_test_support_crate_is_allowed_as_a_dev_dependency if {
+	contents := {
+		"dev-dependencies": {"et-test-helpers": {"workspace": true}, "et-ws-test-server": {"workspace": true}},
+		"target": {"cfg(unix)": {"dev-dependencies": {"et-test-nats": {"workspace": true}}}},
+	}
+	msgs := cargo.deny with input as crate_with("et-ws-service", contents)
+	not support_crate_flagged(msgs, "et-test-helpers")
+	not support_crate_flagged(msgs, "et-ws-test-server")
+	not support_crate_flagged(msgs, "et-test-nats")
+}
+
+# One test-support crate may build on another, and a name merely containing `test` is not one.
+test_a_test_support_crate_may_depend_on_another if {
+	contents := {"dependencies": {"et-test-helpers": {"workspace": true}, "et-testing-tool": {"workspace": true}}}
+	support_msgs := cargo.deny with input as crate_with("et-ws-test-server", contents)
+	not support_crate_flagged(support_msgs, "et-test-helpers")
+	other_msgs := cargo.deny with input as crate_with("et-ws-service", contents)
+	not support_crate_flagged(other_msgs, "et-testing-tool")
+}
+
+mock_flagged(msgs) if {
+	some msg in msgs
+	contains(msg, "test-only feature \"et-rest-client/mock\"")
+}
+
+test_the_mock_feature_in_a_normal_or_target_table_is_rejected if {
+	normal := crate_with("et-ws-service", {"dependencies": {"et-rest-client": {"workspace": true, "features": ["mock"]}}})
+	normal_msgs := cargo.deny with input as normal
+	mock_flagged(normal_msgs)
+	target := {"target": {"cfg(unix)": {"build-dependencies": {"et-rest-client": {"features": ["mock"]}}}}}
+	target_msgs := cargo.deny with input as crate_with("et-ws-service", target)
+	mock_flagged(target_msgs)
+}
+
+test_the_mock_feature_on_the_workspace_entry_is_rejected if {
+	root := {"path": "Cargo.toml", "contents": {"workspace": {"dependencies": {
+		"et-rest-client": {"path": "generated/rust-rest", "features": ["mock"]},
+	}}}}
+	msgs := cargo.deny with input as [root]
+	mock_flagged(msgs)
+}
+
+test_the_mock_feature_through_a_features_entry_is_rejected if {
+	contents := {
+		"dependencies": {"rest": {"package": "et-rest-client", "version": "0.2", "optional": true}},
+		"features": {"testing": ["rest?/mock"]},
+	}
+	msgs := cargo.deny with input as crate_with("et-ws-service", contents)
+	mock_flagged(msgs)
+}
+
+test_the_mock_feature_is_allowed_from_a_dev_table_and_other_features_anywhere if {
+	contents := {
+		"dependencies": {"et-rest-client": {"workspace": true, "features": ["tracing"]}},
+		"dev-dependencies": {"et-rest-client": {"workspace": true, "features": ["mock"]}},
+		"features": {"otel": ["et-rest-client/tracing"]},
+	}
+	msgs := cargo.deny with input as crate_with("et-ws-service", contents)
+	not mock_flagged(msgs)
 }

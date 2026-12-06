@@ -90,7 +90,7 @@ anyhow = "1"
 # Held to the release wgpu-hal's Vulkan backend is built on, so the instance it hands out is one of these types.
 ash = { version = "0.38", default-features = false }
 # JetStream KV plus core pub/sub only, on aws-lc-rs: config/deny.toml bans `ring`.
-async-nats = { version = "0.51", default-features = false, features = ["aws-lc-rs", "kv"] }
+async-nats = { version = "0.53", default-features = false, features = ["aws-lc-rs", "kv"] }
 asyncapi-rust = "0.5"
 backon = { version = "1.6", default-features = false }
 base64 = { version = "0.23", default-features = false }
@@ -99,7 +99,7 @@ bytesize = { version = "2", features = ["serde"] }
 cc = "1"
 chrono = { version = "0.4", default-features = false, features = ["serde"] }
 # Benchmarks; rayon and the plotters charts are left out, since a run's numbers are what a README records.
-built = { version = "0.8", default-features = false }
+built = { version = "0.9", default-features = false }
 clap = { version = "4.4", features = ["derive"] }
 clap-markdown = "0.1"
 cloudevents-sdk = "0.9"
@@ -110,7 +110,7 @@ cortex-m-rt = "0.7"
 cpu-time = "1"
 criterion = { version = "0.8", default-features = false, features = ["cargo_bench_support"] }
 critical-section = "1"
-croner = "4"
+croner = "5"
 # NVIDIA's CUDA driver API; building it needs a CUDA 13 toolkit's headers, so every consumer takes it behind a feature.
 cuda-core = "0.5"
 cyw43 = "0.7"
@@ -237,9 +237,9 @@ minijinja = { version = "3.0", default-features = false, features = [
 # Third-party OTLP mock collector, wrapped by et-test-otlp for the workspace's integration tests.
 # Serves the spec paths (/v1/traces, ...), so a consumer points `collector_url` at the mock's own `/v1` base
 # for `et-otlp`'s `{collector_url}/traces` shape to land on them.
-# Held at 0.2.14, the last release on opentelemetry 0.32: 0.2.15 moved to 0.33 within the same 0.2 line, and the
-# workspace stays on 0.32 until tracing-actix-web offers an `opentelemetry_0_33` feature for ws-server's propagation.
-mock-collector = "=0.2.14"
+# Pinned exactly: mock-collector changes its opentelemetry version inside one 0.2 line (0.2.15 took 0.33), so it
+# moves only in step with the workspace's opentelemetry crates.
+mock-collector = "=0.2.15"
 nutype = { version = "0.8", features = ["serde"] }
 onnx-extractor = "0.5"
 # Storage backend abstraction: local disk by default, any object_store backend via a URL.
@@ -251,10 +251,10 @@ object_store = { version = "0.14", default-features = false, features = ["aws", 
 objc2 = { version = "0.6", default-features = false }
 objc2-metal = { version = "0.3", default-features = false }
 openapiv3 = "2"
-opentelemetry = "0.32"
-opentelemetry-appender-tracing = "0.32"
-opentelemetry-http = "0.32"
-opentelemetry-otlp = { version = "0.32", default-features = false, features = [
+opentelemetry = "0.33"
+opentelemetry-appender-tracing = "0.33"
+opentelemetry-http = "0.33"
+opentelemetry-otlp = { version = "0.33", default-features = false, features = [
   "http-json",
   "http-proto",
   "logs",
@@ -262,14 +262,14 @@ opentelemetry-otlp = { version = "0.32", default-features = false, features = [
   "reqwest-blocking-client",
   "trace",
 ] }
-opentelemetry-proto = { version = "0.32", default-features = false, features = [
+opentelemetry-proto = { version = "0.33", default-features = false, features = [
   "gen-tonic-messages",
   "logs",
   "metrics",
   "trace",
   "with-serde",
 ] }
-opentelemetry_sdk = "0.32"
+opentelemetry_sdk = "0.33"
 # Pinned exactly, because rc.11 and later moved API that wasmtime-wasi-nn calls.
 # `load-dynamic` has et-ws-wasi-runner open ONNX Runtime by path when a guest first uses `wasi:nn`, rather than link
 # it: the library is the one `ORT_DYLIB_PATH` names, or without that the platform's ONNX Runtime library beside the
@@ -286,8 +286,8 @@ opentelemetry_sdk = "0.32"
 #
 #     dyld[23146]: Library not loaded: @rpath/libonnxruntime.1.22.0.dylib
 #
-# as `nn_probe` did on an Apple M5 Pro at commit
-# https://github.com/edge-toolkit/core/commit/dfb88e272297f430106da078fa03d859d0001c74.
+# as `nn_probe` did on an Apple M5 Pro, in the change merged as
+# https://github.com/edge-toolkit/core/commit/730664cc0876ae7c9c9bdc98fb92abd1b2f8142e.
 ort = { version = "=2.0.0-rc.10", default-features = false, features = ["load-dynamic"] }
 panic-probe = "1"
 picoserve = { version = "0.20", default-features = false, features = ["ws"] }
@@ -370,7 +370,7 @@ toml = "1.1"
 tracing = { version = "0.1", default-features = false, features = ["log"] }
 tracing-actix-web = { version = "0.7", default-features = false, features = ["emit_event_on_error", "uuid_v7"] }
 tracing-log = "0.2"
-tracing-opentelemetry = "0.33"
+tracing-opentelemetry = "0.34"
 tracing-subscriber = { version = "0.3", features = ["env-filter"] }
 # Maintained fork; keep the dependency name so browser modules retain the same setup API.
 tracing-wasm = { package = "wasm-tracing", version = "2.1" }

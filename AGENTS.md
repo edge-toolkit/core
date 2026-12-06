@@ -1013,25 +1013,19 @@ a runner-image quirk, a toolchain bug, a CI-only flake -- and you decide to pape
 - **Gate to only the use site that needs it.** For test-only quirks, a
   test-set env var the production code checks works well. For build-time quirks, a feature flag or build profile. The
   default behaviour on every platform should stay the unworkarounded one wherever it works.
-- **Embed the exact error message verbatim** at the workaround site -- a
-  comment block quoting the upstream panic / abort / linker error / test
-  failure line. GHA log retention is 3 months; once the run is gone, the
-  only way someone hitting the same symptom later finds your workaround is
-  by grepping the repo for the error string. This applies equally to
-  symptoms first seen locally and to GHA-only flakes. Alongside the error
-  string, **record the commit the failure was observed on as its web URL**
-  -- `https://github.com/<owner>/<repo>/commit/<full-40-char-sha>`, never
-  the bare hash -- and, when applicable, **the GHA job-run URL**
-  (`https://github.com/<owner>/<repo>/actions/runs/<run-id>/job/<job-id>`).
-  The URL form is not decoration: pull requests here merge by squash, so a
-  commit written down while a branch is in flight stops existing the moment
-  it lands, and a bare hash that resolved when you wrote it resolves for
-  nobody afterwards. GitHub keeps serving the commit at that URL. This is
-  also enforced -- `repo-check` rejects any bare 40-char hash that is not
-  reachable from `origin/main`, which in practice means every one of them.
-  The GHA log still expires at 3 months, but the commit link does not, and
-  together they pin the WHERE and WHEN of the evidence well enough for the
-  next reader to cross-reference notes, screenshots, or any artifact.
+- **Embed the exact error message verbatim** at the workaround site -- a comment block quoting the upstream panic /
+  abort / linker error / test failure line. GHA log retention is 3 months; once the run is gone, the only way someone
+  hitting the same symptom later finds your workaround is by grepping the repo for the error string. This applies
+  equally to symptoms first seen locally and to GHA-only flakes. Alongside the error string, record where it was seen:
+  - **A failure seen in CI is cited by its GHA job-run URL**
+    (`https://github.com/<owner>/<repo>/actions/runs/<run-id>/job/<job-id>`), on a pull request or on `main`. The job
+    page outlives its 3-month log and says where and how the failure happened. It shows the commit only in its title,
+    so cite the commit beside it as a web URL, `https://github.com/<owner>/<repo>/commit/<full-40-char-sha>`, never
+    the bare hash.
+  - **A pull request's commit is never cited without its job URL.** Pull requests merge by squash, so a branch commit
+    never reaches `main` and a clone does not have it; only the job URL beside it anchors it. `repo-check` enforces
+    this: it rejects a commit not on `origin/main`, written bare or as a URL, unless it is a URL in a paragraph that
+    also cites a job run. Something seen outside CI cites the commit its pull request merged as on `main`.
 
 ## NEVER disable anything on Windows without explicitly asking the user first
 
