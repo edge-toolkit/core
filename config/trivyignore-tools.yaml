@@ -797,6 +797,14 @@ vulnerabilities:
   # 2026-11-28, so no release of the three that the seven-day release-age hold admits carries it; CVE-2026-140242 is
   # fixed in 7.5.24 too, which the hold admits from 2026-12-03. `**` covers npm sitting under `lib/` on Unix but
   # directly under the install directory on Windows.
+  - id: CVE-2026-140229
+    paths:
+      - "node/24.22.3/**/npm/node_modules/tar/package.json"
+      - "pnpm/11.29.0/dist/node_modules/tar/package.json"
+      - "npm-asyncapi-generator/3.5.2~*/**/tar/package.json"
+    statement: >-
+      tar 7.5.22, 7.5.23 and 7.5.24; fixed in 8.0.0.
+    expired_at: 2027-01-01
   - id: CVE-2026-140230
     paths:
       - "node/24.22.3/**/npm/node_modules/tar/package.json"

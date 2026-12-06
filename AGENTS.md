@@ -1017,15 +1017,15 @@ a runner-image quirk, a toolchain bug, a CI-only flake -- and you decide to pape
   abort / linker error / test failure line. GHA log retention is 3 months; once the run is gone, the only way someone
   hitting the same symptom later finds your workaround is by grepping the repo for the error string. This applies
   equally to symptoms first seen locally and to GHA-only flakes. Alongside the error string, record where it was seen:
-  - **A failure seen on a pull request is cited by its GHA job-run URL**
-    (`https://github.com/<owner>/<repo>/actions/runs/<run-id>/job/<job-id>`), **not by a commit URL.** Pull requests
-    here are routinely force-pushed and always merge by squash, so the branch commit a failure was seen on stops
-    existing -- often before the PR even merges -- and a link to it leads nowhere. The job URL survives both.
-  - **A failure seen on `main` may also cite its commit**, as a web URL --
-    `https://github.com/<owner>/<repo>/commit/<full-40-char-sha>`, never the bare hash. A commit on `main` is
-    permanent, so the link keeps resolving after the 3-month log expiry, which is what pins the WHEN of the evidence
-    once the job log is gone. `repo-check` enforces the reachability side of this: it rejects any bare 40-char hash
-    that is not reachable from `origin/main`.
+  - **A failure seen in CI is cited by its GHA job-run URL**
+    (`https://github.com/<owner>/<repo>/actions/runs/<run-id>/job/<job-id>`), on a pull request or on `main`. The job
+    page outlives its 3-month log and says where and how the failure happened. It shows the commit only in its title,
+    so cite the commit beside it as a web URL, `https://github.com/<owner>/<repo>/commit/<full-40-char-sha>`, never
+    the bare hash.
+  - **A pull request's commit is never cited without its job URL.** Pull requests merge by squash, so a branch commit
+    never reaches `main` and a clone does not have it; only the job URL beside it anchors it. `repo-check` enforces
+    this: it rejects a commit not on `origin/main`, written bare or as a URL, unless it is a URL in a paragraph that
+    also cites a job run. Something seen outside CI cites the commit its pull request merged as on `main`.
 
 ## NEVER disable anything on Windows without explicitly asking the user first
 

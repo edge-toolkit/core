@@ -286,8 +286,8 @@ opentelemetry_sdk = "0.33"
 #
 #     dyld[23146]: Library not loaded: @rpath/libonnxruntime.1.22.0.dylib
 #
-# as `nn_probe` did on an Apple M5 Pro at commit
-# https://github.com/edge-toolkit/core/commit/dfb88e272297f430106da078fa03d859d0001c74.
+# as `nn_probe` did on an Apple M5 Pro, in the change merged as
+# https://github.com/edge-toolkit/core/commit/730664cc0876ae7c9c9bdc98fb92abd1b2f8142e.
 ort = { version = "=2.0.0-rc.10", default-features = false, features = ["load-dynamic"] }
 panic-probe = "1"
 picoserve = { version = "0.20", default-features = false, features = ["ws"] }
