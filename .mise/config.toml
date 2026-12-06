@@ -521,7 +521,8 @@ url = "https://downloads.openobserve.ai/releases/openobserve/v1.1.2/openobserve-
 #     github:rustfs/rustfs@1.0.0-beta.12 but verification was not performed. This may indicate a downgrade
 #     attack. Enable the corresponding verification setting or update the lockfile.
 #
-# observed on macos-arm64 and windows-x64 with mise 2026.8.5, at
+# observed on macos-arm64 and windows-x64 with mise 2026.8.5 at commit
+# https://github.com/edge-toolkit/core/commit/20b91714e47f52e7fcd898fc3df3dbf35bb53242, at
 # https://github.com/edge-toolkit/core/actions/runs/31682991624/job/94392511704 and
 # https://github.com/edge-toolkit/core/actions/runs/31682991624/job/94392511763. The http backend performs no
 # provenance lookup, so nothing unverifiable lands in the lockfile. It also records no cross-platform checksums the

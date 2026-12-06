@@ -274,7 +274,11 @@ Changelog 1.1.0.
   types, so a consumer that touches them moves its own OpenTelemetry dependencies to 0.33.
 - **Breaking:** `et-hub-backplane` is on `async-nats` 0.53. The `source` of `BackplaneError::Connect` and
   `BackplaneError::Nats` is now the 0.53 `async_nats::ConnectError` and `async_nats::Error`, so a consumer that
-  inspects either through its own `async-nats` dependency moves it to 0.53.
+  inspects either through its own `async-nats` dependency moves it to 0.53. Over TLS, a hub now verifies a cluster
+  node it learns of by IP address against the name `WS_BACKPLANE` reached its seed by, not against that node's own
+  address, so a `tls://` cluster whose node certificates carry only their own IP addresses no longer fails over to
+  the other nodes: the handshake to each is refused. Name the seed by a host name in `WS_BACKPLANE`, and put that
+  name in every node's certificate.
 - **Breaking:** `et-ws-wasi-runner`'s `HostState::wgpu_instance` is a `OnceLock<Arc<wgpu_core::global::Global>>`,
   created on the first `wasi:webgpu` use rather than with the store, so a guest that never touches WebGPU never
   initialises a GPU backend. Code that read the field as an `Arc` reads `wgpu_instance.get()`, which is `None` until
