@@ -272,8 +272,11 @@ jobs:
       # Raised again from 55 after a dependency update left the build cache cold: compiling took 30m37s and the
       # tests 24m, cut off at test 1263 of 1282 in
       # `https://github.com/edge-toolkit/core/actions/runs/47307079772/job/144952729161`.
+      # Raised again from 70 when a cold cache took 34m to compile and 36m to test, cut off in the last of 1284 tests
+      # on commit https://github.com/edge-toolkit/core/commit/831c0780b1863b9021ccb7e28cee9131f3011a3c, at
+      # https://github.com/edge-toolkit/core/actions/runs/47609905707/job/145957039135.
       - name: Run tests
-        timeout-minutes: 70
+        timeout-minutes: 85
         run: mise run test
 
       - name: Upload Rust test results to flakiness.io (OIDC)

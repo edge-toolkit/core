@@ -34,6 +34,18 @@ use crate::error::Error;
 /// Marks a hash written as a commit's web URL, of this repository or another.
 const URL_MARKER: &str = "/commit/";
 
+/// What a reader does about a reported commit, before the `owner/repo` its job URL names.
+const REMEDY_START: &str = concat!(
+    "    a pull request's commits never reach main; write the commit as a URL and, in the same paragraph,\n",
+    "    cite the job run it was seen on: https://github.com/",
+);
+
+/// The rest of [`REMEDY_START`], after the `owner/repo`.
+const REMEDY_END: &str = concat!(
+    "/actions/runs/<run-id>/job/<job-id>\n",
+    "    for something seen outside CI, cite the commit its pull request merged as on main instead",
+);
+
 /// Where one hash was written, so a failure can name the line a reader has to edit.
 struct Site {
     path: String,
@@ -68,10 +80,8 @@ fn shape(line: &str, start: usize, end: usize, own_url: &str) -> Shape {
             Shape::Foreign
         };
     }
-    if before.ends_with('"') && after.starts_with('"') {
-        return Shape::Foreign;
-    }
-    Shape::Bare
+    let quoted = before.ends_with('"') && after.starts_with('"');
+    if quoted { Shape::Foreign } else { Shape::Bare }
 }
 
 /// Whether `line` holds nothing but whitespace and comment markers, which ends a paragraph.
@@ -211,14 +221,13 @@ pub(crate) fn run(files: &[String]) -> Result<usize, Error> {
         println!("repo-check commit-hashes: {} hashes, all reachable", hashes.len());
         return Ok(0);
     }
+    // The report below runs only on a tree with a finding, which the tree CI measures coverage on never has.
     for hash in &missing {
         for site in hashes.get(*hash).map_or_default(Vec::as_slice) {
             println!("{}:{}: commit {hash} is not on origin/main", site.path, site.line);
         }
     }
-    println!("    a pull request's commits never reach main; write the commit as a URL and, in the same paragraph,");
-    println!("    cite the job run it was seen on: https://github.com/{slug}/actions/runs/<run-id>/job/<job-id>");
-    println!("    for something seen outside CI, cite the commit its pull request merged as on main instead");
+    println!("{REMEDY_START}{slug}{REMEDY_END}");
     println!(
         "repo-check commit-hashes: {} of {} hashes are unreachable",
         missing.len(),
