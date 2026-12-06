@@ -332,9 +332,9 @@ ignore = [
   # Fixed only in 8.0.0, and pacote 21 and node-gyp 12 under @npmcli/arborist 9 require ^7. They unpack a package
   # the generator installs from the registry, which `gen:ws-md` never asks for: it renders a local template.
   { id = "GHSA-25mm-r35j-6hgm", reason = "expires 2027-01-01" },
-  # tar 7.5.24: symlinks escaping the extraction directory, forged PAX headers, unbounded decompression memory, and
-  # extraction hangs and crashes. Each is fixed only in 8.0.0 or 8.0.2, which the same ^7 ranges shut out. Every one
-  # needs an archive extracted, and the tree unpacks nothing `gen:ws-md` runs, as above.
+  # tar 7.5.24: escaping symlinks, forged PAX headers, unbounded decompression memory, and extraction hangs.
+  # Each is fixed only in 8.0.0 or 8.0.2, which the same ^7 ranges shut out, and each needs an archive extracted;
+  # the tree unpacks nothing `gen:ws-md` runs, as above.
   { id = "GHSA-3wwj-8j6r-q339", reason = "expires 2027-01-01" },
   { id = "GHSA-4pf9-5fpx-xmr6", reason = "expires 2027-01-01" },
   { id = "GHSA-6wwr-g865-f46r", reason = "expires 2027-01-01" },
