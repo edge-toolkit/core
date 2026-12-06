@@ -31,6 +31,9 @@ use regex::Regex;
 
 use crate::error::Error;
 
+/// Where every GitHub repository's web pages start, before its `owner/repo`.
+const GITHUB: &str = "https://github.com/";
+
 /// Marks a hash written as a commit's web URL, of this repository or another.
 const URL_MARKER: &str = "/commit/";
 
@@ -64,8 +67,8 @@ enum Shape {
 
 /// Which [`Shape`] the hash at `start..end` of `line` is written in.
 ///
-/// `own_url` is this repository's commit URL up to the hash, `github.com/<owner>/<repo>/commit/`; a commit URL
-/// ending any other way names another repository.
+/// `own_url` is this repository's commit URL up to the hash, `https://github.com/<owner>/<repo>/commit/`, in lower
+/// case, since GitHub names a repository in any case; a commit URL ending any other way names another repository.
 #[expect(
     clippy::single_call_fn,
     reason = "distinct step of the scan; kept separate for readability"
@@ -74,7 +77,7 @@ fn shape(line: &str, start: usize, end: usize, own_url: &str) -> Shape {
     let before = line.get(..start).unwrap_or_default();
     let after = line.get(end..).unwrap_or_default();
     if before.ends_with(URL_MARKER) {
-        return if before.ends_with(own_url) {
+        return if before.to_ascii_lowercase().ends_with(own_url) {
             Shape::OwnUrl
         } else {
             Shape::Foreign
@@ -207,11 +210,13 @@ fn origin_slug() -> Option<String> {
 pub(crate) fn run(files: &[String]) -> Result<usize, Error> {
     // With no GitHub `origin` the placeholder matches no real URL, so every commit URL is left alone as foreign.
     let slug = origin_slug().unwrap_or_else(|| "<owner>/<repo>".to_owned());
+    let repo_url = format!("{GITHUB}{slug}");
     let job = Regex::new(&format!(
-        r"github\.com/{}/actions/runs/\d+/job/\d+",
-        regex::escape(&slug),
+        r"(?i-u){}/actions/runs/\d+/job/\d+\b",
+        regex::escape(&repo_url)
     ))?;
-    let hashes = collect(files, &format!("github.com/{slug}{URL_MARKER}"), &job)?;
+    let own_url = format!("{repo_url}{URL_MARKER}").to_ascii_lowercase();
+    let hashes = collect(files, &own_url, &job)?;
     let Some(known) = permanent_commits()? else {
         println!("repo-check commit-hashes: no origin/main to judge against in this checkout; skipping");
         return Ok(0);
