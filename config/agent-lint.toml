@@ -1,4 +1,7 @@
-# Rules this repository holds at warning rather than error.
+# Rules this repository holds at a severity other than agent-lint's default.
+#
+# I003 (instruction-file-path) and D005 (inline-path-missing) flag a backticked path in AGENTS.md that does not
+# exist in the repository. Both default to warning, and both are errors here so that a dead path fails the check.
 #
 # Q002 (prompt-negative-only) wants every operative prohibition paired with a positive imperative within three
 # source lines. A good part of AGENTS.md is deliberately absolute -- "NEVER delete a lint rule without explicit
@@ -10,4 +13,5 @@
 # a positive form genuinely reads better is still visible and can be rewritten. `suppress` would hide these and
 # every future one, which is the wholesale silencing this repository's own linting rules forbid.
 [lint]
+error = ["D005", "I003"]
 warn = ["Q002"]

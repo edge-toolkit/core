@@ -1175,6 +1175,10 @@ if [ ! -f AGENTS.md ]; then
   echo "agent-lint-check: AGENTS.md absent (docker build context); skipping -- native lanes enforce it"
   exit 0
 fi
+# Create the gitignored directories AGENTS.md names, which a fresh clone lacks.
+# agent-lint's I003 fails on a backticked path that does not exist, and these exist on a workstation only because a
+# build or install has run there.
+coreutils mkdir -p target/scratch node_modules/.pnpm
 agent-lint .
 """
 shell = "{{ vars.task_shell }}"

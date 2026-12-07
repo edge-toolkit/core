@@ -2,16 +2,16 @@
 
 This file provides guidance to coding agents working with code in this repository.
 
-## Check the branch is on top of `origin/main` before starting
+## Check the branch is on top of origin/main before starting
 
 Run `mise run branch-up-to-date-check` as the first action of any task, and again before diagnosing any check or
-test failure. A branch that is behind `origin/main` runs its lints and tests against code the rest of the repo has
+test failure. A branch that is behind origin/main runs its lints and tests against code the rest of the repo has
 already moved past, so failures surface in files the branch never touched -- and they read as though the branch
 caused them. If the check reports the branch is behind, say so and get it rebased before doing anything else;
 `git pull --rebase origin main` is not the agent's call to make unprompted, so ask.
 
 Do not theorise about why an unrelated crate is suddenly failing until this check has passed. A worked example
-from this repo: a branch sitting one commit behind `origin/main` produced 10 clippy errors across
+from this repo: a branch sitting one commit behind origin/main produced 10 clippy errors across
 `libs/ws-runner-common`, `services/ws-web-runner` and `services/ws-wasi-runner` -- three crates the branch had not
 touched and which did not depend on anything it changed. Every one of those lints had already been fixed by the
 single missing commit. The wrong diagnosis reached for first was a toolchain change, which the dates flatly
@@ -82,8 +82,8 @@ Two specific calls that have come up repeatedly and never need asking:
 
 Any throwaway file the agent needs while working -- backup copies of files before destructive edits, generated
 probe scripts, captured tool output, intermediate diff materials, anything -- must live under this repo's `target/`
-directory (which is already gitignored). Do **not** write to `/tmp`, `/var/tmp`, `~/Desktop`, `~/Downloads`,
-`~/scratch`, or any other path outside this working directory. `target/scratch/` is fine; create subdirectories
+directory (which is already gitignored). Do **not** write to /tmp, /var/tmp, ~/Desktop, ~/Downloads,
+~/scratch, or any other path outside this working directory. `target/scratch/` is fine; create subdirectories
 under it freely and clean up when done. A scratch directory the harness offers outside the repo is one of the
 paths above, not an exception to them.
 
@@ -109,7 +109,7 @@ from within the repo.
 
 ## Misc Markdown files are not committed
 
-Never create a `docs/` directory. When asked for a miscellaneous `.md` file related to this repo -- an email draft,
+Never create a `docs` directory. When asked for a miscellaneous `.md` file related to this repo -- an email draft,
 notes, a write-up -- write it at the top level of the repo as `<topic>.local.md`. `.gitignore` covers that suffix, so
 it is never committed and no linter reads it. It needs no formatting either, and the line-length limit does not
 apply. Write it for its reader instead: text meant to be pasted elsewhere, such as an email, keeps each paragraph
@@ -118,7 +118,7 @@ on one line so it pastes without hard breaks. Once it is written, offer to open 
 
 ## Finding a Curtin staff member's details
 
-A Curtin staff member's email address is `firstname.lastname@curtin.edu.au`, so build it from their name rather than
+A Curtin staff member's email address is `<firstname>.<lastname>@curtin.edu.au`, so build it from their name rather than
 searching for it. Their honorific, position and school are public in Curtin Profiles, which takes a surname at
 `https://profiles.curtin.edu.au/search?by=text&type=user&v=<surname>`; it renders client-side, so read it in the
 browser pane rather than fetching it. Web search finds neither, so do not spend searches on a name. The older
@@ -150,8 +150,8 @@ exists for an answer, say so with the command and state exactly what to type at 
 
 On macOS, every ad-hoc command the agent runs that is **not** a `mise run <task>` invocation -- investigations,
 scratch-area probes, multi-line shell loops, anything with command substitution or arrays -- must execute under
-homebrew's `bash` (typically `/usr/local/bin/bash` on Intel, `/opt/homebrew/bin/bash` on Apple Silicon), **not**
-the session's default zsh and **not** macOS's bundled `/bin/bash` (which is GNU bash 3.2 from 2007 and predates
+homebrew's `bash` (typically /usr/local/bin/bash on Intel, /opt/homebrew/bin/bash on Apple Silicon), **not**
+the session's default zsh and **not** macOS's bundled /bin/bash (which is GNU bash 3.2 from 2007 and predates
 many modern features).
 
 Invoke it explicitly per command: `/usr/local/bin/bash -c '<script>'` (or the Apple-Silicon path). Mise tasks are
@@ -244,7 +244,7 @@ ends, but `gh run rerun --job <id>` is refused while any other job in the same r
 whole run would throw away the jobs still in flight. So wait for the run to complete, read every failure it produced,
 and only then restart the failed jobs, together.
 
-**Ignore `DeepSource: Test coverage`; `codecov/patch` is the coverage check that has to pass.** The repo's line
+**Ignore `DeepSource: Test coverage`; codecov/patch is the coverage check that has to pass.** The repo's line
 coverage sits under the threshold set in the DeepSource dashboard, so that one check reports `failure` on every PR
 and on every `main` commit alike -- it carries no information about the change under review, and no diff can turn it
 green. Read `gh pr checks` as clean once everything except that check is passing. Every other `DeepSource: *` check
@@ -260,7 +260,7 @@ another site may be refused, so open the URL as a tab of its own with `preview_s
 operator to allow the site once, then read it with `get_page_text`. No DeepSource sign-in is needed for this
 public repository. The page lists each issue with its code (`DeepSource RS-E1015`, ...), severity, and the lines.
 
-When an agent is watching a PR (e.g. via `/loop`), the next-poll delay follows three tiers -- tight at first (catch
+When an agent is watching a PR (e.g. via /loop), the next-poll delay follows three tiers -- tight at first (catch
 fail-fast errors), loose in the middle (long compile/test phases run on a 30-90 min scale), then loose again once
 everything's settled (waiting for the user to push):
 
@@ -275,9 +275,9 @@ everything's settled (waiting for the user to push):
 - **Stop 1 hour after all jobs have stopped.** If the user hasn't
   re-pushed by then, they will tell the agent to restart monitoring.
   Stopping is implemented by omitting the next `ScheduleWakeup` call
-  (see the `/loop` skill's "To stop the loop" note).
+  (see the /loop skill's "To stop the loop" note).
 
-`/loop` dynamic-mode wakeups are bounded [60, 3600] by the runtime, so each cadence maps directly: 1 min ->
+/loop dynamic-mode wakeups are bounded [60, 3600] by the runtime, so each cadence maps directly: 1 min ->
 `delaySeconds: 60`, 5 min -> `delaySeconds: 300`, 20 min -> `delaySeconds: 1200`.
 
 ## "Check CI" includes every CodeRabbit comment on the PR
@@ -391,7 +391,7 @@ every other surface is still reflowed manually.
 
 Both are banned repo-wide, and both are cheaper to get right on the first draft than to fix up: write `--` for an
 em-dash, `->` for an arrow and straight quotes for curly ones. When a logical line would exceed the 120-char limit,
-pick a split that needs no trailing `\`:
+pick a split that needs no trailing backslash:
 
 - **mise task `run` bodies**: factor into shell variables, `[vars]` entries or multiple statements.
 - **Dockerfile ENV / ARG**: build the value across multiple `ARG`s and compose the final `ENV` from them via `${VAR}`
@@ -404,14 +404,14 @@ pick a split that needs no trailing `\`:
 - **Long flag lists**: drop them into a config file or task `[vars]`, or one flag per line inside a heredoc or block
   scalar.
 
-If a split honestly isn't possible without `\`, stop and surface the constraint -- do not reintroduce the
-regression. Existing `\` uses in the repo (Dockerfile RUN-block multi-liners, etc.) are regressions slated for
+If a split honestly isn't possible without a backslash, stop and surface the constraint -- do not reintroduce the
+regression. Existing backslash uses in the repo (Dockerfile RUN-block multi-liners, etc.) are regressions slated for
 cleanup, not precedent.
 
 ### ASCII has no exemptions, generated output included
 
 The ASCII-only policy is strict: every tracked file, with nothing carved out -- not `generated/`, not
-`verification/`, not the `HELP.md` files, not a license text. An em-dash is never acceptable anywhere, and that
+`verification/`, not the HELP.md files, not a license text. An em-dash is never acceptable anywhere, and that
 includes the agent's own replies. When a tool writes a non-ASCII character into its output, fix it at the source:
 post-process the output in the task or `et-int-gen` step that runs the tool, as `gen:python-rest` does for
 openapi-python-client's docstrings and `et-int-gen`'s HELP.md rendering does for clap-markdown's separators.
@@ -596,7 +596,7 @@ progenitor pre-hook) and off in WASM consumers, which switch reqwest to its `fet
 ### Services (`services/`)
 
 - **ws-server** -- Actix-web entry point; wires together the four concerns below. A lone hub loads its registry from
-  `registry.yaml` on startup and saves it on shutdown. Run with `mise run ws-server`.
+  registry.yaml on startup and saves it on shutdown. Run with `mise run ws-server`.
 - **ws** (`et-ws-service`) -- Agent registry and WebSocket hub. The registry tracks agent state and queues pending
   direct messages; with `WS_BACKPLANE` naming a NATS server, several hubs share both through `et-hub-backplane`.
 - **storage** (`et-storage-service`) -- File storage for agents, mounted into the app as configured by `StorageConfig`.
@@ -637,12 +637,12 @@ Languages:
 - **Python (componentize-py -> WASI Preview 2 component)**: wasi-graphics-info -- runs in
   `et-ws-wasi-runner` rather than the browser. The WIT world the component implements is
   `generated/specs/wit/world.wit`.
-  Drives two standardised WASI interfaces end-to-end: (1) `wasi:webgpu/webgpu@0.3.0-rc.2` for a real
+  Drives two standardised WASI interfaces end-to-end: (1) wasi:webgpu/webgpu@0.3.0-rc.2 for a real
   4x4 compute matmul through a host wgpu device, and
-  (2) `wasi:nn/{graph, tensor, inference}` for MNIST inference. Bundles `mnist-12.onnx` (served
-  from `pkg/` as a static asset; the guest fetches it via the `storage` host import because
+  (2) `wasi:nn/{graph, tensor, inference}` for MNIST inference. Bundles mnist-12.onnx (served
+  from `<module>/pkg/` as a static asset; the guest fetches it via the `storage` host import because
   componentize-py 0.23 doesn't bundle non-Python data files), then runs inference through ONNX
-  Runtime via `wasi:nn/graph.load` + `inference.compute` and verifies the predicted class.
+  Runtime via wasi:nn/graph.load + inference.compute and verifies the predicted class.
 - **Rust -> Wasm 1.0 core module (`wasm32v1-none`)**: core-math1 -- runs in `et-ws-wasi-runner` on NASA's SpaceWasm
   interpreter rather than wasmtime, which the runner picks from the module's header. It imports the `et` functions
   `et-core-guest` defines in place of a WIT world, and is built by `cargo build --target wasm32v1-none`, whose
@@ -699,7 +699,7 @@ mise run o2          # starts Docker container on :5080
 mise run open-o2     # opens browser UI
 ```
 
-Dev credentials: `root@example.com` / `Complexpass#123` (set in `[tasks.ws-server.env]`). OpenObserve enforces a
+Dev credentials: `root@example.com / Complexpass#123` (set in `[tasks.ws-server.env]`). OpenObserve enforces a
 password policy at startup, so a weaker value aborts the container rather than degrading gracefully. Generated
 scenario deployments do not use this password -- `et-cli` derives a per-scenario one from the scenario input.
 
@@ -778,7 +778,7 @@ an oversight to the next person, who then spends the afternoon working out wheth
 ### Code you write or change carries at least 90% test coverage, in every crate
 
 Every change is held to at least 90% coverage of the lines it adds or modifies, whichever crate they are in --
-`libs/` keeps its 100% above. `codecov/patch` enforces it against a 90% target, counting changed lines: a line with
+`libs/` keeps its 100% above. codecov/patch enforces it against a 90% target, counting changed lines: a line with
 a branch the tests never take is a partial, and a partial counts as uncovered. So taking both sides of a new branch
 is part of the bar, though no check scores branches on their own. A change is not finished while that check is red,
 and its tests land in the same change as the code. Reach the bar with tests that exercise the new paths, never by
@@ -823,16 +823,24 @@ Error: "runner never registered"
 ```
 
 arriving a few seconds after torch's cold first import prints
-`UserWarning: Failed to initialize NumPy: No module named 'numpy'` (from
-`torch\_subclasses\functional_tensor.py:362`, a benign warning) and its
-`cpu = _conversion_method_template(device=torch.device("cpu"))` line -- i.e. the spawned runner was still inside
+`UserWarning: Failed to initialize NumPy: No module named 'numpy'`, a benign warning, from
+
+```text
+torch\_subclasses\functional_tensor.py:362
+```
+
+and its `cpu = _conversion_method_template(device=torch.device("cpu"))` line -- i.e. the spawned runner was still inside
 torch's import when the test's registration timeout expired. The ~117 MB `pipx:torch` package's first import on a
 cold runner is the slow step; a rerun passes because the import caches warm. Observed on commit
 <https://github.com/edge-toolkit/core/commit/6479913bdc288dd680fbe0520f63054e8c71fe6c> at
 `https://github.com/edge-toolkit/core/actions/runs/28686533955/job/85080173283` (PR #70; the rerun passed and the PR
-merged), and on the `default (macos-latest, 45)` job -- same signature, unix-form
-`torch/lib/python3.13/site-packages/torch/_subclasses/functional_tensor.py:362` warning path -- on commit
-<https://github.com/edge-toolkit/core/commit/f2a85307a2415f4a50625627795e02c84f1c8e5d> at
+merged), and on the `default (macos-latest, 45)` job -- same signature, with the unix-form warning path
+
+```text
+torch/lib/python3.13/site-packages/torch/_subclasses/functional_tensor.py:362
+```
+
+-- on commit <https://github.com/edge-toolkit/core/commit/f2a85307a2415f4a50625627795e02c84f1c8e5d> at
 `https://github.com/edge-toolkit/core/actions/runs/28865327221/job/85613919558` (PR #73), 20.68s into the test
 run. Recurred at commit <https://github.com/edge-toolkit/core/commit/1e323acb7fc433b66efed904b3b30ab3216dbf90>
 (PR #76) on three lanes of one run at once -- the first Linux sighting, and the first time it took more than a
@@ -1024,7 +1032,7 @@ a runner-image quirk, a toolchain bug, a CI-only flake -- and you decide to pape
     the bare hash.
   - **A pull request's commit is never cited without its job URL.** Pull requests merge by squash, so a branch commit
     never reaches `main` and a clone does not have it; only the job URL beside it anchors it. `repo-check` enforces
-    this: it rejects a commit not on `origin/main`, written bare or as a URL, unless it is a URL in a paragraph that
+    this: it rejects a commit not on origin/main, written bare or as a URL, unless it is a URL in a paragraph that
     also cites a job run. Something seen outside CI cites the commit its pull request merged as on `main`.
 
 ## NEVER disable anything on Windows without explicitly asking the user first
@@ -1155,8 +1163,8 @@ pattern is the same for every cache entry; copy the `rustpython` / `augeas` / `d
    instructions.** Before writing the build step, fetch
    `https://github.com/pkgxdev/pantry/blob/main/projects/<upstream>/package.yml`
    (or the closest match -- pkgx organizes by upstream domain, e.g.
-   `augeas.net`, `gnupg.org`) and lift its `build.script`,
-   `build.dependencies`, and `build.env` verbatim where possible. The
+   augeas.net, gnupg.org) and lift its build.script,
+   build.dependencies, and build.env verbatim where possible. The
    pantry encodes years of accumulated knowledge about quirks (gcc-14
    `-Wno-implicit-function-declaration`, `--disable-debug`, autoreconf
    ordering) that we'd otherwise rediscover the hard way. Where mise
@@ -1164,12 +1172,12 @@ pattern is the same for every cache entry; copy the `rustpython` / `augeas` / `d
    pkgx pulls in, prefer that over an MSYS2/conda/apt equivalent so
    the same toolchain version installs on every developer machine.
 
-3. **Tarball layout.** Flat `bin/`+`lib/`+`share/`+`include/` rooted
-   at the tar prefix (no nested `install/` or `<pkg>-<ver>/` segment).
-   For Windows binaries, bundle dependent DLLs into `bin/` so the
+3. **Tarball layout.** Flat `bin`+`lib`+`share`+`include` rooted
+   at the tar prefix (no nested `install` or `<pkg>-<ver>/` segment).
+   For Windows binaries, bundle dependent DLLs into `bin` so the
    tarball is self-contained on a vanilla host (no MSYS2/conda needed
    at consumer time). The asset filename should embed the version + the
-   target triple (e.g. `augeas-1.14.1-x86_64-pc-windows-mingw.tar.gz`)
+   target triple (e.g. augeas-1.14.1-x86_64-pc-windows-mingw.tar.gz)
    so multi-platform releases don't collide.
 
 4. **`http:` tool entry.** Add `[tools."http:<name>"]` in
@@ -1223,7 +1231,7 @@ no prebuilt at any triple, if applicable. (Skip if the tool is OS-scoped and the
 
 When a network fetch in a task body (rclone, cargo fetch, raw curl) might fail, the fix is to **control the
 source** -- mirror the asset to one of our `*-v<N>` GitHub releases via the upstream-cache pattern above -- not
-to wrap the call in a retry tool. We tried the retry route ([`github:dbohdan/recur`][recur]) and ripped it back out:
+to wrap the call in a retry tool. We tried the retry route ([github:dbohdan/recur][recur]) and ripped it back out:
 
 - The dominant failure mode for our fetches is **rate-limit** (GH
   asset-CDN 429, raw.githubusercontent.com 60-req/min, HuggingFace per-IP). Retry timing (a few minutes of exponential
@@ -1243,7 +1251,7 @@ to wrap the call in a retry tool. We tried the retry route ([`github:dbohdan/rec
 So: if you're staring at a flaky fetch, the right move is to add an `upstream-cache` entry that mirrors the asset
 to our control, **not** to reintroduce a retry layer. The only exception worth considering is if a future
 regression genuinely produces a high rate of transient-network failures (TCP-level, not rate-limit) on a fetch
-we can't mirror -- at that point, the recur recipe is preserved in git history (search for `github:dbohdan/recur`
+we can't mirror -- at that point, the recur recipe is preserved in git history (search for github:dbohdan/recur
 to find the prior implementation), and the right thing is to reintroduce it **at one specific call site only**,
 not as a repo-wide var-prefix.
 
@@ -1267,12 +1275,12 @@ the workflow `env:` (or `.mise/config.toml`'s `[env]`) so every cargo invocation
 ## taiki-e/install-action's resolution chain
 
 The `.github/actions/install-mise` composite action uses
-[`taiki-e/install-action`](https://github.com/taiki-e/install-action) to fetch the mise binary plus any tools
+[taiki-e/install-action](https://github.com/taiki-e/install-action) to fetch the mise binary plus any tools
 passed via its `extra-tools:` input. When deciding whether install-action can supply a given tool, walk its
 three-tier chain:
 
 1. **install-action's own TOOLS manifest** -- its
-   [`TOOLS.md`](https://raw.githubusercontent.com/taiki-e/install-action/main/TOOLS.md)
+   [TOOLS.md](https://raw.githubusercontent.com/taiki-e/install-action/main/TOOLS.md)
    is the authoritative list of tools it ships hand-curated prebuilt-URL
    manifests for. Fastest path; one HTTP fetch per tool.
 2. **cargo-quickinstall fallback** -- if the tool name isn't in the manifest,
@@ -1337,9 +1345,9 @@ It holds the checks that have to run git or another tool and judge the result, s
 `config/typos.toml` entry still suppresses a finding. Its modules carry no tests of their own: the binary is tested
 by being invoked, and the coverage workflow's `cargo-llvm-cov` task runs it under instrumentation.
 
-Inside a `"""` task body a backslash meant to reach the shell must be doubled, since a lone `\n` / `\r` / `\b` is
+Inside a `"""` task body a backslash meant to reach the shell must be doubled, since a lone backslash-n, -r or -b is
 TOML syntax that folds into a control character rather than the two bytes the shell wants; the task-body formatter
-rejects one rather than guessing which was meant. `\\` and `\"` are the two escapes it decodes.
+rejects one rather than guessing which was meant. It decodes only a doubled backslash and a backslash-quote.
 
 ### Maximise linter coverage; suppress only narrowly, with justification
 
@@ -1444,7 +1452,7 @@ autofix wasn't viable.
 
 A new ast-grep or semgrep rule lands with its test cases in the same change, and a modified rule lands with cases
 covering the shapes the modification added or stopped matching -- just as a conftest policy carries its
-`_test.rego` beside it. ast-grep cases go in `config/ast-grep/tests/<rule-id>.yaml` as `valid:` / `invalid:`
+`<policy>_test.rego` beside it. ast-grep cases go in `config/ast-grep/tests/<rule-id>.yaml` as `valid:` / `invalid:`
 snippets; semgrep cases go in `config/semgrep-tests/` as annotated targets. `ast-grep-check-rule-tests` and
 `semgrep-check-rule-tests` run them. Cover both directions: at least one snippet the rule must flag, and the
 nearest legitimate code it must leave alone, since a pattern that over-matches fails the repo far more often
