@@ -13,7 +13,7 @@
 # are conda-forge's native LLVM binaries. cpplint (Google C++ style) and flawfinder (C/C++ security scanner)
 # have no prebuilt binary -- pipx is their only distribution.
 #
-# Tasks must invoke both conda binaries by absolute path (`$(mise which clang-format)`), never by bare name.
+# Tasks must invoke both conda binaries by absolute path (resolved by conda_exe below), never by bare name.
 # mise 2026.8.5 (jdx/mise#11855) stopped copying conda executables into `<install>/.mise-bins/` and writes a
 # `<tool>.cmd` prefix-activation launcher there instead. Windows can only run a `.cmd` through cmd.exe, and the
 # spawner starts it by bare name, so cmd.exe has to find it again on the PATH it inherited -- which on the
@@ -67,15 +67,18 @@ version = "20261117"
 # rather than returned as a path: `mise where` exits 1 with empty output for a tool it cannot find, which the
 # old single-`echo` form discarded, handing the caller `/Library/bin/<tool>.exe` and exit 0. That path then
 # failed far from the cause, naming a directory nobody configured.
+# Resolve the declared package instead of the global binary index, which can report an installed executable as
+# inactive in a nested mise invocation. Unix keeps the package's activation launcher; Windows uses the real binary
+# to avoid the cmd.exe PATH limit described above.
 conda_exe_sh = """
 conda_exe() {
-  if [ "$${OS:-}" != "Windows_NT" ]; then
-    mise which "$$2"
-    return
-  fi
   local root exe
   root=$$(mise where "conda:$$1") || return 1
-  exe="$$root/Library/bin/$$2.exe"
+  if [ "$${OS:-}" = "Windows_NT" ]; then
+    exe="$$root/Library/bin/$$2.exe"
+  else
+    exe="$$root/.mise-bins/$$2"
+  fi
   [ -x "$$exe" ] || {
     echo "conda:$$1 provides no $$2 at $$exe" >&2
     return 1

@@ -59,13 +59,34 @@ struct Landmark {
     pixel_y: f64,
 }
 
+/// A scored face bounding box and its decoded landmarks.
 #[derive(Clone)]
-struct Detection {
+pub struct Detection {
     label: String,
     class_index: i32,
     score: f64,
     box_coords: [f64; 4],
     landmarks: Vec<Landmark>,
+}
+
+impl Detection {
+    /// Create a face detection with pixel bounds and no landmarks.
+    #[must_use]
+    pub fn new(score: f64, box_coords: [f64; 4]) -> Self {
+        Self {
+            label: String::from("face"),
+            class_index: 0,
+            score,
+            box_coords,
+            landmarks: Vec::new(),
+        }
+    }
+
+    /// Return the model's confidence score.
+    #[must_use]
+    pub const fn score(&self) -> f64 {
+        self.score
+    }
 }
 
 #[derive(Clone)]
@@ -87,6 +108,7 @@ struct FaceDetectionRuntime {
     capture: VideoCapture,
     inference_interval_id: i32,
     render_interval_id: i32,
+    deadline_id: i32,
     _inference_closure: Closure<dyn FnMut()>,
     _render_closure: Closure<dyn FnMut()>,
 }
@@ -188,6 +210,7 @@ pub async fn run() -> Result<(), JsValue> {
 
     if let Err(error) = face_attach_stream(capture.raw_stream()).await {
         capture.stop();
+        face_detach_stream();
         client.disconnect();
         return Err(error);
     }
@@ -283,25 +306,29 @@ pub async fn run() -> Result<(), JsValue> {
     });
     let render_closure = Closure::wrap(render_closure_box);
 
-    let window = web_sys::window().ok_or_else(|| JsValue::from_str("No window available"))?;
-    let inference_interval_id = set_interval_ms(
-        &window,
-        inference_closure.as_ref().unchecked_ref(),
-        FACE_INFERENCE_INTERVAL_MS,
-    )?;
-    let render_interval_id = set_interval_ms(
-        &window,
-        render_closure.as_ref().unchecked_ref(),
-        FACE_RENDER_INTERVAL_MS,
-    )?;
-
-    let stop_callback = Closure::once_into_js(move || {
+    let stop_callback = Closure::once(move || {
         if is_running() {
             log("workflow finished automatically after 30 seconds");
             let _ = stop();
         }
     });
-    window.set_timeout_with_callback_and_timeout_and_arguments_0(stop_callback.unchecked_ref(), 30000)?;
+    let window = web_sys::window().ok_or_else(|| JsValue::from_str("No window available"))?;
+    let (inference_interval_id, render_interval_id, deadline_id) = match set_face_intervals(
+        &window,
+        inference_closure.as_ref().unchecked_ref(),
+        render_closure.as_ref().unchecked_ref(),
+        stop_callback.as_ref().unchecked_ref(),
+    ) {
+        Ok(intervals) => intervals,
+        Err(error) => {
+            capture.stop();
+            face_detach_stream();
+            client.disconnect();
+            return Err(error);
+        }
+    };
+    // Transfer ownership only after the browser has accepted the timeout.
+    let _ = stop_callback.into_js_value();
 
     let startup_summary = DetectionSummary {
         detections: Vec::new(),
@@ -317,12 +344,38 @@ pub async fn run() -> Result<(), JsValue> {
             capture,
             inference_interval_id,
             render_interval_id,
+            deadline_id,
             _inference_closure: inference_closure,
             _render_closure: render_closure,
         });
     });
 
     Ok(())
+}
+
+fn set_face_intervals(
+    window: &web_sys::Window,
+    inference: &Function,
+    render: &Function,
+    deadline: &Function,
+) -> Result<(i32, i32, i32), JsValue> {
+    let inference_id = set_interval_ms(window, inference, FACE_INFERENCE_INTERVAL_MS)?;
+    let render_id = match set_interval_ms(window, render, FACE_RENDER_INTERVAL_MS) {
+        Ok(render_id) => render_id,
+        Err(error) => {
+            window.clear_interval_with_handle(inference_id);
+            return Err(error);
+        }
+    };
+    let deadline_id = match window.set_timeout_with_callback_and_timeout_and_arguments_0(deadline, 30000) {
+        Ok(deadline_id) => deadline_id,
+        Err(error) => {
+            window.clear_interval_with_handle(inference_id);
+            window.clear_interval_with_handle(render_id);
+            return Err(error);
+        }
+    };
+    Ok((inference_id, render_id, deadline_id))
 }
 
 #[wasm_bindgen]
@@ -340,6 +393,7 @@ pub fn stop() -> Result<(), JsValue> {
         let window = web_sys::window().ok_or_else(|| JsValue::from_str("No window available"))?;
         window.clear_interval_with_handle(runtime.inference_interval_id);
         window.clear_interval_with_handle(runtime.render_interval_id);
+        window.clear_timeout_with_handle(runtime.deadline_id);
         runtime.capture.stop();
         runtime.client.disconnect();
         face_detach_stream();
@@ -460,10 +514,6 @@ pub fn face_status_lines(
     lines
 }
 
-#[expect(
-    clippy::too_many_lines,
-    reason = "RetinaFace's decode: anchors, boxes, scores and NMS over one tensor set"
-)]
 fn decode_retinaface_outputs(
     outputs: &JsValue,
     output_names: &[String],
@@ -525,13 +575,9 @@ fn decode_retinaface_outputs(
             })
             .collect();
 
-        detections.push(Detection {
-            label: String::from("face"),
-            class_index: 0,
-            score,
-            box_coords,
-            landmarks,
-        });
+        let mut detection = Detection::new(score, box_coords);
+        detection.landmarks = landmarks;
+        detections.push(detection);
     }
 
     let detections = apply_nms(detections, RETINAFACE_NMS_THRESHOLD);
@@ -548,7 +594,9 @@ fn tensor_f32_values(tensor: &JsValue) -> Result<Vec<f32>, JsValue> {
     Ok(Float32Array::new(&data).to_vec())
 }
 
-fn build_retinaface_priors(image_height: f64, image_width: f64) -> Vec<[f64; 4]> {
+/// Build normalised `RetinaFace` anchor boxes for the supplied image dimensions.
+#[must_use]
+pub fn build_retinaface_priors(image_height: f64, image_width: f64) -> Vec<[f64; 4]> {
     let mut priors = Vec::new();
 
     for (index, step) in RETINAFACE_STEPS.into_iter().enumerate() {
@@ -573,7 +621,9 @@ fn build_retinaface_priors(image_height: f64, image_width: f64) -> Vec<[f64; 4]>
     priors
 }
 
-fn decode_retinaface_box(loc: [f64; 4], prior: [f64; 4]) -> [f64; 4] {
+/// Decode one `RetinaFace` box from its offsets and normalised anchor.
+#[must_use]
+pub fn decode_retinaface_box(loc: [f64; 4], prior: [f64; 4]) -> [f64; 4] {
     let center_x = prior[0] + loc[0] * RETINAFACE_VARIANCES[0] * prior[2];
     let center_y = prior[1] + loc[1] * RETINAFACE_VARIANCES[0] * prior[3];
     let width = prior[2] * (loc[2] * RETINAFACE_VARIANCES[1]).exp();
@@ -587,10 +637,14 @@ fn decode_retinaface_box(loc: [f64; 4], prior: [f64; 4]) -> [f64; 4] {
     ]
 }
 
-// Decode the five RetinaFace landmark points from their offsets and prior box. Each point is a plain centre
-// offset (no width/height exponent), so decode is simpler than the box: the normalised coordinate is the
-// prior centre plus the offset scaled by the first variance and the prior size.
-fn decode_retinaface_landmarks(landm: &[f32], prior: [f64; 4]) -> [[f64; 2]; 5] {
+/// Decode five landmark points from ten offsets and a normalised anchor.
+///
+/// Each coordinate is the prior centre plus its offset scaled by variance and prior size.
+///
+/// # Panics
+/// Panics if fewer than ten offsets are supplied.
+#[must_use]
+pub fn decode_retinaface_landmarks(landm: &[f32], prior: [f64; 4]) -> [[f64; 2]; 5] {
     let mut points = [[0.0_f64; 2]; 5];
     for (point, slot) in points.iter_mut().enumerate() {
         *slot = [
@@ -601,7 +655,9 @@ fn decode_retinaface_landmarks(landm: &[f32], prior: [f64; 4]) -> [[f64; 2]; 5] 
     points
 }
 
-fn compute_iou(left: &Detection, right: &Detection) -> f64 {
+/// Compute intersection over union using inclusive pixel coordinates.
+#[must_use]
+pub fn compute_iou(left: &Detection, right: &Detection) -> f64 {
     let x1 = left.box_coords[0].max(right.box_coords[0]);
     let y1 = left.box_coords[1].max(right.box_coords[1]);
     let x2 = left.box_coords[2].min(right.box_coords[2]);
@@ -617,7 +673,9 @@ fn compute_iou(left: &Detection, right: &Detection) -> f64 {
     intersection / (left_area + right_area - intersection).max(1e-6)
 }
 
-fn apply_nms(mut detections: Vec<Detection>, threshold: f64) -> Vec<Detection> {
+/// Keep the highest-scoring detections while suppressing overlapping boxes.
+#[must_use]
+pub fn apply_nms(mut detections: Vec<Detection>, threshold: f64) -> Vec<Detection> {
     detections.sort_by(|left, right| {
         right
             .score
@@ -638,7 +696,9 @@ fn apply_nms(mut detections: Vec<Detection>, threshold: f64) -> Vec<Detection> {
     kept
 }
 
-fn softmax(values: &[f64]) -> Vec<f64> {
+/// Convert logits to probabilities, stabilising exponentiation around the maximum.
+#[must_use]
+pub fn softmax(values: &[f64]) -> Vec<f64> {
     if values.is_empty() {
         return Vec::new();
     }
@@ -649,11 +709,13 @@ fn softmax(values: &[f64]) -> Vec<f64> {
     exps.into_iter().map(|value| value / sum).collect()
 }
 
+/// Constrain a value to the inclusive bounds.
 #[expect(
     clippy::missing_const_for_fn,
     reason = "f64::clamp is not yet const-stable as of Rust 1.95"
 )]
-fn clamp(value: f64, min: f64, max: f64) -> f64 {
+#[must_use]
+pub fn clamp(value: f64, min: f64, max: f64) -> f64 {
     value.clamp(min, max)
 }
 
@@ -911,8 +973,9 @@ fn face_render(detections: &[Detection]) -> Result<(), JsValue> {
     Ok(())
 }
 
-// Colour for each RetinaFace landmark, keyed by the label the decoder emits.
-fn landmark_color(label: &str) -> &'static str {
+/// Return a landmark colour, using the neutral colour for unknown labels.
+#[must_use]
+pub fn landmark_color(label: &str) -> &'static str {
     match label {
         "left_eye" => "#ff4d4d",
         "right_eye" => "#4dff88",
@@ -991,6 +1054,3 @@ fn canvas_2d_context(canvas: &HtmlCanvasElement) -> Result<CanvasRenderingContex
 fn set_hidden(target: &JsValue, hidden: bool) -> Result<(), JsValue> {
     Reflect::set(target, &JsValue::from_str("hidden"), &JsValue::from_bool(hidden)).map(|_| ())
 }
-
-#[cfg(test)]
-mod test_face_detection;

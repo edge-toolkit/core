@@ -1,3 +1,4 @@
+//! Pure `RetinaFace` decoding, probability and suppression behaviour.
 #![cfg(test)]
 #![expect(
     clippy::default_numeric_fallback,
@@ -5,9 +6,14 @@
     reason = "test code: inline f64 fixtures are intentional, and each is compared exactly against what it must equal"
 )]
 
+use et_ws_face_detection::{
+    Detection, apply_nms, build_retinaface_priors, clamp, compute_iou, decode_retinaface_box,
+    decode_retinaface_landmarks, landmark_color, softmax,
+};
 use pretty_assertions::assert_eq;
 
-use super::*;
+const INPUT_HEIGHT: f64 = 608.0;
+const INPUT_WIDTH: f64 = 640.0;
 
 #[test]
 fn clamp_bounds_values() {
@@ -18,20 +24,10 @@ fn clamp_bounds_values() {
     assert_eq!(clamp(11.0, 0.0, 10.0), 10.0);
 }
 
-fn detection(score: f64, box_coords: [f64; 4]) -> Detection {
-    Detection {
-        label: "face".into(),
-        class_index: 0,
-        score,
-        box_coords,
-        landmarks: Vec::new(),
-    }
-}
-
 #[test]
 fn iou_uses_inclusive_pixel_coordinates() {
-    let left = detection(1.0, [0.0, 0.0, 10.0, 10.0]);
-    let right = detection(1.0, [5.0, 5.0, 15.0, 15.0]);
+    let left = Detection::new(1.0, [0.0, 0.0, 10.0, 10.0]);
+    let right = Detection::new(1.0, [5.0, 5.0, 15.0, 15.0]);
 
     let iou = compute_iou(&left, &right);
 
@@ -40,10 +36,10 @@ fn iou_uses_inclusive_pixel_coordinates() {
 
 #[test]
 fn iou_handles_identical_and_non_overlapping_boxes() {
-    let left = detection(1.0, [0.0, 0.0, 10.0, 10.0]);
-    let identical = detection(1.0, [0.0, 0.0, 10.0, 10.0]);
-    let separate = detection(1.0, [20.0, 20.0, 30.0, 30.0]);
-    let corner_touching = detection(1.0, [10.0, 10.0, 20.0, 20.0]);
+    let left = Detection::new(1.0, [0.0, 0.0, 10.0, 10.0]);
+    let identical = Detection::new(1.0, [0.0, 0.0, 10.0, 10.0]);
+    let separate = Detection::new(1.0, [20.0, 20.0, 30.0, 30.0]);
+    let corner_touching = Detection::new(1.0, [10.0, 10.0, 20.0, 20.0]);
 
     assert!((compute_iou(&left, &identical) - 1.0).abs() < 1e-6);
     assert_eq!(compute_iou(&left, &separate), 0.0);
@@ -53,24 +49,24 @@ fn iou_handles_identical_and_non_overlapping_boxes() {
 #[test]
 fn nms_keeps_highest_scored_overlapping_box_and_distant_boxes() {
     let detections = vec![
-        detection(0.7, [50.0, 50.0, 60.0, 60.0]),
-        detection(0.8, [1.0, 1.0, 11.0, 11.0]),
-        detection(0.9, [0.0, 0.0, 10.0, 10.0]),
+        Detection::new(0.7, [50.0, 50.0, 60.0, 60.0]),
+        Detection::new(0.8, [1.0, 1.0, 11.0, 11.0]),
+        Detection::new(0.9, [0.0, 0.0, 10.0, 10.0]),
     ];
 
     let filtered = apply_nms(detections, 0.5);
 
     assert_eq!(filtered.len(), 2);
-    assert_eq!(filtered[0].score, 0.9);
-    assert_eq!(filtered[1].score, 0.7);
+    assert_eq!(filtered[0].score(), 0.9);
+    assert_eq!(filtered[1].score(), 0.7);
 }
 
 #[test]
 fn nms_keeps_boxes_when_iou_equals_threshold() {
     let filtered = apply_nms(
         vec![
-            detection(0.9, [0.0, 0.0, 10.0, 10.0]),
-            detection(0.8, [0.0, 0.0, 10.0, 10.0]),
+            Detection::new(0.9, [0.0, 0.0, 10.0, 10.0]),
+            Detection::new(0.8, [0.0, 0.0, 10.0, 10.0]),
         ],
         1.0,
     );
@@ -93,14 +89,29 @@ fn softmax_handles_empty_equal_and_large_values() {
 }
 
 #[test]
+fn landmark_colors_distinguish_known_points_and_default_for_unknown_labels() {
+    for (label, color) in [
+        ("left_eye", "#ff4d4d"),
+        ("right_eye", "#4dff88"),
+        ("nose", "#ffd24d"),
+        ("left_mouth", "#4db8ff"),
+        ("right_mouth", "#c86bff"),
+        ("unknown", "#fffdfa"),
+        ("", "#fffdfa"),
+    ] {
+        assert_eq!(landmark_color(label), color);
+    }
+}
+
+#[test]
 fn retinaface_prior_count_matches_model_input_shape() {
-    let priors = build_retinaface_priors(FACE_INPUT_HEIGHT_F64, FACE_INPUT_WIDTH_F64);
+    let priors = build_retinaface_priors(INPUT_HEIGHT, INPUT_WIDTH);
 
     assert_eq!(priors.len(), 15_960);
-    assert!((priors[0][0] - (4.0 / FACE_INPUT_WIDTH_F64)).abs() < 1e-6);
-    assert!((priors[0][1] - (4.0 / FACE_INPUT_HEIGHT_F64)).abs() < 1e-6);
-    assert!((priors[0][2] - (16.0 / FACE_INPUT_WIDTH_F64)).abs() < 1e-6);
-    assert!((priors[0][3] - (16.0 / FACE_INPUT_HEIGHT_F64)).abs() < 1e-6);
+    assert!((priors[0][0] - (4.0 / INPUT_WIDTH)).abs() < 1e-6);
+    assert!((priors[0][1] - (4.0 / INPUT_HEIGHT)).abs() < 1e-6);
+    assert!((priors[0][2] - (16.0 / INPUT_WIDTH)).abs() < 1e-6);
+    assert!((priors[0][3] - (16.0 / INPUT_HEIGHT)).abs() < 1e-6);
 }
 
 #[test]
@@ -128,7 +139,7 @@ fn retinaface_landmarks_apply_offset_variance_and_prior_size() {
     let landm = [1.0_f32, 2.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0];
     let points = decode_retinaface_landmarks(&landm, [0.5, 0.5, 0.25, 0.5]);
 
-    assert!((points[0][0] - (0.5 + 1.0 * 0.1 * 0.25)).abs() < 1e-6);
-    assert!((points[0][1] - (0.5 + 2.0 * 0.1 * 0.5)).abs() < 1e-6);
+    assert!((points[0][0] - 0.525).abs() < 1e-6);
+    assert!((points[0][1] - 0.6).abs() < 1e-6);
     assert!((points[1][0] - 0.5).abs() < 1e-6);
 }

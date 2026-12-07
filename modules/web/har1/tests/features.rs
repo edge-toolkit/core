@@ -1,3 +1,4 @@
+//! Native checks for sensor-unit conversion and model feature preparation.
 #![cfg(test)]
 #![expect(
     clippy::default_numeric_fallback,
@@ -5,9 +6,11 @@
     reason = "test code: inline f64 sensor fixtures are intentional, and each is compared exactly against its result"
 )]
 
-use pretty_assertions::assert_eq;
+use std::collections::VecDeque;
 
-use super::*;
+use et_ws_har1::{degrees_to_radians, flatten_samples, format_number, to_g};
+use pretty_assertions::assert_eq;
+const FEATURE_COUNT: usize = 8;
 
 #[test]
 fn gravity_and_rotation_conversions_handle_positive_negative_and_zero() {
@@ -21,22 +24,27 @@ fn gravity_and_rotation_conversions_handle_positive_negative_and_zero() {
 }
 
 #[test]
+fn large_finite_angles_do_not_overflow_during_conversion() {
+    for degrees in [1e308, -1e308] {
+        let radians = degrees_to_radians(degrees);
+        assert!(radians.is_finite());
+        assert!((radians / degrees - std::f64::consts::PI / 180.0).abs() < 1e-15);
+    }
+}
+
+#[test]
 fn flatten_samples_preserves_sample_order_and_feature_order() {
     let mut samples = VecDeque::new();
-    let mut first = [0.0; HAR_FEATURE_COUNT];
-    let mut second = [0.0; HAR_FEATURE_COUNT];
-    for index in 0..HAR_FEATURE_COUNT {
-        first[index] = index as f32;
-        second[index] = (10 + index) as f32;
-    }
+    let first = [0.0, 1.0, 2.0, 3.0, 4.0, 5.0, 6.0, 7.0];
+    let second = [10.0, 11.0, 12.0, 13.0, 14.0, 15.0, 16.0, 17.0];
     samples.push_back(first);
     samples.push_back(second);
 
     let flattened = flatten_samples(&samples);
 
-    assert_eq!(flattened.len(), 2 * HAR_FEATURE_COUNT);
-    assert_eq!(&flattened[..HAR_FEATURE_COUNT], &first);
-    assert_eq!(&flattened[HAR_FEATURE_COUNT..], &second);
+    assert_eq!(flattened.len(), 2 * FEATURE_COUNT);
+    assert_eq!(&flattened[..FEATURE_COUNT], &first);
+    assert_eq!(&flattened[FEATURE_COUNT..], &second);
 }
 
 #[test]

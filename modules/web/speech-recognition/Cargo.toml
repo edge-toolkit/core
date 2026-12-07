@@ -28,5 +28,9 @@ wasm-bindgen.workspace = true
 wasm-bindgen-futures.workspace = true
 web-sys = { workspace = true, features = ["Window", "console"] }
 
+[dev-dependencies]
+pretty_assertions.workspace = true
+wasm-bindgen-test.workspace = true
+
 [lints]
 workspace = true

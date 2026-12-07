@@ -1,9 +1,8 @@
-//! Headless-browser tests proving `show_image` really renders an image onto the output canvas.
+//! Browser tests for image rendering and the capture-notification workflow.
 //!
 //! Runs under `wasm-pack test --headless` (the `test-pic-viewer-firefox` / `-chrome` mise tasks) in a real
-//! browser, exercising the genuine display path: the browser's own image fetch + decode, then the canvas
-//! draw. The test data is the repo's favicon, embedded at compile time and handed to the image loader as a
-//! same-origin Blob object-URL, so the drawn pixels can be read back without tainting the canvas.
+//! browser against an owned test hub. Image decoding and canvas drawing use the embedded favicon and a generated
+//! image; a storage-image fixture isolates the notification workflow from HTTP storage.
 
 #![cfg(test)]
 #![cfg(target_arch = "wasm32")]
@@ -14,21 +13,203 @@
     reason = "#[wasm_bindgen_test] calls each test once from its generated wrapper; browser futures are !Send"
 )]
 
-use et_ws_pic_viewer::show_image;
+use et_ws_pic_viewer::{is_running, run, show_image, stop};
+use et_ws_wasm_agent::{WsClient, WsClientConfig, wait_for_connected};
 use pretty_assertions::assert_eq;
-use wasm_bindgen::JsCast as _;
+use wasm_bindgen::prelude::*;
+use wasm_bindgen_futures::{JsFuture, future_to_promise};
 use wasm_bindgen_test::wasm_bindgen_test;
+
+/// The page favicon, staged by build.rs; dimensions come from its PNG IHDR header.
+const FAVICON_PNG: &[u8] = include_bytes!(concat!(env!("OUT_DIR"), "/favicon.png"));
+const FAVICON_WIDTH: u32 = ihdr_u32(16);
+const FAVICON_HEIGHT: u32 = ihdr_u32(20);
 
 wasm_bindgen_test::wasm_bindgen_test_configure!(run_in_browser);
 
-/// The ws-server page favicon: a real PNG, staged into `OUT_DIR` by build.rs and embedded here.
-const FAVICON_PNG: &[u8] = include_bytes!(concat!(env!("OUT_DIR"), "/favicon.png"));
-/// The fixture's natural size, read out of its own header rather than restated as a literal.
-/// A PNG's width and height are the big-endian `u32`s at bytes 16 and 20 (the first two fields of the IHDR
-/// chunk's data), so what this test expects on the canvas comes from the very bytes the browser decodes.
-/// Deriving it is what keeps the test honest when the favicon is redrawn at a different size.
-const FAVICON_WIDTH: u32 = ihdr_u32(16);
-const FAVICON_HEIGHT: u32 = ihdr_u32(20);
+#[wasm_bindgen(module = "/tests/workflow.js")]
+extern "C" {
+    #[wasm_bindgen(js_name = openPictureBrowser)]
+    fn open_picture_browser(idle: bool);
+    #[wasm_bindgen(js_name = pictureStatus)]
+    fn picture_status() -> String;
+    #[wasm_bindgen(js_name = requestedPictures)]
+    fn requested_pictures() -> String;
+    #[wasm_bindgen(js_name = replacePictureCanvas)]
+    fn replace_picture_canvas(wrong_type: bool);
+    #[wasm_bindgen(js_name = closePictureBrowser)]
+    fn close_picture_browser();
+    #[wasm_bindgen(js_name = configurePicture)]
+    fn configure_picture(mode: &str);
+    #[wasm_bindgen(js_name = picturePeersClosed)]
+    fn picture_peers_closed() -> bool;
+    #[wasm_bindgen(js_name = fillPictureQueue)]
+    fn fill_picture_queue();
+}
+
+struct PictureBrowser;
+
+impl PictureBrowser {
+    fn open(idle: bool) -> Self {
+        stop();
+        open_picture_browser(idle);
+        Self
+    }
+}
+
+#[wasm_bindgen_test]
+fn module_initialization_configures_tracing() {
+    et_ws_pic_viewer::init();
+}
+
+#[wasm_bindgen_test]
+async fn a_delayed_agent_id_is_awaited_before_the_viewer_runs() {
+    let _browser = PictureBrowser::open(false);
+    configure_picture("delayed-id");
+    let pending = future_to_promise(async { run().await.map(|()| JsValue::UNDEFINED) });
+    wait_for_status("waiting for pictures").await;
+    stop();
+    assert!(JsFuture::from(pending).await.unwrap().is_undefined());
+}
+
+#[wasm_bindgen_test]
+async fn a_missing_agent_id_times_out_and_releases_the_connection() {
+    let _browser = PictureBrowser::open(false);
+    configure_picture("no-id");
+    let error = run().await.unwrap_err();
+    assert!(error.as_string().unwrap().contains("assigned agent_id"));
+    assert_disconnected().await;
+}
+
+#[wasm_bindgen_test]
+async fn a_display_event_send_failure_is_returned_and_the_socket_is_closed() {
+    let _browser = PictureBrowser::open(false);
+    configure_picture("send-error");
+    let pending = future_to_promise(async { run().await.map(|()| JsValue::UNDEFINED) });
+    wait_for_status("waiting for pictures").await;
+    fill_picture_queue();
+    let error = JsFuture::from(pending).await.unwrap_err();
+    assert!(et_web::describe_js_error(&error).contains("picture event send failed"));
+    assert_disconnected().await;
+}
+
+async fn assert_disconnected() {
+    assert!(!is_running());
+    for _ in 0_u32..100 {
+        if picture_peers_closed() {
+            break;
+        }
+        et_web::sleep_ms(10).await.unwrap();
+    }
+    assert!(picture_peers_closed());
+}
+
+#[wasm_bindgen_test]
+async fn sustained_picture_arrivals_still_obey_the_overall_runtime_limit() {
+    let _browser = PictureBrowser::open(false);
+    configure_picture("busy");
+    let pending = future_to_promise(async { run().await.map(|()| JsValue::UNDEFINED) });
+    wait_for_status("waiting for pictures").await;
+    fill_picture_queue();
+    assert!(JsFuture::from(pending).await.unwrap().is_undefined());
+    let requests: Vec<String> = serde_json::from_str(&requested_pictures()).unwrap();
+    assert!((2500..3001).contains(&requests.len()));
+    assert!(!is_running());
+}
+
+impl Drop for PictureBrowser {
+    fn drop(&mut self) {
+        stop();
+        close_picture_browser();
+    }
+}
+
+async fn wait_for_status(expected: &str) {
+    for _ in 0_u32..200 {
+        if picture_status().contains(expected) {
+            return;
+        }
+        et_web::sleep_ms(10).await.unwrap();
+    }
+    panic!("expected {expected:?}, got {:?}", picture_status());
+}
+
+#[wasm_bindgen_test]
+async fn workflow_ignores_unrelated_traffic_recovers_from_bad_images_and_stops_cleanly() {
+    let _browser = PictureBrowser::open(false);
+    let pending = future_to_promise(async { run().await.map(|()| JsValue::UNDEFINED) });
+    wait_for_status("waiting for pictures").await;
+    assert!(is_running());
+    run().await.unwrap();
+
+    let mut sender = WsClient::new(WsClientConfig::new("ws://127.0.0.1:8080/ws".to_string()));
+    sender.connect().unwrap();
+    wait_for_connected(&sender).await.unwrap();
+    sender
+        .broadcast_message(serde_json::json!({"kind": "unrelated"}))
+        .unwrap();
+    for url in [
+        "https://example.invalid/capture.png",
+        "/other/capture.png",
+        "//example.invalid/capture.png",
+    ] {
+        sender
+            .broadcast_message(serde_json::json!({"kind": "pyeye1_capture_stored", "url": url}))
+            .unwrap();
+    }
+    for filename in ["bad.png", "capture.png"] {
+        sender
+            .broadcast_message(serde_json::json!({
+                "kind": "pyeye1_capture_stored", "filename": filename,
+                "url": format!("/storage/test/{filename}"),
+            }))
+            .unwrap();
+    }
+    wait_for_status("pictures shown: 1").await;
+    assert!(picture_status().contains("capture.png"));
+    let requests: Vec<String> = serde_json::from_str(&requested_pictures()).unwrap();
+    assert_eq!(requests, ["/storage/test/bad.png", "/storage/test/capture.png"]);
+    stop();
+    assert!(JsFuture::from(pending).await.unwrap().is_undefined());
+    sender.disconnect();
+    assert!(!is_running());
+    assert!(picture_status().contains("stopped after showing 1 picture(s)"));
+    let canvas = web_sys::window()
+        .unwrap()
+        .document()
+        .unwrap()
+        .get_element_by_id("video-output-canvas")
+        .unwrap()
+        .dyn_into::<web_sys::HtmlCanvasElement>()
+        .unwrap();
+    assert!(canvas.hidden());
+}
+
+#[wasm_bindgen_test]
+async fn idle_workflow_exits_without_displaying_an_image() {
+    let _browser = PictureBrowser::open(true);
+    run().await.unwrap();
+    assert!(!is_running());
+    assert!(picture_status().contains("stopped after showing 0 picture(s)"));
+    stop();
+}
+
+#[wasm_bindgen_test]
+async fn missing_or_wrong_canvas_returns_a_specific_error() {
+    for wrong_type in [false, true] {
+        let _browser = PictureBrowser::open(false);
+        replace_picture_canvas(wrong_type);
+        let url = favicon_object_url();
+        let error = show_image(&url).await.unwrap_err();
+        web_sys::Url::revoke_object_url(&url).unwrap();
+        let expected = if wrong_type {
+            "not a canvas"
+        } else {
+            "Missing #video-output-canvas"
+        };
+        assert!(error.as_string().unwrap().contains(expected));
+    }
+}
 
 /// Read the big-endian `u32` that the PNG header carries at byte `offset`.
 #[expect(
