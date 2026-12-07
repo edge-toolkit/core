@@ -513,9 +513,9 @@ per-file-type tasks don't (comment summary lines across TOML/YAML/JSON/C, the `n
 in `generic` mode over config text). Skipping it is how comment-style and cross-file regressions slip through to CI.
 
 **The git hooks are the operator's to install, and never to bypass.** `hk.pkl` also declares a `pre-commit` hook,
-which runs every check but semgrep, and a `pre-push` hook, which adds it. `hk install --mise` writes them into
-`.git/hooks`, which is git state, so an agent does not run it. When an agent is asked to commit and a hook fails,
-fix what it reports; never pass `--no-verify`, and never set `HK=0` or `HK_SKIP_STEPS` to get past it.
+which runs every check but semgrep, and a `pre-push` hook, which adds it. `hk install --mise` writes them into the
+git hooks directory, which is git state, so an agent does not run it. Fix what a hook reports when it fails on a
+commit the operator asked for; never pass `--no-verify`, and never set `HK=0` or `HK_SKIP_STEPS` to get past it.
 
 **Run `mise run jscpd-check` just as regularly, and run it again after every follow-up edit.** It is the other
 language-agnostic check, and unlike the per-file-type tasks it reacts to code you did not touch: the baseline
