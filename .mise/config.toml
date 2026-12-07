@@ -1179,7 +1179,7 @@ fi
 # agent-lint's I003 fails on a backticked path that does not exist, and these exist on a workstation only because a
 # build or install has run there.
 coreutils mkdir -p target/scratch node_modules/.pnpm
-agent-lint .
+agent-lint --pedantic .
 """
 shell = "{{ vars.task_shell }}"
 

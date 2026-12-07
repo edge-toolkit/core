@@ -10,7 +10,7 @@ already moved past, so failures surface in files the branch never touched -- and
 caused them. If the check reports the branch is behind, say so and get it rebased before doing anything else;
 `git pull --rebase origin main` is not the agent's call to make unprompted, so ask.
 
-Do not theorise about why an unrelated crate is suddenly failing until this check has passed. A worked example
+Run that check first, and do not theorise about why an unrelated crate is failing until it passes. A worked example
 from this repo: a branch sitting one commit behind origin/main produced 10 clippy errors across
 `libs/ws-runner-common`, `services/ws-web-runner` and `services/ws-wasi-runner` -- three crates the branch had not
 touched and which did not depend on anything it changed. Every one of those lints had already been fixed by the
@@ -75,7 +75,7 @@ Two specific calls that have come up repeatedly and never need asking:
 - **Never propose forking or patching a published crate or tool.** Carrying a fork of someone else's release --
   a `[patch.crates-io]` entry, a vendored copy, a local patch to a mise tool -- is almost never acceptable
   here: it is invisible to anything consuming our published crates, and it becomes a maintenance burden nobody
-  signed up for. If the only way past a problem looks like a fork, that is a signal the approach is wrong. Find
+  signed up for. If the only way past a problem looks like a fork, that is a signal the approach is wrong. Use
   another route, or accept the constraint and record it, rather than raising the fork as an option.
 
 ## Scratch work stays inside this repo
@@ -99,13 +99,13 @@ instead of it.
 ### NEVER reference a file that isn't in this repo
 
 Do not mention, link to, or write a path to any file that is not tracked in this repo -- not from a tracked file
-(source, `*.md`, config, a comment) and not in a commit message, PR body, or code-review note. A relative path
-that escapes the repo root, an absolute filesystem path, or prose like "see the write-up in the parent directory"
-is meaningless to everyone who clones the repo and reads as a dangling pointer. If the thing being referenced
-matters to the repo, it must live **inside** the repo; if it deliberately lives elsewhere (the operator keeps it
-outside the tree on purpose), then simply never point at it from inside. Creating or editing files outside the
-repo is fine when the operator wants that -- this rule is **only** about never referring to out-of-repo files
-from within the repo.
+(source, `*.md`, config, a comment) and not in a commit message, PR body, or code-review note. Keep every path you
+write pointing at a tracked file. A relative path that escapes the repo root, an absolute filesystem path, or prose
+like "see the write-up in the parent directory" is meaningless to everyone who clones the repo and reads as a
+dangling pointer. If the thing being referenced matters to the repo, it must live **inside** the repo; if it
+deliberately lives elsewhere (the operator keeps it outside the tree on purpose), then simply never point at it from
+inside. Creating or editing files outside the repo is fine when the operator wants that -- this rule is **only**
+about never referring to out-of-repo files from within the repo.
 
 ## Misc Markdown files are not committed
 
@@ -173,7 +173,7 @@ missing on another OS, and its shell-quoting is the exact fragility the homebrew
 
 ### NEVER edit a file with perl, sed, or any other stream editor
 
-**File edits go through the Edit/Write tools. Never `perl -pi`, never `sed -i`, never `awk`-into-a-temp-and-move,
+**Use the Edit/Write tools for every file edit. Never `perl -pi`, never `sed -i`, never `awk`-into-a-temp-and-move,
 and never a heredoc that rewrites a tracked file.** This is not a preference to weigh against convenience; it is a
 ban. The Edit tool never touches the shell, so there is no quoting layer to get wrong, and it fails loudly when its
 match is not unique rather than silently doing the wrong thing.
@@ -196,7 +196,7 @@ rather than reaching for a regex. Reading with `rg`, `goawk` or `coreutils` is f
 using them to **write**.
 
 If you genuinely need a tool that is not installed (or is not mise-managed) to do the job well, do NOT quietly fall
-back to the host binary -- surface it. Recommend to the user that the tool be added as a mise `[tools]` entry
+back to the host binary -- surface it. Tell the user that the tool should be added as a mise `[tools]` entry
 (prebuilt-binary backend, cross-platform, per the "Tools must work on every OS" rule), and let them decide. A tool
 worth using in this repo is worth pinning.
 
@@ -204,7 +204,7 @@ worth using in this repo is worth pinning.
 
 When evaluating a tool -- for the repo, or to install on the operator's machine -- consider only free, open-source
 tools, and confirm each has a GitHub repository before recommending or installing it. Never install a paid or
-trial-licensed tool, even where it is the best of its kind; a free trial is still a non-free tool. Read the licence
+trial-licensed tool, even where it is the best of its kind; a free trial is still a non-free tool. Check the licence
 in the repository rather than inferring it from a package listing: a Homebrew cask or an app-store page says nothing
 about whether the tool is free -- the Marked Markdown viewer was installed that way and turned out to be paid.
 
@@ -316,8 +316,8 @@ checking CI and fix any finding that holds up as a real defect, but do not treat
 that must turn green, and never add a path exclusion just to clear it.
 
 **Never change code for a Codacy complexity or size finding** -- a method's line count, its cyclomatic complexity, a
-file's lines of code -- and never offer to. The repo sets its own limits through clippy (`too_many_lines`,
-`cognitive_complexity`, the thresholds in `config/clippy.toml`), and those are the ones that count; Codacy's are
+file's lines of code -- and never offer to. Treat the repo's own limits in clippy (`too_many_lines`,
+`cognitive_complexity`, the thresholds in `config/clippy.toml`) as the ones that count; Codacy's are
 not tuned to this codebase and are wrong for it, so splitting a function to satisfy them only churns the code.
 
 **NEVER reply to a comment on a PR -- ever.** Not to CodeRabbit, DeepSource, Codacy or a person; not as a thread
@@ -339,8 +339,8 @@ accepted risk -- report the alert to the user with the reason, and stop: dismiss
 ## Reproduce a CI failure locally BEFORE fixing it
 
 When a CI check fails, reproduce the exact failure on your own machine **before** changing anything, then verify
-the fix against that reproduction. Do NOT push a fix you have only reasoned about -- a blind fix that "should work"
-wastes a full CI round-trip (10-30 min) per attempt and erodes trust when it lands still-red.
+the fix against that reproduction. Do NOT push a fix you have only reasoned about; verify it first -- a blind fix
+that "should work" wastes a full CI round-trip (10-30 min) per attempt and erodes trust when it lands still-red.
 
 "It passes when I run the task locally" is NOT a reproduction and NOT proof of a fix. CI runs on a **fresh**
 environment; your machine carries months of accumulated state that silently masks the failure. The failures that
@@ -431,8 +431,8 @@ commit message that competes with it.
 
 Do not even add a pointer to where something is documented ("see X", "as described in Y", "(documented in Z)").
 Such cross-references are themselves duplication: they go stale, and they multiply the places that must change
-when the thing changes. Trust the developer to find the relevant documentation themselves -- they know how to
-read the code, `grep`, and follow the obvious file.
+when the thing changes. Keep the explanation in its one home and trust the developer to find the relevant
+documentation themselves -- they know how to read the code, `grep`, and follow the obvious file.
 
 When you find yourself about to explain something that is already explained elsewhere, stop: either the existing spot
 is the right home (so say nothing here), or this is the better home (so move it here and remove the original). One
@@ -449,7 +449,7 @@ lands. Comment the current code as if the old version never existed.
 The narrow exception is a version fact that is load-bearing -- it explains something that would otherwise read as
 arbitrary or wrong and that a reader needs in order not to break things: a pin deliberately held back for
 compatibility, or a workaround for a specific upstream bug. "The implementation changed but the behaviour did not"
-never qualifies. When in doubt, leave it out.
+never qualifies. When in doubt, keep the note out.
 
 ## Record breaking changes and major features in `CHANGELOG.md`
 
@@ -664,7 +664,7 @@ Languages:
 - **onnx** (`et-onnx`) -- ONNX model utilities.
 
 Each utility has a committed `utilities/<name>/HELP.md` that mirrors its clap-derive tree, written by
-`et-int-gen help-md` from each crate's command tree. **Read `utilities/<name>/HELP.md` to learn what the CLI does --
+`et-int-gen help-md` from each crate's command tree. **Use `utilities/<name>/HELP.md` to learn what the CLI does --
 don't run `cargo run -p <name> -- --help`** (much slower: cargo has to build the binary first; HELP.md is the same
 content as a static file). `mise run gen-help-all` regenerates them all; the `gen-help-check` task (wired into
 `check:rust`) fails on drift.
@@ -743,10 +743,10 @@ domain-specific gets its own test-support crate instead (e.g. `et-ws-test-server
 ### Agents run Rust tests through the mise nextest tasks, never `cargo test`
 
 An agent runs Rust tests with `mise run cargo-test-pkg <package>`, `cargo-test`, `cargo-test-changed` or
-`cargo-test-libs` -- never `cargo test`, and never a bare `cargo nextest run`. The tasks leave out the tests of each
-language env `MISE_ENV` omits, print which languages were left out and why, and have nextest list every test it
-skipped, so the run's own output says what did not run. `cargo test` runs those tests anyway, and one whose
-language env is not loaded either fails on a missing tool or returns early and reads as a pass.
+`cargo-test-libs` -- never `cargo test`, and never a bare `cargo nextest run`. Use the tasks: they leave out the
+tests of each language env `MISE_ENV` omits, print which languages were left out and why, and have nextest list
+every test it skipped, so the run's own output says what did not run. `cargo test` runs those tests anyway, and one
+whose language env is not loaded either fails on a missing tool or returns early and reads as a pass.
 
 ### Everything under `libs/` carries 100% test coverage
 
@@ -788,12 +788,12 @@ skipping, weakening or deleting tests, which the next section forbids.
 
 A test that doesn't run is worse than no test: it reads as coverage while asserting nothing. Do not add `#[ignore]`,
 `#[cfg_attr(<cond>, ignore = "...")]`, an early `return` guard, a `cfg`-out, or any other skip to a test (or disable a
-feature) without the user explicitly approving that specific skip. Two rationalisations are specifically banned because
-both are false under this repo's design:
+feature); ask the user first, and add it only once they approve that specific skip. Two rationalisations are
+specifically banned because both are false under this repo's design:
 
 - **"It might not work on Windows (or some OS) and I can't verify it here."** Every one of the five supported platforms
   (macOS arm64/x64, Linux x64/arm64, Windows x64) is a first-class target, and CI runs the full matrix. Deciding whether
-  a test passes on an OS you can't run locally is **CI's job, not yours** -- write the test to run everywhere and let CI
+  a test passes on an OS you can't run locally is **CI's job, not yours**. Write the test to run everywhere and let CI
   report. Do not `#[cfg_attr(windows, ignore)]` (or similar) on the guess that it "wants a check first". If CI later
   proves a genuine, understood platform incompatibility, that is the moment to gate it -- narrowly, with the CI evidence
   cited (per the "Workarounds" rules below), and still only with user sign-off.
@@ -802,7 +802,7 @@ both are false under this repo's design:
   a tool "might be missing" -- a missing mise tool means a misconfigured environment, which must **fail loudly**, not
   silently pass. Spawn the binary and let the `result.expect(...)` panic surface the misconfiguration.
 
-If you believe a skip is genuinely warranted, stop and ask the user; do not add it pre-emptively.
+If you believe a skip is genuinely warranted, ask the user and wait for their answer; do not add it pre-emptively.
 
 ### Fixed: pyo3-runner torch registration timeout
 
@@ -944,7 +944,7 @@ CDN, off the api.github.com attestation path) rather than adding a retry wrapper
 
 A `build` or `default` lane fails having produced **no log blob** -- `gh api .../jobs/<id>/logs` answers
 `BlobNotFound`, the step that was running has a `null` conclusion rather than `failure`, and `Post Checkout`
-never ran either. There is nothing to grep for, because nothing was written; the absence is the signature.
+was skipped too. There is nothing to grep for, because nothing was written; the absence is the signature.
 
 It is the GitHub-hosted runner being reclaimed, not anything in the build. The one sighting that did retain its
 log said so outright --
@@ -1031,7 +1031,7 @@ a runner-image quirk, a toolchain bug, a CI-only flake -- and you decide to pape
     so cite the commit beside it as a web URL, `https://github.com/<owner>/<repo>/commit/<full-40-char-sha>`, never
     the bare hash.
   - **A pull request's commit is never cited without its job URL.** Pull requests merge by squash, so a branch commit
-    never reaches `main` and a clone does not have it; only the job URL beside it anchors it. `repo-check` enforces
+    is absent from `main` and from every clone; only the job URL beside it anchors it. `repo-check` enforces
     this: it rejects a commit not on origin/main, written bare or as a URL, unless it is a URL in a paragraph that
     also cites a job run. Something seen outside CI cites the commit its pull request merged as on `main`.
 
@@ -1050,16 +1050,16 @@ the feature off. The failure almost always has a specific, fixable Windows cause
 quirk, a shim difference, a missing prebuilt for the target triple, a path-separator or encoding assumption -- and
 the fix keeps the functionality on. If, after root-causing, you still believe a Windows-scoped disable is
 genuinely the right call, stop, present the evidence and the exact proposed scope, and wait for the user to
-approve it explicitly. Do not bundle an unapproved Windows disable into a larger change, and do not widen one that
-already exists.
+approve it explicitly. Keep each disable at its approved scope: do not bundle an unapproved one into a larger
+change, and do not widen one that already exists.
 
 ## Non-negotiable platform constraints
 
 Project decisions pinned here are not subject to "easier path" rewrites, even when something downstream is in the way.
-Don't propose disabling or working around them; find a compliant solution instead.
+Don't propose disabling or working around them; use a compliant solution instead.
 
-1. **`Dockerfile.nanoserver`'s base image stays Nano Server.** Don't switch
-   to Windows Server Core / LTSC / any non-Nano-Server base, no matter how much it would unblock a tool. Minimal image
+1. **`Dockerfile.nanoserver`'s base image stays Nano Server.** Keep it off
+   Windows Server Core / LTSC / any non-Nano-Server base, no matter how much it would unblock a tool. Minimal image
    size on the Windows lane is load-bearing.
 2. **`[settings] gpg_verify = true` stays in `.mise/config.toml`.** The
    cross-platform default is "verify". The one allowed scope-down is
@@ -1221,8 +1221,8 @@ pattern is the same for every cache entry; copy the `rustpython` / `augeas` / `d
 6. **Triggers.** `pull_request` on `paths: [.github/workflows/
    upstream-cache.yaml, .github/actions/install-mise/**]` so editing
    the workflow exercises the job before merge; `workflow_dispatch`
-   for ad-hoc rebuilds (e.g. version bump). No `push:` trigger -- we
-   don't want a `main`-merge to rebuild assets.
+   for ad-hoc rebuilds (e.g. version bump). Keep `push:` out of the
+   triggers, so a `main`-merge leaves the assets alone.
 
 Required side-effect: an `etc-` entry in `config/conftest/policy/mise/mise.rego`'s allowlist of `http:` tools that have
 no prebuilt at any triple, if applicable. (Skip if the tool is OS-scoped and the allowlist already covers it.)
@@ -1312,7 +1312,7 @@ lowercase -- and busybox-w32 ash, which runs the body there, resolves a name cas
 read is unset. `.mise/task-shell.sh` closes that gap before the body runs, which is what lets one spelling serve
 every platform.
 
-Never standardise on the uppercase spelling to suit Windows. That was briefly done here, and off Windows
+Keep the lowercase spelling: standardising on the uppercase one to suit Windows was briefly done here, and off Windows
 `$USAGE_REPORT` is simply unset -- fatal under the task shell's `set -u`, and silently "no argument given" behind
 a `${...:-}` guard. `cargo-clippy-check-pkg` spent that period linting nothing on Linux and macOS, passing an
 empty `-p` to clippy, which reports `error: package name cannot be empty` only because the value reached a tool
@@ -1356,10 +1356,10 @@ across Rust, every guest language, the configs, Dockerfiles, GitHub Actions, and
 Codacy, ...). The default is always to enable more rules and more linters, never fewer; a rule that catches a real
 class of defect is worth the friction.
 
-Because of that, **never turn a lint off to make code pass, and never avoid a security-related lint.** Do not disable
-a rule, switch off a whole analyzer or rule class (e.g. an analyzer's `misra_compliance`-style toggle), exclude a
-whole file or directory from analysis, or otherwise silence findings wholesale -- each trades real coverage for a
-green check, and silencing a security lint is never acceptable.
+Keep every lint on. **Never turn a lint off to make code pass, and never avoid a security-related lint.** Do not
+disable a rule, switch off a whole analyzer or rule class (e.g. an analyzer's `misra_compliance`-style toggle),
+exclude a whole file or directory from analysis, or otherwise silence findings wholesale -- each trades real coverage
+for a green check, and silencing a security lint is never acceptable.
 
 When a finding is a genuine false positive or an unavoidable, reviewed-safe necessity, suppress it at the **narrowest
 possible scope** -- one line, one rule -- with a justification stating _why_ it is safe or false. In order of
@@ -1379,8 +1379,8 @@ disabled security lint in a diff as a red flag to push back on.
 When step 3 is genuinely forced -- the analyzer offers no per-line or per-pattern suppression (some external services,
 e.g. Codacy, only support path excludes) and the finding is a reviewed-safe necessity that cannot be fixed -- the
 exclusion must still be as **narrow as the file layout allows**. Do not exclude a whole directory (or a file that also
-holds analyzable code) to silence one un-suppressible construct: first refactor the code so the un-suppressible part is
-**isolated into its own smallest-possible file**, then exclude only that file. Everything factored out of it stays
+holds analyzable code) to silence one un-suppressible construct. Put the un-suppressible part **in its own
+smallest-possible file** first, then exclude only that file. Everything factored out of it stays
 analyzed. The `services/ws-web-runner/mingw-shim/msvc_crt_alloc.c` split is the worked example -- the shim's only
 MISRA-21.3-unavoidable heap-allocation code (operator new/delete + `_dupenv_s`) was pulled out of
 `services/ws-web-runner/mingw-shim/msvc_crt_shim.c` / `services/ws-web-runner/mingw-shim/msvc_crt_locale.c` into
@@ -1708,7 +1708,7 @@ via `deno_image`/`ws-web-runner` -- truecolor output needs no palette quantizati
 nothing left for the LGPL dependency to do. If a future dependency's only viable path involves a GPL component,
 or an LGPL one that would be linked statically, treat that the same way: look for a permissively-licensed
 alternative or a narrower reimplementation first, and only bring the question to the user if neither is workable --
-don't add the exception yourself.
+the exception is theirs to add.
 
 ## Clippy lints
 
@@ -1747,7 +1747,7 @@ restriction lints whose pattern is intentional in a given spot -- prefer a justi
 
 ## `Option` needs sign-off, and a function returning one is almost always wrong
 
-**Do not reach for `Option` without asking first.** An `Option` usually marks the spot where an error was
+**Ask before reaching for `Option`.** An `Option` usually marks the spot where an error was
 thrown away. `None` says "there isn't one" and nothing else: not which input was wrong, not which file was
 missing, not which subprocess failed. The caller is then left to invent an explanation, and the one it
 invents is a guess -- which is how a missing tool surfaces three layers up as an empty list rather than as
