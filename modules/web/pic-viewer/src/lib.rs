@@ -122,7 +122,13 @@ async fn view_workflow(stop_requested: &Rc<Cell<bool>>) -> Result<(), JsValue> {
 
     client.connect()?;
     wait_for_connected(&client).await?;
-    let agent_id = wait_for_agent_id(&client).await?;
+    let agent_id = match wait_for_agent_id(&client).await {
+        Ok(agent_id) => agent_id,
+        Err(error) => {
+            client.disconnect();
+            return Err(error);
+        }
+    };
     log(&format!("websocket connected with agent_id={agent_id}"));
     set_module_status("pic-viewer: waiting for pictures from other agents...")?;
 
@@ -158,7 +164,7 @@ async fn view_workflow(stop_requested: &Rc<Cell<bool>>) -> Result<(), JsValue> {
             "pic-viewer\npictures shown: {shown}\nshowing: {}\nfrom agent: {}",
             notification.filename, notification.from_agent_id,
         ))?;
-        client.send_client_event(
+        let sent = client.send_client_event(
             et_org::served_npm_module_path!(),
             "pic_viewer",
             "displayed",
@@ -168,7 +174,11 @@ async fn view_workflow(stop_requested: &Rc<Cell<bool>>) -> Result<(), JsValue> {
                 "pictures_shown": shown,
                 "url": notification.url,
             }),
-        )?;
+        );
+        if let Err(error) = sent {
+            client.disconnect();
+            return Err(error);
+        }
         log(&format!(
             "displayed {} from agent {}",
             notification.url, notification.from_agent_id,

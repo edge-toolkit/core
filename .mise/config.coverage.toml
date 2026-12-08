@@ -12,10 +12,9 @@
 #
 # Known-broken on macOS: mise resolves the [env] _.path prepend below to a PATH position BEHIND /usr/bin, so
 # under `mise run` bare `clang` still hits Apple's and minicov's C compile fails with "unable to create target:
-# No available targets are compatible with triple wasm32-unknown-unknown". The wasm coverage tasks
-# (wasm-agent-cov, pic-viewer-cov) therefore only work locally on Linux until that ordering is fixed; on a Mac,
-# run the task body manually in a shell with the conda-clang bin dir genuinely first on PATH. CI (ubuntu) is
-# unaffected because the distro clang already has the wasm backend.
+# No available targets are compatible with triple wasm32-unknown-unknown". _browser-cov prepends the compiler
+# during execution. wasm-agent-cov still needs its task body run with conda-clang genuinely first on PATH on a Mac.
+# CI (ubuntu) is unaffected because the distro clang already has the wasm backend.
 #
 # The wasm coverage pipeline is deliberately out of scope on Windows (hence the os scoping here).
 # The Windows CI lane collects native Rust and Python coverage only, and there is no intention to make the wasm
@@ -275,6 +274,7 @@ mise run repo-check
 # matches either slash, because Windows records the path with backslashes.
 cov_ignore='services[/\\\\]ws-wasi-runner[/\\\\]src[/\\\\]bindings\\.rs$'
 cargo llvm-cov report --lcov --include-build-script --ignore-filename-regex "$cov_ignore" --output-path lcov.info
+printf '\\n' >>lcov.info
 exit "$test_status"
 """
 shell = "{{ vars.task_shell }}"
@@ -668,6 +668,8 @@ description = "Coverage for one crate's wasm-bindgen browser tests: run them hea
 run = """
 # shellcheck shell=bash # The wasm coverage pipeline is out of scope on Windows.
 covdir="target/$usage_name-cov"
+compiler="$(mise where conda:clang)"
+export PATH="$compiler/bin:$PATH"
 profdata="$covdir/$usage_name.profdata"
 coreutils mkdir -p "$covdir"
 coreutils rm -f "$covdir"/*.profraw "$covdir"/*.o "$covdir"/*.g.ll
@@ -688,7 +690,12 @@ features=()
 if [ -n "${usage_features:-}" ]; then
   features=(--features "$usage_features")
 fi
-cargo test -p "$usage_package" "${features[@]}" --target wasm32-unknown-unknown --test "$usage_test"
+test_command=(cargo test -p "$usage_package" "${features[@]}" --target wasm32-unknown-unknown --test "$usage_test")
+if [ "${usage_server:-false}" = true ]; then
+  mise run _with-browser-hub --package "$usage_package" --test "$usage_test" --features "${usage_features:-}"
+else
+  "${test_command[@]}"
+fi
 
 host="$(rustc +{{ vars.rust_nightly }} -vV | goawk '/^host:/ { print $2 }')"
 llbin="$(rustc +{{ vars.rust_nightly }} --print sysroot)/lib/rustlib/$host/bin"
@@ -709,6 +716,7 @@ arg "<package>" help="The workspace package whose browser tests are run"
 arg "<test>" help="The test target under the package's tests/ to run"
 arg "<src>" help="The source directory whose records are kept, such as modules/web/pic-viewer/src/"
 flag "--features <features>" help="Features the test build needs, such as one that links minicov"
+flag "--server" help="Start an owned integration-test hub for connected browser workflows"
 """
 
 [tasks.gpu-probe-web-cov]
@@ -725,10 +733,21 @@ shell = "{{ vars.task_shell }}"
 description = "Coverage for pic-viewer: run its wasm-bindgen display tests headless, emit lcov into lcov.info"
 # Coverage for the module's browser-only display path; its native parse tests already ride cargo-llvm-cov.
 # show_image's fetch/decode/canvas-draw only runs in a real browser; et-web/coverage links minicov's profiler
-# runtime. No backend is needed: the display tests are offline.
+# runtime. Connected workflow tests use an owned integration-test hub.
 run = """
 src=modules/web/pic-viewer/src/
-mise run _browser-cov pic-viewer et-ws-pic-viewer show_image "$src" --features et-web/coverage
+mise run _browser-cov pic-viewer et-ws-pic-viewer show_image "$src" --features et-web/coverage --server
+"""
+shell = "{{ vars.task_shell }}"
+
+[tasks.browser-modules-cov]
+description = "Collect headless browser coverage for HAR, face detection, picture viewing and speech recognition"
+run = """
+for module in har1 face-detection speech-recognition; do
+  src="modules/web/$module/src/"
+  mise run _browser-cov "$module" "et-ws-$module" web "$src" --features et-web/coverage --server
+done
+mise run pic-viewer-cov
 """
 shell = "{{ vars.task_shell }}"
 

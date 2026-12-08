@@ -248,13 +248,11 @@ jobs:
         timeout-minutes: 20
         run: mise run wasm-agent-cov
 
-      # The pic-viewer display path only runs in a browser, so it is invisible to the cargo-llvm-cov run.
-      # Its native parse tests already ride that run; this drives the module's wasm-bindgen display tests in
-      # the same headless Chrome as the ws-wasm-agent step above and folds their lcov into lcov.info.
-      - name: Merge pic-viewer coverage into lcov.info
+      # Exercise sensor, model, speech and picture-viewer workflows in headless Chrome.
+      - name: Merge browser module workflow coverage into lcov.info
         if: ${{ !cancelled() && runner.os == 'Linux' && hashFiles('lcov.info') != '' }}
         timeout-minutes: 20
-        run: mise run pic-viewer-cov
+        run: mise run browser-modules-cov
 
       # After all three merges, because it reads what they leave behind.
       # That is the guests' profiles and objects under target/wasi-cov, and the two browser runs' under

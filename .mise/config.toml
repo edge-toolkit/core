@@ -3720,15 +3720,82 @@ description = "Run headless Chrome tests for the WebSocket WASM client"
 dir = "services/ws-wasm-agent"
 run = "env CHROMEDRIVER=\"$(mise which chromedriver)\" wasm-pack test --headless --chrome"
 
+[tasks._with-browser-hub]
+description = "Run connected browser tests with an owned integration-test hub"
+run = """
+RUSTFLAGS="" RUSTC_WORKSPACE_WRAPPER="" cargo build -p et-ws-test-server --bin cov-server
+root="${CARGO_TARGET_DIR:-{{ config_root }}/target}${CARGO_BUILD_TARGET:+/$CARGO_BUILD_TARGET}/debug"
+server="$root/cov-server{% if os() == 'windows' %}.exe{% endif %}"
+scratch=$(coreutils mktemp -d "$root/browser-hub.XXXXXX")
+marker="$scratch/ready"
+"$server" "$marker" >"$scratch/hub.log" 2>&1 &
+pid=$!
+
+finish() {
+  coreutils rm -f "$marker"
+  for _ in $(coreutils seq 1 50); do
+    if ! kill -0 "$pid" 2>/dev/null; then
+      wait "$pid" || true
+      return
+    fi
+    coreutils sleep 0.1
+  done
+  kill "$pid" 2>/dev/null || true
+  wait "$pid" || true
+}
+trap finish EXIT
+trap 'exit 130' INT
+trap 'exit 143' TERM
+
+for _ in $(coreutils seq 1 600); do
+  if [ -s "$marker" ]; then
+    status=0
+    if [ -n "${usage_browser:-}" ]; then
+      wasm-pack test --headless "--$usage_browser" modules/web/pic-viewer || status=$?
+    else
+      # Nested mise tasks reorder PATH; minicov needs clang's wasm32 backend.
+      compiler="$(mise where conda:clang)"
+      export PATH="$compiler/bin:$PATH"
+      set -- cargo test -p "$usage_package" --target wasm32-unknown-unknown --test "$usage_test"
+      if [ -n "${usage_features:-}" ]; then
+        set -- "$@" --features "$usage_features"
+      fi
+      "$@" || status=$?
+    fi
+    finish
+    trap - EXIT
+    exit "$status"
+  fi
+  if ! kill -0 "$pid" 2>/dev/null; then
+    break
+  fi
+  coreutils sleep 0.1
+done
+coreutils cat "$scratch/hub.log" >&2
+echo "Browser test hub did not become ready; port 8080 must be available" >&2
+exit 1
+"""
+shell = "{{ vars.task_shell }}"
+usage = """
+flag "--browser <browser>" help="Run picture-viewer tests with wasm-pack (chrome or firefox)"
+flag "--package <package>" help="Package for instrumented browser tests"
+flag "--test <test>" help="Test target for instrumented browser tests"
+flag "--features <features>" help="Features for instrumented browser tests"
+"""
+
 [tasks.test-pic-viewer-firefox]
-description = "Run headless Firefox tests for the pic-viewer module (image display onto the canvas)"
-dir = "modules/web/pic-viewer"
-run = "wasm-pack test --headless --firefox"
+description = "Run headless Firefox tests for picture display and the connected viewer workflow"
+run = "mise run _with-browser-hub --browser firefox"
+shell = "{{ vars.task_shell }}"
 
 [tasks.test-pic-viewer-chrome]
-description = "Run headless Chrome tests for the pic-viewer module (image display onto the canvas)"
-dir = "modules/web/pic-viewer"
-run = "env CHROMEDRIVER=\"$(mise which chromedriver)\" wasm-pack test --headless --chrome"
+description = "Run headless Chrome tests for picture display and the connected viewer workflow"
+run = """
+driver="$(mise which chromedriver)"
+export CHROMEDRIVER="$driver"
+mise run _with-browser-hub --browser chrome
+"""
+shell = "{{ vars.task_shell }}"
 
 [tasks.ws-e2e-chrome]
 depends = ["test-ws-wasm-agent-chrome", "ws-server"]

@@ -357,6 +357,12 @@ ignore = [
   # ^7 ranges, and both need a crafted archive extracted, which `gen:ws-md` never does.
   { id = "GHSA-9hmx-4f52-v64x", reason = "expires 2027-01-01" },
   { id = "GHSA-xm6h-2993-3ch9", reason = "expires 2027-01-01" },
+  # tar 7.5.24: async extraction of a deep linkpath exhausts memory in path reservations.
+  # Fixed in 8.0.0; generator 3.5.2 -> arborist 9 -> pacote 21 / node-gyp 12 still requires ^7.
+  # Even the latest pacote 22 and node-gyp 13 retain ^7. Our local template is resolved without installing
+  # or extracting a package. Remove these when the generator's dependency ranges admit patched tar.
+  { id = "GHSA-343g-5v7x-x325", reason = "expires 2027-01-01" },
+  { id = "GHSA-5qxq-cgm8-6j7r", reason = "expires 2027-01-01" },
   # hipstr 0.6.0 carries an unsound `Send` impl for its `Local` backend, and the yank that answered it.
   # That backend holds its reference count in a `Cell`, so a `Local`-backed string or byte string moved across
   # threads races on it. Fixed in 0.8.1, and every affected release, 0.5.0 through 0.8.0, was yanked for it; the two

@@ -658,7 +658,9 @@ fn set_har_status(message: &str) -> Result<(), JsValue> {
     set_textarea_value("module-output", message)
 }
 
-fn format_number(value: f64, digits: usize) -> String {
+/// Format a finite number, returning n/a for non-finite values.
+#[must_use]
+pub fn format_number(value: f64, digits: usize) -> String {
     if value.is_finite() {
         format!("{value:.digits$}")
     } else {
@@ -869,7 +871,9 @@ fn compute_feat_input(sample_buffer: &VecDeque<[f32; HAR_FEATURE_COUNT]>) -> [f3
     out
 }
 
-fn flatten_samples(sample_buffer: &VecDeque<[f32; HAR_FEATURE_COUNT]>) -> Vec<f32> {
+/// Flatten samples in chronological order, retaining the model feature order.
+#[must_use]
+pub fn flatten_samples(sample_buffer: &VecDeque<[f32; HAR_FEATURE_COUNT]>) -> Vec<f32> {
     sample_buffer.iter().flat_map(|sample| sample.iter().copied()).collect()
 }
 
@@ -902,13 +906,14 @@ fn feature_vector(reading: &MotionReading, gravity_estimate: &mut [f64; 3]) -> [
     ]
 }
 
-fn degrees_to_radians(value: f64) -> f64 {
-    value * std::f64::consts::PI / 180.0
+/// Convert an angle from degrees to radians.
+#[must_use]
+pub fn degrees_to_radians(value: f64) -> f64 {
+    value * (std::f64::consts::PI / 180.0)
 }
 
-fn to_g(value: f64) -> f64 {
+/// Convert acceleration in metres per second squared to standard gravity units.
+#[must_use]
+pub fn to_g(value: f64) -> f64 {
     value / STANDARD_GRAVITY
 }
-
-#[cfg(test)]
-mod test_har1;
