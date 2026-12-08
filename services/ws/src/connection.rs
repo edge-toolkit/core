@@ -104,22 +104,16 @@ impl Connection {
     /// Place `agent_id` on this hub in the shared directory, taking it over from any hub that held it before.
     ///
     /// A failure is logged rather than refused: the agent is still served by this hub, only unreachable from others.
-    ///
-    /// Another connection may have taken the agent over while the announcement was in flight, then closed and
-    /// withdrawn it, so the entry just written places an agent no connection here holds; one no longer current
-    /// therefore withdraws again, which leaves the entry alone while any connection here holds the agent.
+    /// Nothing is written once another connection here has displaced this one: that one announces in its turn.
     #[cfg(feature = "nats")]
     async fn announce(&self, nats: &NatsBackplane, agent_id: &str) {
-        if let Err(error) = nats.announce(agent_id, self.link.client_ip()).await {
+        let current = || {
+            self.registry
+                .agent_session(agent_id)
+                .is_some_and(|session| session.same_channel(self.link.session()))
+        };
+        if let Err(error) = nats.announce_if(agent_id, self.link.client_ip(), current).await {
             error!("Failed to announce agent {agent_id} on the backplane: {error}");
-            return;
-        }
-        let current = self
-            .registry
-            .agent_session(agent_id)
-            .is_some_and(|session| session.same_channel(self.link.session()));
-        if !current {
-            self.withdraw(nats, agent_id).await;
         }
     }
 

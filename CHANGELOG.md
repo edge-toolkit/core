@@ -413,9 +413,11 @@ Changelog 1.1.0.
   fresh one. An agent that needs another id opens a connection for it. `hub::Link::connectable` gives the refusal.
 - A connection that closes after another on the same hub took its agent over no longer marks that agent disconnected
   in the backplane's directory when the agent has reclaimed it meanwhile, so direct messages for it are delivered
-  rather than queued. Nor does a connection whose announcement lands after another took its agent over and closed
-  leave the directory listing that agent as connected. `et-hub-backplane` gains `NatsBackplane::withdraw_unless`,
-  which leaves the agent connected while the hub says one of its connections still holds it.
+  rather than queued. Nor does a connection displaced while its announcement is in flight write it afterwards, which
+  left the directory listing the agent as connected after its new connection closed, or replaced the entry of the hub
+  the agent had moved to. `et-hub-backplane` gains `NatsBackplane::withdraw_unless`, which leaves the agent connected
+  while the hub says one of its connections still holds it, and `NatsBackplane::announce_if`, which writes only while
+  the hub says the announcing connection still holds it.
 
 ## [0.3.0] - 2026-10-15
 

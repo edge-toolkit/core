@@ -269,18 +269,35 @@ impl NatsBackplane {
 
     /// Record `agent_id` as connected to this hub, taking it over from whichever hub held it before.
     pub async fn announce(&self, agent_id: &str, last_known_ip: IpAddr) -> Result<(), BackplaneError> {
+        self.announce_if(agent_id, last_known_ip, || true).await
+    }
+
+    /// [`Self::announce`] `agent_id`, while `current` says the connection announcing it still holds it on this hub.
+    ///
+    /// A connection another here has since displaced must not place the agent anywhere: the one that displaced it
+    /// announces in its turn, and meanwhile may have closed and withdrawn it, or the agent may have moved to another
+    /// hub. `current` is asked after each read of the entry and before the write, which is a compare-and-set at the
+    /// revision read and is retried from the read when another write got there first. A write that lands therefore
+    /// lands before any write made after the connection was displaced, so its displacer's later writes replace it.
+    /// That holds even for a write whose acknowledgement is lost and so reads as an error here.
+    pub async fn announce_if<F>(&self, agent_id: &str, last_known_ip: IpAddr, current: F) -> Result<(), BackplaneError>
+    where
+        F: Fn() -> bool,
+    {
         let record = DirectoryRecord {
             agent_id: agent_id.to_owned(),
             state: AgentConnectionState::Connected,
             last_known_ip,
             hub_id: self.hub_id.clone(),
         };
-        let _revision = self
-            .agents
-            .put(key(agent_id), serde_json::to_vec(&record)?.into())
-            .await
-            .map_nats_err("announce an agent")?;
-        Ok(())
+        let value = Bytes::from(serde_json::to_vec(&record)?);
+        let key = key(agent_id);
+        loop {
+            let revision = self.entry_revision(agent_id).await?;
+            if !current() || compare_and_set(&self.agents, &key, value.clone(), revision, "announce an agent").await? {
+                return Ok(());
+            }
+        }
     }
 
     /// Record `agent_id` as disconnected, but only while the directory still places it on this hub.
@@ -311,14 +328,10 @@ impl NatsBackplane {
                 return Ok(());
             }
             record.state = AgentConnectionState::Disconnected;
-            match self
-                .agents
-                .update(key(agent_id), serde_json::to_vec(&record)?.into(), revision)
-                .await
-            {
-                Ok(_revision) => return Ok(()),
-                Err(error) if matches!(error.kind(), UpdateErrorKind::WrongLastRevision) => {}
-                Err(error) => return Err(error).map_nats_err("withdraw an agent"),
+            let value = Bytes::from(serde_json::to_vec(&record)?);
+            let revision = Revision::Stored(revision);
+            if compare_and_set(&self.agents, &key(agent_id), value, revision, "withdraw an agent").await? {
+                return Ok(());
             }
         }
     }
@@ -572,6 +585,19 @@ impl NatsBackplane {
         }
     }
 
+    /// The revision of `agent_id`'s directory entry, which a compare-and-set replacing it names.
+    async fn entry_revision(&self, agent_id: &str) -> Result<Revision, BackplaneError> {
+        match self
+            .agents
+            .entry(key(agent_id))
+            .await
+            .map_nats_err("read the agent directory")?
+        {
+            Some(entry) if entry.operation == Operation::Put => Ok(Revision::Stored(entry.revision)),
+            Some(_) | None => Ok(Revision::New),
+        }
+    }
+
     /// Apply `change` to the mailbox stored under `key` as one compare-and-set, re-reading and re-applying on conflict.
     async fn modify_mailbox<R>(
         &self,
@@ -587,47 +613,52 @@ impl NatsBackplane {
         }
     }
 
-    /// The mailbox stored under `key` and the revision it was read at; empty and [`MailboxRevision::New`] if none.
-    async fn read_mailbox(&self, key: &str) -> Result<(Mailbox, MailboxRevision), BackplaneError> {
+    /// The mailbox stored under `key` and the revision it was read at; empty and [`Revision::New`] if none.
+    async fn read_mailbox(&self, key: &str) -> Result<(Mailbox, Revision), BackplaneError> {
         match self.pending.entry(key).await.map_nats_err("read a mailbox")? {
-            Some(entry) if entry.operation == Operation::Put => Ok((
-                serde_json::from_slice(&entry.value)?,
-                MailboxRevision::Stored(entry.revision),
-            )),
-            Some(_) | None => Ok((Mailbox::new(), MailboxRevision::New)),
+            Some(entry) if entry.operation == Operation::Put => {
+                Ok((serde_json::from_slice(&entry.value)?, Revision::Stored(entry.revision)))
+            }
+            Some(_) | None => Ok((Mailbox::new(), Revision::New)),
         }
     }
 
     /// Store `mailbox` under `key` if it is still at `revision`, returning false when another writer got there first.
-    async fn write_mailbox(
-        &self,
-        key: &str,
-        mailbox: &Mailbox,
-        revision: MailboxRevision,
-    ) -> Result<bool, BackplaneError> {
+    async fn write_mailbox(&self, key: &str, mailbox: &Mailbox, revision: Revision) -> Result<bool, BackplaneError> {
         let value = Bytes::from(serde_json::to_vec(mailbox)?);
-        match revision {
-            MailboxRevision::Stored(revision) => match self.pending.update(key, value, revision).await {
-                Ok(_revision) => Ok(true),
-                Err(error) if matches!(error.kind(), UpdateErrorKind::WrongLastRevision) => Ok(false),
-                Err(error) => Err(error).map_nats_err("write a mailbox"),
-            },
-            MailboxRevision::New => match self.pending.create(key, value).await {
-                Ok(_revision) => Ok(true),
-                Err(error) if matches!(error.kind(), CreateErrorKind::AlreadyExists) => Ok(false),
-                Err(error) => Err(error).map_nats_err("create a mailbox"),
-            },
-        }
+        compare_and_set(&self.pending, key, value, revision, "write a mailbox").await
     }
 }
 
-/// Which revision of a mailbox a read saw, so the write that follows can be a compare-and-set against it.
+/// Which revision of a KV entry a read saw, so the write that follows can be a compare-and-set against it.
 #[derive(Clone, Copy, Debug)]
-enum MailboxRevision {
-    /// No mailbox was stored, so the write must be the one that creates it.
+enum Revision {
+    /// Nothing was stored, or it was deleted, so the write must be the one that creates it.
     New,
-    /// The mailbox was stored, at this revision.
+    /// The entry was stored, at this revision.
     Stored(u64),
+}
+
+/// Store `value` under `key` in `store` if it is still at `revision`, or return false if another write came first.
+async fn compare_and_set(
+    store: &Store,
+    key: &str,
+    value: Bytes,
+    revision: Revision,
+    action: &'static str,
+) -> Result<bool, BackplaneError> {
+    match revision {
+        Revision::Stored(revision) => match store.update(key, value, revision).await {
+            Ok(_revision) => Ok(true),
+            Err(error) if matches!(error.kind(), UpdateErrorKind::WrongLastRevision) => Ok(false),
+            Err(error) => Err(error).map_nats_err(action),
+        },
+        Revision::New => match store.create(key, value).await {
+            Ok(_revision) => Ok(true),
+            Err(error) if matches!(error.kind(), CreateErrorKind::AlreadyExists) => Ok(false),
+            Err(error) => Err(error).map_nats_err(action),
+        },
+    }
 }
 
 fn key(agent_id: &str) -> String {

@@ -2,6 +2,7 @@
 //! failure reports.
 #![cfg(test)]
 
+use std::cell::{Cell, RefCell};
 use std::collections::BTreeSet;
 use std::net::{IpAddr, Ipv4Addr, Ipv6Addr};
 use std::time::Duration;
@@ -205,6 +206,81 @@ async fn a_withdrawal_leaves_an_agent_another_connection_on_the_hub_holds() {
         last_known_ip: LOOPBACK,
     };
     assert_eq!(hub.presence("a").await.unwrap(), on_other);
+
+    // A socket here reclaims the agent and announces after the read, though the first look found it held by none: the
+    // write fails, and the retry, reading the reclaim, leaves it. Asked before the read, the write would succeed.
+    hub.announce("b", LOOPBACK).await.unwrap();
+    let asked = Cell::new(0_u8);
+    let reclaim_after_the_read = || {
+        asked.set(asked.get().saturating_add(1));
+        if asked.get() > 1 {
+            return true;
+        }
+        tokio::task::block_in_place(|| {
+            tokio::runtime::Handle::current()
+                .block_on(hub.announce("b", LOOPBACK))
+                .unwrap();
+        });
+        false
+    };
+    hub.withdraw_unless("b", reclaim_after_the_read).await.unwrap();
+    assert_eq!(asked.get(), 2);
+    assert_eq!(hub.presence("b").await.unwrap(), on_hub);
+}
+
+#[test_log::test(tokio::test(flavor = "multi_thread", worker_threads = 2))]
+async fn an_announcement_lands_only_while_its_connection_is_current() {
+    let server = NatsServer::start();
+    let hub = NatsBackplane::connect(&server.url()).await.unwrap();
+    let other = NatsBackplane::connect(&server.url()).await.unwrap();
+    let on_hub = Presence::Connected {
+        hub_id: hub.hub_id().to_owned(),
+        last_known_ip: LOOPBACK,
+    };
+    let on_other = Presence::Connected {
+        hub_id: other.hub_id().to_owned(),
+        last_known_ip: LOOPBACK,
+    };
+
+    // A connection displaced before it announces writes nothing.
+    hub.announce_if("a", LOOPBACK, || false).await.unwrap();
+    assert_eq!(hub.presence("a").await.unwrap(), Presence::Unknown);
+
+    // For a new entry and a stored one alike, a claim landing between the read and the write fails the write; the
+    // retry asks again, and a connection displaced meanwhile leaves the newer claim, while a current one replaces it.
+    for agent_id in ["new", "stored"] {
+        if agent_id == "stored" {
+            hub.announce(agent_id, LOOPBACK).await.unwrap();
+        }
+        for still_current in [false, true] {
+            let asked = Cell::new(0_u8);
+            let claimed_after_the_read = || {
+                asked.set(asked.get().saturating_add(1));
+                if asked.get() > 1 {
+                    return still_current;
+                }
+                tokio::task::block_in_place(|| {
+                    tokio::runtime::Handle::current()
+                        .block_on(other.announce(agent_id, LOOPBACK))
+                        .unwrap();
+                });
+                true
+            };
+            hub.announce_if(agent_id, LOOPBACK, claimed_after_the_read)
+                .await
+                .unwrap();
+            assert_eq!(asked.get(), 2);
+            let expected = if still_current { &on_hub } else { &on_other };
+            assert_eq!(&hub.presence(agent_id).await.unwrap(), expected);
+            if agent_id == "new" {
+                raw_bucket(&server, "et-agents")
+                    .await
+                    .purge(const_hex::encode(agent_id))
+                    .await
+                    .unwrap();
+            }
+        }
+    }
 }
 
 #[test_log::test(tokio::test(flavor = "multi_thread", worker_threads = 2))]
@@ -437,19 +513,31 @@ async fn undecodable_messages_are_skipped_and_the_stream_carries_on() {
 
 #[test_log::test(tokio::test(flavor = "multi_thread", worker_threads = 2))]
 async fn a_lost_broker_surfaces_as_an_error_naming_the_action() {
-    let server = NatsServer::start();
-    let hub = NatsBackplane::connect(&server.url()).await.unwrap();
-    drop(server);
-
-    let error = hub.announce("a", LOOPBACK).await.unwrap_err();
-    assert!(matches!(
-        &error,
-        BackplaneError::Nats {
-            action: "announce an agent",
-            ..
+    for registered in [false, true] {
+        let server = RefCell::new(Some(NatsServer::start()));
+        let url = server.borrow().as_ref().unwrap().url();
+        let hub = NatsBackplane::connect(&url).await.unwrap();
+        if registered {
+            hub.announce("a", LOOPBACK).await.unwrap();
         }
-    ));
-    assert_eq!(error.to_string(), "NATS failed to announce an agent");
+        // The broker goes between the read of the entry and the write: a create when it was new, else an update.
+        let lose_the_broker = || {
+            drop(server.borrow_mut().take());
+            true
+        };
+
+        let error = hub.announce_if("a", LOOPBACK, lose_the_broker).await.unwrap_err();
+        assert!(matches!(
+            &error,
+            BackplaneError::Nats {
+                action: "announce an agent",
+                ..
+            }
+        ));
+        assert_eq!(error.to_string(), "NATS failed to announce an agent");
+        let error = hub.announce("a", LOOPBACK).await.unwrap_err();
+        assert_eq!(error.to_string(), "NATS failed to read the agent directory");
+    }
 }
 
 #[test_log::test(tokio::test(flavor = "multi_thread", worker_threads = 2))]
