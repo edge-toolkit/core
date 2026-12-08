@@ -62,7 +62,7 @@ name = "docker"
 enabled = true
 name = "cxx"
 
-# runtime_version is required, and its range stops at 21 while config.java.toml pins JDK 26.
+# runtime_version is required, and the analyzer's range stops at 21, much lower than the JDK config.java.toml pins.
 # DeepSource reports incorrect results when the value is unset or mismatched, so it tracks the newest runtime the
 # analyzer offers rather than the one java-data1 actually compiles against.
 [[analyzers]]
@@ -70,9 +70,9 @@ enabled = true
 meta = { runtime_version = "21" }
 name = "java"
 
-# language_version stops at 2.1 while kotlin-data1's Gradle build pins Kotlin 2.4.10.
-# The module's source stays within the 2.1 dialect, so the older parser still reads it; a future file that reaches
-# for newer syntax would fail to parse instead. runtime_version is left at its default because a wasmJs-only
+# language_version is the newest the analyzer offers, older than the Kotlin kotlin-data1's Gradle build pins.
+# The module's source stays within that older dialect, so the analyzer's parser still reads it; a future file that
+# reaches for newer syntax would fail to parse instead. runtime_version is left at its default because a wasmJs-only
 # multiplatform target has no JVM runtime for the JVM-API rules to judge.
 [[analyzers]]
 enabled = true

@@ -289,11 +289,25 @@ impl NatsBackplane {
     /// must not mark its replacement gone. The check and the write are one compare-and-set, so a takeover landing in
     /// between makes the write fail and the retry then sees the new owner.
     pub async fn withdraw(&self, agent_id: &str) -> Result<(), BackplaneError> {
+        self.withdraw_unless(agent_id, || false).await
+    }
+
+    /// [`Self::withdraw`] `agent_id`, unless `held_here` says a connection on this hub has taken it since.
+    ///
+    /// The directory cannot tell this hub's connections apart, so only the hub can say whether the entry placing the
+    /// agent here is still some connection's: a socket closing after another here reclaimed the agent must leave it
+    /// connected, whichever of their announcements landed last. `held_here` is asked after each read of the entry and
+    /// before the write. A hub takes an agent locally before announcing it, so a reclaim whose announcement is in the
+    /// entry read is always one `held_here` sees, and a later announcement either fails the write or overwrites it.
+    pub async fn withdraw_unless<F>(&self, agent_id: &str, held_here: F) -> Result<(), BackplaneError>
+    where
+        F: Fn() -> bool,
+    {
         loop {
             let Some((mut record, revision)) = self.directory_entry(agent_id).await? else {
                 return Ok(());
             };
-            if record.hub_id != self.hub_id || record.state == AgentConnectionState::Disconnected {
+            if record.hub_id != self.hub_id || record.state == AgentConnectionState::Disconnected || held_here() {
                 return Ok(());
             }
             record.state = AgentConnectionState::Disconnected;

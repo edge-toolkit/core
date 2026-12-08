@@ -740,6 +740,25 @@ helper per test. Keep its dependency footprint small (currently just `port_check
 domain-specific gets its own test-support crate instead (e.g. `et-ws-test-server` for an in-process ws-server, or
 `et-test-otlp` for OTLP emit + capture-assertion support).
 
+### Kani proofs live in `<crate>/tests/` too, gated on `kani`
+
+A Kani proof is a test, held to the same layout: a flat file in `<crate>/tests/`, `<subject>_proofs.rs`, whose
+preamble puts `#![cfg(kani)]` after `#![cfg(test)]`. Every other build compiles that file to nothing, so nextest,
+clippy and coverage never see it, and `cargo kani --tests` alone builds it. Keep proofs out of the files nextest runs,
+and keep nextest tests out of a proofs file.
+
+Kani publishes no Windows build, so proofs run on Linux and macOS only: the operator approved that scope on
+2026-12-08. The `kani` gate is how a proof is built, not a skip of a test, so it needs no further approval. A
+behaviour that a nextest test can check on every platform still gets that test; a proof adds to it, never stands in
+for it.
+
+`mise run kani-check` proves every crate named in `.mise/config.toml`'s `[vars] kani_packages`, and a crate joins
+that list in the same change that adds its first proofs file. The task is optional: CI never runs it, because a
+harness can take hours and more memory than a runner has, so the proofs run only when someone runs them by hand. A
+proof is bounded: set `#[kani::unwind]` just above the longest loop its symbolic input drives, and say in the file's
+module doc what the bound is. Each harness's doc comment records the last run of it -- the machine, the date, and
+whether it verified, failed, ran out of memory or was stopped, with its time -- and is updated whenever it is run.
+
 ### Agents run Rust tests through the mise nextest tasks, never `cargo test`
 
 An agent runs Rust tests with `mise run cargo-test-pkg <package>`, `cargo-test`, `cargo-test-changed` or

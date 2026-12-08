@@ -18,6 +18,7 @@
               "cargo:dart-typegen",
               "cargo:findutils",
               "cargo:hk",
+              "cargo:kani-verifier",
               "cargo:open",
               "cargo:rustfs/rustfs",
               "cargo:ryl",

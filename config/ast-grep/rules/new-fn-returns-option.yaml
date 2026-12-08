@@ -15,6 +15,11 @@ message: |
   is already here, not a pattern to copy: a name joins it only with the operator's sign-off, and the point of
   naming them one by one is that adding to it is a decision somebody makes rather than a default anything
   falls into. Prefer emptying it -- a function that leaves the list has had its failures given names.
+# Tests are left out, since no caller of a test's function can lose a reason to its `Option`.
+# A test's helpers answer the test alone, which reports a `None` as the assertion it fails, and a test implementing a
+# library's trait takes the return type the trait declares.
+ignores:
+  - "**/tests/**"
 rule:
   all:
     - kind: function_item
@@ -25,13 +30,13 @@ rule:
         any:
           - has:
               field: name
-              regex: ^(agent_id|agent_session|assigned_agent_id|default_connect_ack_timeout)$
+              regex: ^(agent_id|agent_session|default_connect_ack_timeout)$
           - has:
               field: name
               regex: ^(default_connection_timeout|extract_speech_event_transcript|find_fn)$
           - has:
               field: name
-              regex: ^(find_http_pyodide_install|find_npm_modules_path_in|find_site_packages_in)$
+              regex: ^(find_npm_modules_path_in|find_site_packages_in)$
           - has:
               field: name
               regex: ^(js_bool_field|js_nested_object|js_number_field|load_stored_agent_id)$
@@ -40,7 +45,7 @@ rule:
               regex: ^(mise_current_tools|mise_npm_modules_path|mise_npm_package_path|mise_where)$
           - has:
               field: name
-              regex: ^(module_package_json|next_message|optional_duration|optional_string)$
+              regex: ^(module_package_json|next_message)$
           - has:
               field: name
               regex: ^(origin_slug|otlp|parse_capture_notification|project_repository)$
@@ -49,10 +54,10 @@ rule:
               regex: ^(read_cargo_package|read_package_json|read_package_name)$
           - has:
               field: name
-              regex: ^(read_pyproject_package|resolve_inherited|stored_model|wait_for_agent_id)$
+              regex: ^(read_pyproject_package|resolve_inherited|wait_for_agent_id)$
           - has:
               field: name
-              regex: ^(wait_for_marker|wait_for_pointer|wait_for_relayed_span|wait_for_span)$
+              regex: ^(wait_for_pointer|wait_for_span)$
           - has:
               field: name
               regex: ^(workspace_dir|reason)$

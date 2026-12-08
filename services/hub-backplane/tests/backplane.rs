@@ -171,6 +171,43 @@ async fn the_directory_follows_an_agent_across_hubs() {
 }
 
 #[test_log::test(tokio::test(flavor = "multi_thread", worker_threads = 2))]
+async fn a_withdrawal_leaves_an_agent_another_connection_on_the_hub_holds() {
+    let server = NatsServer::start();
+    let hub = NatsBackplane::connect(&server.url()).await.unwrap();
+    let other = NatsBackplane::connect(&server.url()).await.unwrap();
+    let on_hub = Presence::Connected {
+        hub_id: hub.hub_id().to_owned(),
+        last_known_ip: LOOPBACK,
+    };
+
+    // Two sockets here took `a`, announcing in either order; one closing while the other holds it changes nothing.
+    hub.announce("a", LOOPBACK).await.unwrap();
+    hub.announce("a", LOOPBACK).await.unwrap();
+    hub.withdraw_unless("a", || true).await.unwrap();
+    assert_eq!(hub.presence("a").await.unwrap(), on_hub);
+    // The last of them closing withdraws it, whichever announcement the entry holds.
+    hub.withdraw_unless("a", || false).await.unwrap();
+    assert_eq!(hub.presence("a").await.unwrap(), Presence::Disconnected);
+
+    // Another hub taking the agent between the read and the write fails the write, and the retry leaves it there.
+    hub.announce("a", LOOPBACK).await.unwrap();
+    let take_over = || {
+        tokio::task::block_in_place(|| {
+            tokio::runtime::Handle::current()
+                .block_on(other.announce("a", LOOPBACK))
+                .unwrap();
+        });
+        false
+    };
+    hub.withdraw_unless("a", take_over).await.unwrap();
+    let on_other = Presence::Connected {
+        hub_id: other.hub_id().to_owned(),
+        last_known_ip: LOOPBACK,
+    };
+    assert_eq!(hub.presence("a").await.unwrap(), on_other);
+}
+
+#[test_log::test(tokio::test(flavor = "multi_thread", worker_threads = 2))]
 async fn a_deleted_directory_entry_reads_as_unknown() {
     let server = NatsServer::start();
     let hub = NatsBackplane::connect(&server.url()).await.unwrap();

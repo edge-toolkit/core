@@ -128,6 +128,9 @@ action-validator = { version = "latest", os = ["linux", "macos"] }
 ast-grep = "latest"
 cargo-binstall = "latest"
 "cargo:cargo-expand" = { version = "latest", os = ["linux", "macos"] }
+# Kani, the bounded model checker the optional `kani-check` task runs, on Linux and macOS only.
+# cargo-quickinstall publishes cargo-kani for every Linux and macOS target; Kani itself publishes no Windows build.
+"cargo:kani-verifier" = { version = "latest", os = ["linux", "macos"] }
 "cargo:open" = "latest"
 # wasm-opt builds with macOS 10.15 as its minimum, since it runs only on the host.
 # binaryen uses std::filesystem, which Apple's libc++ offers from 10.15, above the 10.12 floor rustc keeps for
@@ -794,6 +797,8 @@ clippy_scope = "--keep-going --workspace --all-targets"
 cuda_crates = "et-gpu-probe-server et-ws-wasi-runner"
 # The `--features <crate>/cuda` flags turning `cuda` on for every crate in `cuda_crates`.
 cuda_features = "{% for crate in vars.cuda_crates | split(pat=' ') %}--features {{ crate }}/cuda {% endfor %}"
+# The packages whose `tests/` hold Kani proofs, which kani-check proves.
+kani_packages = "et-lidar"
 # Flags for cargo-hack-check's feature powerset.
 # `cuda` is left out because it downloads a CUDA build of ONNX Runtime that exists only for some host triples.
 # `docs` only renders the feature list into rustdoc, which cargo-doc-check builds, so it would double every run.
@@ -1374,6 +1379,29 @@ run = "cargo check --workspace {{ vars.cargo_ws_excludes }}"
 [tasks.cargo-hack-check]
 description = "cargo clippy every crate's feature powerset"
 run = "cargo hack clippy --workspace {{ vars.cargo_hack_flags }} {{ vars.cargo_ws_excludes }}"
+
+# Proves the Kani harnesses in each `[vars] kani_packages` crate's `tests/`, the files behind `#![cfg(kani)]`.
+# The first run on a host fetches Kani's bundle and the nightly toolchain it pins, and every run builds with that
+# toolchain into a target directory of its own. Kani compiles each crate with a prelude that applies `#[macro_use]`
+# to an `extern crate`, which the workspace denies. It is optional and run by hand, never by CI or an aggregate: a
+# harness can take hours and tens of gigabytes of memory, past what a runner offers. Kani publishes no Windows build,
+# so on Windows there is nothing to run.
+[tasks.kani-check]
+description = "Prove the Kani harnesses in the tests/ of each crate that has them (optional; Linux and macOS)"
+env = { RUSTFLAGS = "-A macro_use_extern_crate" }
+run = """
+if [ "${OS:-}" = "Windows_NT" ]; then
+  echo "kani-check: Kani publishes no Windows build; nothing to prove on this host"
+  exit 0
+fi
+packages="{{ vars.kani_packages }}"
+set --
+for package in $packages; do
+  set -- "$@" -p "$package"
+done
+cargo kani "$@" --tests --target-dir target/kani
+"""
+shell = "{{ vars.task_shell }}"
 
 # Fails on a dependency no source file names, and on one only tests name that is not a dev-dependency.
 # The scan is syntactic, so a crate reached only through a macro expansion reads as unused: such a crate goes in
