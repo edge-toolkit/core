@@ -5980,6 +5980,7 @@ dependencies = [
  "serde_json",
  "serde_yaml",
  "sha2 0.11.1",
+ "shlex 2.0.1",
  "tempfile",
  "textwrap",
  "thiserror 2.0.21",
@@ -6130,6 +6131,7 @@ dependencies = [
  "et-gpu-probe-server",
  "et-modules-service",
  "et-onnx",
+ "et-path",
  "et-recovery-supervisor",
  "et-storage-service",
  "et-test-helpers",
@@ -6244,6 +6246,7 @@ name = "et-lidar"
 version = "0.1.0"
 dependencies = [
  "pretty_assertions",
+ "proptest",
  "thiserror 2.0.21",
 ]
 
@@ -6321,9 +6324,14 @@ dependencies = [
 name = "et-path"
 version = "0.3.0"
 dependencies = [
+ "document-features",
+ "et-sanitise",
  "fs-err",
+ "nutype",
  "pretty_assertions",
+ "serde_json",
  "tempfile",
+ "utoipa",
 ]
 
 [[package]]
@@ -6367,6 +6375,7 @@ dependencies = [
  "pretty_assertions",
  "progenitor-client",
  "regex",
+ "regress",
  "reqwest",
  "retry-policies",
  "serde",
@@ -6383,6 +6392,8 @@ dependencies = [
 name = "et-sanitise"
 version = "0.1.0"
 dependencies = [
+ "pretty_assertions",
+ "proptest",
  "sanitize-filename",
  "shlex 2.0.1",
 ]
@@ -6399,6 +6410,7 @@ dependencies = [
  "document-features",
  "edge-toolkit",
  "et-hub-backplane",
+ "et-path",
  "et-test-helpers",
  "fs-err",
  "futures-util",
@@ -6407,6 +6419,7 @@ dependencies = [
  "object_store",
  "picoserve",
  "pretty_assertions",
+ "proptest",
  "reqwest",
  "schemars 1.2.3",
  "serde",

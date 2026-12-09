@@ -22,13 +22,14 @@
 )]
 
 use std::net::IpAddr;
-use std::path::PathBuf;
+use std::path::Path;
 
 use actix_web::http::header;
 use actix_web::{HttpRequest, HttpResponse, HttpResponseBuilder, web};
 use edge_toolkit::ws::AgentConnectionState;
-use edge_toolkit::ws_server::{AgentRegistry, IpBlocklist};
+use edge_toolkit::ws_server::{AgentRegistry, IpBlocklist, is_valid_agent_id};
 use et_hub_backplane::{Backplane, Presence};
+use et_path::Filename;
 use futures_util::StreamExt as _;
 use object_store::{ObjectStore, ObjectStoreExt as _, PutPayload};
 use tracing::{info, warn};
@@ -39,34 +40,43 @@ use crate::StorageError;
 ///
 /// Every backend addresses objects the same way, so this is the one place the `<agent_id>/<filename>` layout is
 /// spelled out -- it is also what keeps a local-disk store laid out exactly as the previous fs implementation.
-fn object_path(agent_id: &str, filename: &std::path::Path) -> object_store::path::Path {
-    object_store::path::Path::from(format!("{agent_id}/{}", filename.display()))
+///
+/// The key is built from the two names as its two parts, never parsed from them joined, so a separator in either is
+/// encoded rather than read as another level, and `object_store` encodes a `.` or `..` part as well. An agent id that
+/// passes [`validate_names`] and a [`Filename`] give a key one level inside the agent's bucket.
+#[must_use]
+pub fn object_path(agent_id: &str, filename: &Filename) -> object_store::path::Path {
+    object_store::path::Path::from_iter([agent_id, filename.as_ref()])
+}
+
+/// Check that a request path's `agent_id` and `filename` name a file inside that agent's bucket, giving the filename.
+///
+/// # Errors
+///
+/// [`StorageError::InvalidAgentId`] when `agent_id` is not one an agent may hold, and
+/// [`StorageError::InvalidFilename`] when `filename` is not a [`Filename`], such as a nested or absolute path.
+pub fn validate_names(agent_id: &str, filename: &str) -> Result<Filename, StorageError> {
+    if !is_valid_agent_id(agent_id) {
+        return Err(StorageError::InvalidAgentId);
+    }
+    Ok(Filename::try_new(filename)?)
 }
 
 /// Extract and validate the `{agent_id}`/`{filename}` pair from the request path, refusing a blocked client.
 ///
 /// Every storage route starts here, so a client the hub has blocked loses its storage at the same moment it loses its
 /// WebSocket. A request with no socket peer has no address to block.
-///
-/// The filename must be a single path component: a nested or absolute path would let a caller address objects
-/// outside its own bucket.
-fn agent_and_filename(req: &HttpRequest, blocklist: &IpBlocklist) -> Result<(String, PathBuf), StorageError> {
+fn agent_and_filename(req: &HttpRequest, blocklist: &IpBlocklist) -> Result<(String, Filename), StorageError> {
     if let Some(peer) = req.peer_addr()
         && blocklist.is_blocked(peer.ip())
     {
         warn!("Refused a storage request from blocked IP {}", peer.ip());
         return Err(StorageError::Blocked);
     }
-    let agent_id = req.match_info().query("agent_id").to_string();
-    let filename = req
-        .match_info()
-        .query("filename")
-        .parse::<PathBuf>()
-        .ok()
-        .filter(|filename| filename.components().count() == 1)
-        .ok_or(StorageError::InvalidFilename)?;
-
-    Ok((agent_id, filename))
+    let agent_id = req.match_info().query("agent_id");
+    let filename = req.match_info().query("filename");
+    let filename = validate_names(agent_id, filename)?;
+    Ok((agent_id.to_owned(), filename))
 }
 
 /// Attach the object's `ETag` header to a response when the backend reported one.
@@ -101,7 +111,7 @@ pub struct BinaryBlob(#[expect(dead_code)] Vec<u8>);
         tag = "storage",
         params(
             ("agent_id" = String, Path, description = "Agent identifier (must be a connected agent)"),
-            ("filename" = String, Path, description = "Single-segment filename to write")
+            ("filename" = Filename, Path, description = "Filename to write")
         ),
         request_body(
             content = inline(BinaryBlob),
@@ -112,7 +122,7 @@ pub struct BinaryBlob(#[expect(dead_code)] Vec<u8>);
             (status = 200, description = "File stored", headers(
                 ("ETag" = String, description = "Entity tag of the stored object")
             )),
-            (status = 400, description = "Invalid filename"),
+            (status = 400, description = "Invalid agent id or filename"),
             (status = 403, description = "Address blocked, agent not connected, or request not from its address"),
             (status = 404, description = "Agent not found")
         )
@@ -153,7 +163,7 @@ where
     let path = object_path(&agent_id, &filename);
     info!("Agent {} storing file: {}", agent_id, path);
     let put_result = store.put(&path, PutPayload::from(body.clone())).await?;
-    if is_image_filename(&filename) {
+    if is_image_filename(Path::new(filename.as_ref())) {
         note_stored_image(&agent_id, &path, &body);
     }
 
@@ -262,7 +272,7 @@ fn show_image_on_tty(bytes: &[u8]) {
 /// Extension-only: the handler streams bytes straight to disk without buffering, so sniffing magic bytes
 /// would need a peek-buffer or a post-write read-back, while the filename is already on hand for free.
 #[must_use]
-pub fn is_image_filename(filename: &std::path::Path) -> bool {
+pub fn is_image_filename(filename: &Path) -> bool {
     const IMAGE_EXTENSIONS: [&str; 6] = ["png", "jpg", "jpeg", "gif", "webp", "bmp"];
     filename
         .extension()
@@ -279,12 +289,13 @@ pub fn is_image_filename(filename: &std::path::Path) -> bool {
         tag = "storage",
         params(
             ("agent_id" = String, Path, description = "Agent identifier"),
-            ("filename" = String, Path, description = "Stored filename")
+            ("filename" = Filename, Path, description = "Stored filename")
         ),
         responses(
             (status = 200, description = "Stored file contents", content_type = "application/octet-stream", headers(
                 ("ETag" = String, description = "Entity tag of the stored object")
             )),
+            (status = 400, description = "Invalid agent id or filename"),
             (status = 403, description = "Client address blocked"),
             (status = 404, description = "No such file")
         )
@@ -332,13 +343,14 @@ pub async fn get_file<S>(
         tag = "storage",
         params(
             ("agent_id" = String, Path, description = "Agent identifier"),
-            ("filename" = String, Path, description = "Stored filename")
+            ("filename" = Filename, Path, description = "Stored filename")
         ),
         responses(
             (status = 200, description = "Object metadata (no body)", headers(
                 ("ETag" = String, description = "Entity tag of the stored object"),
                 ("Content-Length" = i64, description = "Size of the stored object in bytes")
             )),
+            (status = 400, description = "Invalid agent id or filename"),
             (status = 403, description = "Client address blocked"),
             (status = 404, description = "No such file")
         )

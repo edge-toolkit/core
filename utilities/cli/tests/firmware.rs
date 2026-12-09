@@ -7,6 +7,7 @@
 use std::path::PathBuf;
 
 use et_cli::{OutputType, generate_deployment, regenerate_verification};
+use et_sanitise::escape_in_double_quotes;
 use fs_err as fs;
 use pretty_assertions::assert_eq;
 use tempfile::{TempDir, tempdir};
@@ -175,7 +176,8 @@ fn it_embeds_a_module_the_scenario_keeps_beside_it() {
 
     let module_path = module_dir.display().to_string();
     let (_root, config, _readme) = generated_in(test_root, &input, OutputType::FirmwarePico2);
-    assert!(config.tasks.build.run.contains(&module_path));
+    // Escaped for the double quotes it is written in, which on Windows doubles each `\`.
+    assert!(config.tasks.build.run.contains(&escape_in_double_quotes(&module_path)));
 }
 
 #[test]

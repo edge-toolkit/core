@@ -29,6 +29,10 @@ name = "image_logging"
 required-features = ["std"]
 
 [[test]]
+name = "object_key"
+required-features = ["std"]
+
+[[test]]
 name = "picoserve"
 required-features = ["board"]
 
@@ -52,6 +56,7 @@ std = [
   "dep:actix-web",
   "dep:actix-web-thiserror",
   "dep:et-hub-backplane",
+  "dep:et-path",
   "dep:fs-err",
   "dep:futures-util",
   "dep:log",
@@ -67,7 +72,7 @@ std = [
 ## Serves agent storage through picoserve, kept wherever the embedder keeps it, on a board with no filesystem.
 board = ["dep:picoserve", "edge-toolkit/board"]
 ## Adds OpenAPI metadata to the `/storage` handlers for `et-int-gen` to harvest into the published spec.
-openapi-spec = ["dep:utoipa", "std"]
+openapi-spec = ["dep:utoipa", "et-path/openapi-spec", "std"]
 ## Renders each stored image as a thumbnail on the server's terminal, e.g. what pic-viewer uploads.
 ## Without it a stored image is still logged by name and size, and the `image` decoder stays out of the build.
 tty-image = ["dep:image", "std"]
@@ -83,6 +88,7 @@ document-features = { workspace = true, optional = true }
 # The agent registry the routes check callers against: `std` and `board` each turn it on, with the lock that build has.
 edge-toolkit = { workspace = true, optional = true }
 et-hub-backplane = { workspace = true, optional = true }
+et-path = { workspace = true, optional = true }
 fs-err = { workspace = true, optional = true }
 futures-util = { workspace = true, optional = true }
 image = { workspace = true, optional = true }
@@ -106,6 +112,7 @@ et-test-helpers.workspace = true
 object_store.workspace = true
 picoserve = { workspace = true, features = ["tokio"] }
 pretty_assertions.workspace = true
+proptest.workspace = true
 reqwest.workspace = true
 temp-env = { workspace = true, features = ["async_closure"] }
 tempfile.workspace = true

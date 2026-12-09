@@ -4,9 +4,16 @@
 //! `edge_toolkit::config::get_project_root`) and [`find_project_root_from_manifest`] (from `CARGO_MANIFEST_DIR`, used
 //! by build scripts). The path builders [`absolute_from`] and [`relative_path_from`] render POSIX-style paths for
 //! `mise.toml` / `docker-compose.yaml` generation.
+#![cfg_attr(feature = "docs", doc = "## Feature flags")]
+#![cfg_attr(feature = "docs", doc = document_features::document_features!())]
+#![cfg_attr(docsrs, feature(doc_cfg))]
 
 use std::ffi::OsString;
 use std::path::{Component, Path, PathBuf};
+
+mod filename;
+
+pub use self::filename::{Filename, FilenameError};
 
 /// Marker file that identifies the repository root.
 ///
@@ -86,10 +93,18 @@ pub fn absolute_from(base: &Path, path: &Path) -> PathBuf {
 ///
 /// The result is rendered as a POSIX string regardless of host OS, because every caller writes it into generated
 /// `mise.toml` / `docker-compose.yaml` output -- both of which expect forward-slash separators even on Windows.
+///
+/// A path cannot climb out of one root into another, so when the two start from different ones -- another Windows
+/// drive, or a share such as `\\server\share` -- there is no relative path, and `target` is given whole instead, as
+/// the platform spells it.
 #[must_use]
 pub fn relative_path_from(from_dir: &Path, target: &Path) -> String {
-    let from_components = normal_components(&normalize_path(from_dir));
-    let target_components = normal_components(&normalize_path(target));
+    let (from_dir, target) = (normalize_path(from_dir), normalize_path(target));
+    if anchor(&from_dir) != anchor(&target) {
+        return target.display().to_string();
+    }
+    let from_components = normal_components(&from_dir);
+    let target_components = normal_components(&target);
     let common_len = from_components
         .iter()
         .zip(target_components.iter())
@@ -109,6 +124,13 @@ pub fn relative_path_from(from_dir: &Path, target: &Path) -> String {
     } else {
         parts.join("/")
     }
+}
+
+/// The Windows prefix and the root that `path` starts from, which a relative path cannot cross.
+fn anchor(path: &Path) -> Vec<Component<'_>> {
+    path.components()
+        .take_while(|component| matches!(component, Component::Prefix(_) | Component::RootDir))
+        .collect()
 }
 
 fn normal_components(path: &Path) -> Vec<OsString> {

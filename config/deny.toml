@@ -474,12 +474,12 @@ deny = [
   # parent (`ort-sys` via the `download-binaries` feature) is gone. The workspace `ort` dep now stages ONNX
   # Runtime through mise instead.
   { crate = "ureq" },
-  # `regress` (a JS-flavoured regex engine) is forbidden except via the wrapper below.
-  # It arrives only transitively through progenitor -> typify -> typify-impl, which uses it to validate the
-  # JSON-Schema `pattern` regexes in our generated REST client. We standardise on the `regex` crate everywhere
-  # else; any new parent that drags `regress` back in should migrate to `regex`. Direct workspace declaration is
-  # separately blocked where deps are declared.
-  { crate = "regress", use-instead = "regex", wrappers = ["typify-impl"] },
+  # `regress` (a JS-flavoured regex engine) is forbidden except via the wrappers below.
+  # typify-impl, under progenitor, uses it to read the JSON-Schema `pattern` regexes of the REST spec, and the
+  # generated REST client, et-rest-client, calls it to check a value against one, as a `Filename`'s. We standardise
+  # on the `regex` crate everywhere else; any new parent that drags `regress` back in should migrate to `regex`.
+  # The client takes it from the workspace pin, so this list is the one place its users are held to.
+  { crate = "regress", use-instead = "regex", wrappers = ["et-rest-client", "typify-impl"] },
 ]
 
 [sources]

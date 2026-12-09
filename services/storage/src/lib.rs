@@ -110,7 +110,11 @@ pub type SharedStore = Arc<dyn ObjectStore>;
 pub enum StorageError {
     #[error("invalid filename")]
     #[response(status = 400, reason = "BAD_REQUEST")]
-    InvalidFilename,
+    InvalidFilename(#[from] et_path::FilenameError),
+
+    #[error("invalid agent id")]
+    #[response(status = 400, reason = "BAD_REQUEST")]
+    InvalidAgentId,
 
     #[error("client address blocked")]
     #[response(status = 403, reason = "FORBIDDEN")]

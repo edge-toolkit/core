@@ -28,6 +28,8 @@ opentelemetry = { workspace = true, optional = true }
 opentelemetry-http = { workspace = true, optional = true }
 progenitor-client.workspace = true
 regex = { workspace = true, features = ["std"], optional = true }
+# Checks a string the spec gives a `pattern`, such as a `Filename`, in the newtype progenitor generates for it.
+regress.workspace = true
 serde = { workspace = true, features = ["std"] }
 serde_json = { workspace = true, optional = true }
 tracing = { workspace = true, features = ["std"] }

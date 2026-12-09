@@ -28,3 +28,5 @@ ignores:
   - services/ws-test-server/src/math1.rs
   # Asserts the relative paths that the generators above produce.
   - utilities/cli/tests/scenario_generation.rs
+  # Asserts that `.` and `..` are refused as a filename: names a `Filename` must never hold, not paths.
+  - libs/path/tests/filename.rs

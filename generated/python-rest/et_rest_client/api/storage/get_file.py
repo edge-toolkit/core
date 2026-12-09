@@ -26,6 +26,9 @@ def _parse_response(*, client: AuthenticatedClient | Client, response: httpx2.Re
     if response.status_code == 200:
         return None
 
+    if response.status_code == 400:
+        return None
+
     if response.status_code == 403:
         return None
 
@@ -57,7 +60,8 @@ def sync_detailed(
 
     Args:
         agent_id (str):
-        filename (str):
+        filename (str): ASCII letters, digits, `.`, `_`, `-`, `+` and `@`; not `.`, `..` or a
+            reserved Windows name.
 
     Raises:
         errors.UnexpectedStatus: If the server returns an undocumented status code and Client.raise_on_unexpected_status is True.
@@ -89,7 +93,8 @@ async def asyncio_detailed(
 
     Args:
         agent_id (str):
-        filename (str):
+        filename (str): ASCII letters, digits, `.`, `_`, `-`, `+` and `@`; not `.`, `..` or a
+            reserved Windows name.
 
     Raises:
         errors.UnexpectedStatus: If the server returns an undocumented status code and Client.raise_on_unexpected_status is True.

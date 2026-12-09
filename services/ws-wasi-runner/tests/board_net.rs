@@ -100,7 +100,8 @@ async fn storage_answers_nothing_stored_and_refuses_a_stranger() {
     LocalSet::new()
         .run_until(async {
             let mut transport = transport_to(address, Board::default());
-            assert_eq!(transport.load("nobody", "a b.json").await, Ok(None));
+            // An `@` the board percent-encodes, and the hub decodes into a filename its storage takes.
+            assert_eq!(transport.load("nobody", "a@b.json").await, Ok(None));
             assert_eq!(
                 transport.store("nobody", "x", vec![1]).await,
                 Err(NetError::Status(404)),

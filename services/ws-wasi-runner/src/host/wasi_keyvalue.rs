@@ -43,7 +43,7 @@ impl Host for HostState {
 /// When the hub could not be reached, or refused the request.
 pub async fn bucket_get(rest: &et_rest_client::Client, bucket: &Bucket, key: &str) -> Result<Option<Vec<u8>>, Error> {
     match bucket {
-        Bucket::Storage { agent_id } => match rest.get_file(agent_id, key).await {
+        Bucket::Storage { agent_id } => match rest.get_file(agent_id, &key.parse()?).await {
             Ok(response) => Ok(Some(collect_stream(response.into_inner()).await?)),
             // The OpenAPI spec gives the endpoint a 404 variant, so progenitor surfaces "no such key" as
             // `Error::ErrorResponse`.
@@ -79,7 +79,7 @@ pub async fn bucket_set(
     let Bucket::Storage { agent_id } = bucket else {
         return Err(Error::AccessDenied);
     };
-    let _response = rest.put_file(agent_id, key, value).await?;
+    let _response = rest.put_file(agent_id, &key.parse()?, value).await?;
     Ok(())
 }
 

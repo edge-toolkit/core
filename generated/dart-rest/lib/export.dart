@@ -11,6 +11,7 @@ export 'clients/storage.dart';
 // Data classes
 export 'models/build_info.dart';
 export 'models/evicted_agent.dart';
+export 'models/filename.dart';
 export 'models/health_response.dart';
 // Root client
 export 'rest_client.dart';

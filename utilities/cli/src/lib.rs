@@ -36,7 +36,9 @@ mod templates;
 // the generators share among themselves is `pub(crate)`, so what remains below is the whole of the surface anyone could
 // depend on -- short enough to read, which is what makes an accidental addition to it visible.
 pub use self::admin::{EvictedAgent, block_ip, evict_agent};
-pub use self::deployment_types::{ScenarioModules, docker_image_module_paths, scenario_module_paths};
+pub use self::deployment_types::{
+    ScenarioModules, docker_image_module_paths, scenario_module_paths, wrap_module_paths,
+};
 pub(crate) use self::deployment_types::{
     generate_dekit_deployment, generate_docker_compose_deployment, generate_firmware_deployment,
     generate_k3s_deployment, generate_mise_deployment, generate_process_compose_deployment, generate_scenario_image,

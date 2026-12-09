@@ -32,6 +32,55 @@ pub mod types {
         pub agent_id: ::std::string::String,
         pub blocked_ip: ::std::string::String,
     }
+    ///ASCII letters, digits, `.`, `_`, `-`, `+` and `@`; not `.`, `..` or a reserved Windows name.
+    #[derive(::serde::Serialize, Clone, Debug, Eq, Hash, Ord, PartialEq, PartialOrd)]
+    #[serde(transparent)]
+    pub struct Filename(::std::string::String);
+    impl ::std::ops::Deref for Filename {
+        type Target = ::std::string::String;
+        fn deref(&self) -> &::std::string::String {
+            &self.0
+        }
+    }
+    impl ::std::convert::From<Filename> for ::std::string::String {
+        fn from(value: Filename) -> Self {
+            value.0
+        }
+    }
+    impl ::std::str::FromStr for Filename {
+        type Err = self::error::ConversionError;
+        fn from_str(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+            static PATTERN: ::std::sync::LazyLock<::regress::Regex> =
+                ::std::sync::LazyLock::new(|| ::regress::Regex::new("^[A-Za-z0-9._+@-]+$").unwrap());
+            // skipcq: RS-W1033 -- regress's `find` gives an `Option`, not an iterator
+            if PATTERN.find(value).is_none() {
+                return Err("doesn't match pattern \"^[A-Za-z0-9._+@-]+$\"".into());
+            }
+            Ok(Self(value.to_string()))
+        }
+    }
+    impl ::std::convert::TryFrom<&str> for Filename {
+        type Error = self::error::ConversionError;
+        fn try_from(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+            value.parse()
+        }
+    }
+    impl ::std::convert::TryFrom<::std::string::String> for Filename {
+        type Error = self::error::ConversionError;
+        fn try_from(value: ::std::string::String) -> ::std::result::Result<Self, self::error::ConversionError> {
+            value.parse()
+        }
+    }
+    impl<'de> ::serde::Deserialize<'de> for Filename {
+        fn deserialize<D>(deserializer: D) -> ::std::result::Result<Self, D::Error>
+        where
+            D: ::serde::Deserializer<'de>,
+        {
+            ::std::string::String::deserialize(deserializer)?
+                .parse()
+                .map_err(|e: self::error::ConversionError| <D::Error as ::serde::de::Error>::custom(e.to_string()))
+        }
+    }
     /**Server liveness probe response.
 
     Returned by `GET /health`.*/
@@ -505,7 +554,7 @@ impl Client {
     pub async fn get_file<'a>(
         &'a self,
         agent_id: &'a str,
-        filename: &'a str,
+        filename: &'a types::Filename,
     ) -> Result<ResponseValue<ByteStream>, Error<()>> {
         let url = format!(
             "{}/storage/{}/{}",
@@ -548,6 +597,7 @@ impl Client {
         let response = result?;
         match response.status().as_u16() {
             200u16 => Ok(ResponseValue::stream(response)),
+            400u16 => Err(Error::ErrorResponse(ResponseValue::empty(response))),
             403u16 => Err(Error::ErrorResponse(ResponseValue::empty(response))),
             404u16 => Err(Error::ErrorResponse(ResponseValue::empty(response))),
             _ => Err(Error::UnexpectedResponse(response)),
@@ -562,13 +612,13 @@ impl Client {
 
     Arguments:
     - `agent_id`: Agent identifier (must be a connected agent)
-    - `filename`: Single-segment filename to write
+    - `filename`: Filename to write
     - `body`: Raw file bytes
     */
     pub async fn put_file<'a, B: Into<reqwest::Body>>(
         &'a self,
         agent_id: &'a str,
-        filename: &'a str,
+        filename: &'a types::Filename,
         body: B,
     ) -> Result<ResponseValue<()>, Error<()>> {
         let url = format!(
@@ -639,7 +689,11 @@ impl Client {
     - `agent_id`: Agent identifier
     - `filename`: Stored filename
     */
-    pub async fn head_file<'a>(&'a self, agent_id: &'a str, filename: &'a str) -> Result<ResponseValue<()>, Error<()>> {
+    pub async fn head_file<'a>(
+        &'a self,
+        agent_id: &'a str,
+        filename: &'a types::Filename,
+    ) -> Result<ResponseValue<()>, Error<()>> {
         let url = format!(
             "{}/storage/{}/{}",
             self.baseurl,
@@ -681,6 +735,7 @@ impl Client {
         let response = result?;
         match response.status().as_u16() {
             200u16 => Ok(ResponseValue::empty(response)),
+            400u16 => Err(Error::ErrorResponse(ResponseValue::empty(response))),
             403u16 => Err(Error::ErrorResponse(ResponseValue::empty(response))),
             404u16 => Err(Error::ErrorResponse(ResponseValue::empty(response))),
             _ => Err(Error::UnexpectedResponse(response)),

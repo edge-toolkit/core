@@ -195,7 +195,7 @@ async fn rejects_multi_component_filename_with_400() {
     let result = put_file::<()>(http_req, payload, web::Data::new(registry), store).await;
 
     let err = result.unwrap_err();
-    assert!(matches!(err, StorageError::InvalidFilename));
+    assert!(matches!(err, StorageError::InvalidFilename(_)));
     assert_eq!(err.status_code(), StatusCode::BAD_REQUEST);
 }
 
