@@ -15,5 +15,9 @@ doctest = false
 sanitize-filename.workspace = true
 shlex.workspace = true
 
+[dev-dependencies]
+pretty_assertions.workspace = true
+proptest.workspace = true
+
 [lints]
 workspace = true

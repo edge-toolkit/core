@@ -112,6 +112,10 @@ pub enum StorageError {
     #[response(status = 400, reason = "BAD_REQUEST")]
     InvalidFilename,
 
+    #[error("invalid agent id")]
+    #[response(status = 400, reason = "BAD_REQUEST")]
+    InvalidAgentId,
+
     #[error("client address blocked")]
     #[response(status = 403, reason = "FORBIDDEN")]
     Blocked,

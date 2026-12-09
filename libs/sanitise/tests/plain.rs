@@ -17,6 +17,8 @@ fn a_name_passes_only_when_both_libraries_accept_it() {
     assert!(!is_plain_name("mod$(id)"));
     // ASCII, which both libraries would allow.
     assert!(!is_plain_name("r\u{e9}sum\u{e9}"));
+    // A name at all, which both libraries would allow.
+    assert!(!is_plain_name(""));
 }
 
 #[test]
@@ -50,7 +52,15 @@ fn a_quotable_path_keeps_what_double_quotes_leave_alone() {
 
 #[test]
 fn a_quotable_path_refuses_what_double_quotes_and_lists_do_not() {
-    for path in ["/case\";id;echo \"", "/srv/$HOME", "/srv/`id`", "/srv/a,b", "/srv/a\nb"] {
+    for path in [
+        "/case\";id;echo \"",
+        "/srv/$HOME",
+        "/srv/`id`",
+        "/srv/a,b",
+        "/srv/a\nb",
+        r"C:\Temp\",
+        r"\\server\share",
+    ] {
         assert!(!is_quotable_path(Path::new(path)));
     }
 }

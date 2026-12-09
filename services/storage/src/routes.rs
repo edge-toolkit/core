@@ -27,8 +27,9 @@ use std::path::PathBuf;
 use actix_web::http::header;
 use actix_web::{HttpRequest, HttpResponse, HttpResponseBuilder, web};
 use edge_toolkit::ws::AgentConnectionState;
-use edge_toolkit::ws_server::{AgentRegistry, IpBlocklist};
+use edge_toolkit::ws_server::{AgentRegistry, IpBlocklist, is_valid_agent_id};
 use et_hub_backplane::{Backplane, Presence};
+use et_sanitise::is_plain_name;
 use futures_util::StreamExt as _;
 use object_store::{ObjectStore, ObjectStoreExt as _, PutPayload};
 use tracing::{info, warn};
@@ -39,17 +40,35 @@ use crate::StorageError;
 ///
 /// Every backend addresses objects the same way, so this is the one place the `<agent_id>/<filename>` layout is
 /// spelled out -- it is also what keeps a local-disk store laid out exactly as the previous fs implementation.
-fn object_path(agent_id: &str, filename: &std::path::Path) -> object_store::path::Path {
-    object_store::path::Path::from(format!("{agent_id}/{}", filename.display()))
+///
+/// The key is built from the two names as its two parts, never parsed from them joined, so a separator in either is
+/// encoded rather than read as another level, and `object_store` encodes a `.` or `..` part as well. Names that pass
+/// [`validate_names`] give a key one level inside the agent's bucket.
+#[must_use]
+pub fn object_path(agent_id: &str, filename: &std::path::Path) -> object_store::path::Path {
+    object_store::path::Path::from_iter([agent_id, &filename.to_string_lossy()])
+}
+
+/// Check that a request path's `agent_id` and `filename` name a file inside that agent's bucket.
+///
+/// # Errors
+///
+/// [`StorageError::InvalidAgentId`] when `agent_id` is not one an agent may hold, and
+/// [`StorageError::InvalidFilename`] when `filename` is not a plain name, such as a nested or absolute path.
+pub fn validate_names(agent_id: &str, filename: &str) -> Result<(), StorageError> {
+    if !is_valid_agent_id(agent_id) {
+        return Err(StorageError::InvalidAgentId);
+    }
+    if !is_plain_name(filename) {
+        return Err(StorageError::InvalidFilename);
+    }
+    Ok(())
 }
 
 /// Extract and validate the `{agent_id}`/`{filename}` pair from the request path, refusing a blocked client.
 ///
 /// Every storage route starts here, so a client the hub has blocked loses its storage at the same moment it loses its
 /// WebSocket. A request with no socket peer has no address to block.
-///
-/// The filename must be a single path component: a nested or absolute path would let a caller address objects
-/// outside its own bucket.
 fn agent_and_filename(req: &HttpRequest, blocklist: &IpBlocklist) -> Result<(String, PathBuf), StorageError> {
     if let Some(peer) = req.peer_addr()
         && blocklist.is_blocked(peer.ip())
@@ -57,16 +76,10 @@ fn agent_and_filename(req: &HttpRequest, blocklist: &IpBlocklist) -> Result<(Str
         warn!("Refused a storage request from blocked IP {}", peer.ip());
         return Err(StorageError::Blocked);
     }
-    let agent_id = req.match_info().query("agent_id").to_string();
-    let filename = req
-        .match_info()
-        .query("filename")
-        .parse::<PathBuf>()
-        .ok()
-        .filter(|filename| filename.components().count() == 1)
-        .ok_or(StorageError::InvalidFilename)?;
-
-    Ok((agent_id, filename))
+    let agent_id = req.match_info().query("agent_id");
+    let filename = req.match_info().query("filename");
+    validate_names(agent_id, filename)?;
+    Ok((agent_id.to_owned(), PathBuf::from(filename)))
 }
 
 /// Attach the object's `ETag` header to a response when the backend reported one.

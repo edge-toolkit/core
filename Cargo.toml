@@ -122,6 +122,8 @@ deno_error = "=0.7.1"
 deno_resolver = "0.91"
 httpmock = { version = "0.8", default-features = false }
 pretty_assertions = "1"
+# Without `fork` and `timeout`, which run each case in a child process and pull in rusty-fork and tempfile for it.
+proptest = { version = "1.12", default-features = false, features = ["std"] }
 # `transpile` enables on-the-fly TS transpilation (deno_node ships its own TS).
 # `hmr` makes `op_snapshot_options` use `state.try_take(...).unwrap_or_default()`
 # instead of panicking when no SnapshotOptions struct is in OpState -- without

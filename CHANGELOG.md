@@ -269,6 +269,10 @@ Changelog 1.1.0.
 
 ### Changed
 
+- **Breaking:** the storage routes answer `400` for an agent id that `edge_toolkit::ws_server::is_valid_agent_id`
+  refuses, as `StorageError::InvalidAgentId`, and for a filename that `et_sanitise::is_plain_name` refuses: an empty
+  or non-ASCII name, one with a space or anything else a shell would read, or one Windows reserves, such as `con`.
+  A client storing such a file renames it. `et_sanitise::is_plain_name` now refuses an empty name too.
 - **Breaking:** the OpenTelemetry crates are on 0.33 (`opentelemetry`, `opentelemetry_sdk`, `opentelemetry-otlp` and
   the rest of the family) and `tracing-opentelemetry` on 0.34. `et-otlp`'s `OtelHandles` providers are now the 0.33
   types, so a consumer that touches them moves its own OpenTelemetry dependencies to 0.33.
@@ -406,6 +410,9 @@ Changelog 1.1.0.
 
 ### Fixed
 
+- `et_sanitise::is_quotable_path` refuses a path ending in `\` or holding `\\`, which a double-quoted shell string
+  does not read back as written, so `et-cli` refuses such a scenario or module directory rather than generating a
+  command that names another path or does not parse.
 - **Breaking:** an `et-connect` naming another agent id on a connection that already holds one is answered with
   `et-invalid`, and the connection keeps its id. The hub used to take the second id while the first kept the
   connection's session, so messages for the first agent reached the second, and closing the connection left the
