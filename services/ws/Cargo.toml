@@ -24,6 +24,14 @@ name = "config"
 required-features = ["std"]
 
 [[test]]
+name = "directory_model"
+required-features = ["std"]
+
+[[test]]
+name = "hub_model"
+required-features = ["std"]
+
+[[test]]
 name = "load_registry"
 required-features = ["std"]
 
@@ -108,6 +116,7 @@ futures-util.workspace = true
 picoserve = { workspace = true, features = ["tokio"] }
 pretty_assertions.workspace = true
 serde-env.workspace = true
+stateright.workspace = true
 tempfile.workspace = true
 test-log.workspace = true
 tokio = { workspace = true, features = ["macros", "net", "rt", "time"] }

@@ -249,7 +249,7 @@ impl<S: Clone + Send + 'static> Link<S> {
         self.retention
     }
 
-    /// Take `requested_id`, or a fresh id, in `registry`.
+    /// Take `requested_id` in `registry`; failing that, the id this connection already holds, or else a fresh one.
     pub fn connect<T>(
         &mut self,
         registry: &AgentRegistry<S>,
@@ -263,6 +263,7 @@ impl<S: Clone + Send + 'static> Link<S> {
             "Connect message: requested_agent_id={:?} client_ip={}",
             requested_id, self.client_ip,
         );
+        let requested_id = requested_id.or_else(|| self.agent_id.clone());
         let (assigned_id, status) = self.assign(registry, requested_id, stamps);
         info!(
             "Agent {} status {:?}connected from IP {}",
@@ -336,6 +337,22 @@ impl<S: Clone + Send + 'static> Link<S> {
         Ok(from_agent_id)
     }
 
+    /// Whether this connection may connect as `requested_id`, or the refusal when it already holds another agent id.
+    ///
+    /// A connection holds one agent. Were it to take a second id, the first id's record would keep this connection's
+    /// session, so messages for the first agent would reach the second, and closing the connection would release only
+    /// the second, leaving the first connected to a session that is gone. Connecting again as the id it holds, as an
+    /// agent repeating its connect does, is allowed, and so is a connect asking for no id, which [`Link::connect`]
+    /// answers with the id held -- one a relay client was given by its first unrecognised frame, say.
+    pub fn connectable(&self, requested_id: Option<&str>) -> Result<(), Refusal> {
+        match (self.agent_id.as_deref(), requested_id) {
+            (Some(held), Some(requested)) if held != requested => Err(Refusal(
+                "a connection holds one agent id; connect as another agent on a connection of its own",
+            )),
+            _ => Ok(()),
+        }
+    }
+
     /// The agent acknowledging a message, or the refusal when it has not connected.
     pub fn acknowledger(&self) -> Result<String, Refusal> {
         self.agent_id
@@ -369,15 +386,18 @@ impl<S: Clone + Send + 'static> Link<S> {
         T: Stamps,
     {
         match message {
-            ClientMessage::Connect { agent_id } => {
-                let (assigned_id, status) = self.connect(registry, agent_id, stamps);
-                let mut routing = Routing::reply(self.connect_ack(assigned_id.clone(), status));
-                routing
-                    .replies
-                    .extend(self.pending_replies(registry.pending_messages_for(&assigned_id)));
-                routing.shared.push(Shared::Joined { agent_id: assigned_id });
-                routing
-            }
+            ClientMessage::Connect { agent_id } => match self.connectable(agent_id.as_deref()) {
+                Ok(()) => {
+                    let (assigned_id, status) = self.connect(registry, agent_id, stamps);
+                    let mut routing = Routing::reply(self.connect_ack(assigned_id.clone(), status));
+                    routing
+                        .replies
+                        .extend(self.pending_replies(registry.pending_messages_for(&assigned_id)));
+                    routing.shared.push(Shared::Joined { agent_id: assigned_id });
+                    routing
+                }
+                Err(refusal) => Routing::reply(refusal.reply()),
+            },
             ClientMessage::Alive { timestamp } => {
                 info!("Alive message from client {} at {}", self.current_agent_id(), timestamp);
                 Routing::reply(ServerMessage::Response {

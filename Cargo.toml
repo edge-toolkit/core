@@ -345,6 +345,8 @@ shlex = "2"
 # NASA JPL's Wasm 1.0 interpreter, which et-ws-wasi-runner runs core modules on.
 spacewasm = { version = "0.7", default-features = false }
 spin = { version = "0.12", default-features = false, features = ["spin_mutex"] }
+# The model checker the hub's routing core is explored with, every interleaving of its agents' frames.
+stateright = "0.31"
 static_cell = "2"
 strum = { version = "0.28", features = ["derive"] }
 subtle = "2.6"
@@ -449,8 +451,10 @@ unnameable_types = "allow"
 redundant_imports = "deny"
 redundant_lifetimes = "deny"
 trivial_numeric_casts = "deny"
-# Declares the wasm coverage tasks' RUSTFLAGS cfg, the one cfg cargo does not set itself.
-unexpected_cfgs = { level = "deny", check-cfg = ["cfg(wasm_bindgen_unstable_test_coverage)"] }
+# Declares the cfgs cargo does not set itself.
+# They are the wasm coverage tasks' RUSTFLAGS one, and `kani`, which cargo-kani sets on the proofs under
+# `<crate>/tests/`.
+unexpected_cfgs = { level = "deny", check-cfg = ["cfg(kani)", "cfg(wasm_bindgen_unstable_test_coverage)"] }
 # raises an error on unmet expect statements so they are easily found and fixed
 unfulfilled_lint_expectations = "deny"
 unsafe_attr_outside_unsafe = "deny"
@@ -592,6 +596,10 @@ ignore = [
   # Archived upstream at rust-lang/cfg-if, and the newer release the scanner points at is archived too.
   # 1.0.4 is current, and the crate is a leaf of most of the graph; there is nothing to move to.
   "cfg-if",
+  # Archived upstream at frewsxcv/rust-chunked-transfer; 1.5.0 is its last release.
+  # Pulled only by tiny_http, which stateright always depends on for its model explorer UI, so it is in no build but
+  # et-ws-service's tests.
+  "chunked_transfer",
   # Unmaintained upstream at dajoha/color-print.
   # Pulled by deno_node via color-print.
   "color-print-proc-macro",
@@ -726,6 +734,11 @@ ignore = [
   # Both versions are pulled transitively -- 0.9.9 via lazy_static, 0.10.1 via crc-fast (object_store) -- so
   # neither can be bumped out to a maintained release.
   "spin",
+  # Upstream stateright/stateright has had no commit since 2025-07-27.
+  # 0.31.0, its newest release, still requires rand ^0.9. A dev-dependency of et-ws-service only, the model checker
+  # its hub_model test runs; no Rust model checker with an active upstream checks a model written against the real
+  # code the same way.
+  "stateright",
   # Unmaintained upstream at dalek-cryptography/subtle.
   "subtle",
   # Unmaintained upstream at hucsmn/suffix_array; its `bincode` requirement lags the latest release.
@@ -743,6 +756,10 @@ ignore = [
   # Declared repository alacritty/vte is a single-crate repo with no `utf8parse` member.
   # The crate is effectively orphaned upstream.
   "utf8parse",
+  # A false positive: moved out of bytecodealliance/wasmtime into bytecodealliance/wasmtime-wasi-nn on 2026-12-07.
+  # That move, wasmtime #15590, left the declared repository without it, so cargo-unmaintained reports "not in" for a
+  # maintained crate. Delete this entry once a release declares the new repository.
+  "wasmtime-wasi-nn",
   # Unmaintained upstream at daxpedda/web-time.
   "web-time",
   # Not in declared repo (gfx-rs/wgpu): a per-platform helper crate from the wgpu monorepo.

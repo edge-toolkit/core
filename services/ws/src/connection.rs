@@ -104,10 +104,25 @@ impl Connection {
     /// Place `agent_id` on this hub in the shared directory, taking it over from any hub that held it before.
     ///
     /// A failure is logged rather than refused: the agent is still served by this hub, only unreachable from others.
+    /// Nothing is written once another connection here has displaced this one: that one announces in its turn.
     #[cfg(feature = "nats")]
     async fn announce(&self, nats: &NatsBackplane, agent_id: &str) {
-        if let Err(error) = nats.announce(agent_id, self.link.client_ip()).await {
+        let current = || {
+            self.registry
+                .agent_session(agent_id)
+                .is_some_and(|session| session.same_channel(self.link.session()))
+        };
+        if let Err(error) = nats.announce_if(agent_id, self.link.client_ip(), current).await {
             error!("Failed to announce agent {agent_id} on the backplane: {error}");
+        }
+    }
+
+    /// Mark `agent_id` disconnected in the shared directory, unless a connection on this hub holds it.
+    #[cfg(feature = "nats")]
+    async fn withdraw(&self, nats: &NatsBackplane, agent_id: &str) {
+        let held_here = || self.registry.agent_session(agent_id).is_some();
+        if let Err(error) = nats.withdraw_unless(agent_id, held_here).await {
+            warn!("Failed to withdraw agent {agent_id} from the backplane: {error}");
         }
     }
 
@@ -123,6 +138,10 @@ impl Connection {
     async fn route_via_backplane(&mut self, nats: &NatsBackplane, message: ClientMessage) {
         match message {
             ClientMessage::Connect { agent_id } => {
+                if let Err(refusal) = self.link.connectable(agent_id.as_deref()) {
+                    self.send_json(&refusal.reply()).await;
+                    return;
+                }
                 let (assigned_id, status) = self.link.connect(&self.registry, agent_id, &mut SystemStamps);
                 // Before the ack, so an agent that has been acked is already reachable from every hub.
                 self.announce(nats, &assigned_id).await;
@@ -583,11 +602,8 @@ impl Connection {
             .link
             .release(&self.registry, &|session| session.same_channel(self.link.session()));
         #[cfg(feature = "nats")]
-        if was_current
-            && let Backplane::Nats(nats) = &self.backplane
-            && let Err(error) = nats.withdraw(agent_id).await
-        {
-            warn!("Failed to withdraw agent {agent_id} from the backplane: {error}");
+        if was_current && let Backplane::Nats(nats) = &self.backplane {
+            self.withdraw(nats, agent_id).await;
         }
         info!(
             "Agent {} disconnected; last known IP {}",

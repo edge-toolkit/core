@@ -404,6 +404,21 @@ Changelog 1.1.0.
   and `HEAD` handlers, like `PUT`, now take the agent registry and are generic over its session type, so an app
   serving them must register an `AgentRegistry`.
 
+### Fixed
+
+- **Breaking:** an `et-connect` naming another agent id on a connection that already holds one is answered with
+  `et-invalid`, and the connection keeps its id. The hub used to take the second id while the first kept the
+  connection's session, so messages for the first agent reached the second, and closing the connection left the
+  first connected. An `et-connect` naming no id on such a connection is answered with the id it holds rather than a
+  fresh one. An agent that needs another id opens a connection for it. `hub::Link::connectable` gives the refusal.
+- A connection that closes after another on the same hub took its agent over no longer marks that agent disconnected
+  in the backplane's directory when the agent has reclaimed it meanwhile, so direct messages for it are delivered
+  rather than queued. Nor does a connection displaced while its announcement is in flight write it afterwards, which
+  left the directory listing the agent as connected after its new connection closed, or replaced the entry of the hub
+  the agent had moved to. `et-hub-backplane` gains `NatsBackplane::withdraw_unless`, which leaves the agent connected
+  while the hub says one of its connections still holds it, and `NatsBackplane::announce_if`, which writes only while
+  the hub says the announcing connection still holds it.
+
 ## [0.3.0] - 2026-10-15
 
 ### Changed

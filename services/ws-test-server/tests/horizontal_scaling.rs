@@ -263,6 +263,28 @@ async fn every_hub_lists_the_agents_of_every_hub() {
 }
 
 #[test_log::test(tokio::test(flavor = "multi_thread", worker_threads = 2))]
+async fn a_connection_holding_an_agent_id_cannot_take_another() {
+    let cluster = cluster(1);
+    let [(mut alice, alice_id)] = <[_; 1]>::try_from(one_agent_per_hub(&cluster).await).unwrap();
+
+    send_json(
+        &mut alice,
+        &serde_json::json!({"type": "et-connect", "agent_id": "agent-other"}),
+    )
+    .await;
+    assert_eq!(
+        next_invalid(&mut alice).await,
+        "a connection holds one agent id; connect as another agent on a connection of its own",
+    );
+    let ids = roster(&mut alice)
+        .await
+        .into_iter()
+        .map(|agent| agent.agent_id)
+        .collect::<Vec<_>>();
+    assert_eq!(ids, [alice_id]);
+}
+
+#[test_log::test(tokio::test(flavor = "multi_thread", worker_threads = 2))]
 async fn a_direct_message_and_its_ack_cross_between_hubs() {
     let cluster = cluster(2);
     let [(mut alice, alice_id), (mut bob, bob_id)] = <[_; 2]>::try_from(one_agent_per_hub(&cluster).await).unwrap();

@@ -99,12 +99,12 @@ deny contains msg if {
 second_tier_platform := {"linux/arm64", "macos/x64"}
 
 # cargo:action-validator has no aqua/github Windows build, so config.windows.toml installs it via cargo.
-# cargo-binstall pulls the cargo-quickinstall x86_64-pc-windows-msvc prebuilt (verified present), routed via
-# the msvc install_env there -- a prebuilt fetch, not a source build.
+# cargo-binstall fetches its cargo-quickinstall x86_64-pc-windows-msvc prebuilt via the msvc install_env: no build.
 allowed_cargo_no_prebuilt := {
 	"cargo:action-validator",
 	"cargo:cargo-expand",
 	"cargo:dart-typegen",
+	"cargo:kani-verifier",
 	"cargo:open",
 	"cargo:wasm-opt",
 }
@@ -259,9 +259,10 @@ allowed_os_scoped_tool := {
 	"cargo:dart-typegen",
 	# cargo:wasm-opt: gnullvm source-build fails, so os-scoped off Windows (msvc override in config.windows.toml).
 	"cargo:wasm-opt",
+	# cargo:kani-verifier: Kani has no Windows build; cargo-quickinstall has a prebuilt for each Linux and macOS target.
+	"cargo:kani-verifier",
 	# github:mstorsjo/llvm-mingw: its clang-tidy analyzes the Windows-only mingw-shim C.
-	# config.zig.toml os-scopes it to linux/macos (the check hosts that lack it); on Windows config.windows.toml's
-	# own llvm-mingw is reused via auto_env.
+	# config.zig.toml scopes it to linux/macos, the check hosts lacking it; Windows reuses its own via auto_env.
 	"github:mstorsjo/llvm-mingw",
 	# conda:clang: a wasm-capable LLVM clang for the wasm-coverage builds (minicov's C profiler runtime).
 	# config.coverage.toml scopes it to linux/macos, the only hosts the wasm coverage runs on.

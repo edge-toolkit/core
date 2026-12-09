@@ -360,6 +360,34 @@ fn a_binary_relay_reaches_every_other_agent_as_binary() {
 }
 
 #[test]
+fn a_link_holding_an_agent_id_may_repeat_its_connect_but_take_no_other() {
+    let registry = AgentRegistry::<String>::default();
+    let mut stamps = Counter::default();
+    let mut link = connected(&registry, "a", &mut stamps);
+
+    let other = ClientMessage::Connect {
+        agent_id: Some("b".to_owned()),
+    };
+    let routing = link.route(&registry, other, &mut stamps);
+    assert!(routing.shared.is_empty());
+    assert_eq!(
+        refusal_of(&only_reply(routing)),
+        "a connection holds one agent id; connect as another agent on a connection of its own",
+    );
+    assert_eq!(link.agent_id(), Some("a"));
+    assert_eq!(registry.agent_session("b"), None);
+
+    for again in [Some("a".to_owned()), None] {
+        let routing = link.route(&registry, ClientMessage::Connect { agent_id: again }, &mut stamps);
+        assert!(matches!(
+            only_reply(routing),
+            ServerMessage::ConnectAck { agent_id, status: ConnectStatus::Reconnected } if agent_id == "a",
+        ));
+    }
+    assert_eq!(registry.list_agents().len(), 1);
+}
+
+#[test]
 fn a_displaced_link_cannot_release_its_replacement() {
     let registry = AgentRegistry::<String>::default();
     let mut stamps = Counter::default();

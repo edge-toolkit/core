@@ -314,8 +314,10 @@ impl Scanner {
     }
 }
 
-/// What the bytes at the decoder's cursor start with.
-enum Parse {
+/// What the bytes at a decoder's cursor start with, as [`parse`] reads them.
+#[derive(Debug)]
+#[non_exhaustive]
+pub enum Parse {
     /// A whole packet, and how many bytes it took.
     Packet(Packet, usize),
     /// That many bytes before the next header, which belong to no packet.
@@ -326,12 +328,12 @@ enum Parse {
     Incomplete,
 }
 
-/// What `bytes` start with.
-#[expect(
-    clippy::single_call_fn,
-    reason = "the decoder's parse of one packet, kept apart from its buffering"
-)]
-fn parse(bytes: &[u8]) -> Parse {
+/// What `bytes` start with: the one step a [`Decoder`] repeats at its cursor, without the buffering around it.
+///
+/// More bytes after these never change a [`Parse::Packet`] or [`Parse::Corrupt`], and only lengthen a
+/// [`Parse::Noise`], which is what lets a decoder take its input in chunks of any size.
+#[must_use]
+pub fn parse(bytes: &[u8]) -> Parse {
     let Some(start) = bytes.windows(SYNC.len()).position(|pair| pair == SYNC) else {
         // A last byte that could be the first of a header is kept until the next byte says whether it is.
         let noise = bytes.len().saturating_sub(usize::from(bytes.ends_with(&[SYNC_FIRST])));
