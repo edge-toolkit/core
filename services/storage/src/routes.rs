@@ -73,10 +73,11 @@ fn agent_and_filename(req: &HttpRequest, blocklist: &IpBlocklist) -> Result<(Str
         warn!("Refused a storage request from blocked IP {}", peer.ip());
         return Err(StorageError::Blocked);
     }
-    let agent_id = req.match_info().query("agent_id");
-    let filename = req.match_info().query("filename");
-    let filename = validate_names(agent_id, filename)?;
-    Ok((agent_id.to_owned(), filename))
+    // Decoded once, in full: `match_info` keeps a `%`, `/` or `+` percent-encoded, so `model%2Bcpu.json` would reach
+    // validation with a `%` in it and be refused. A decoded separator is still refused there.
+    let (agent_id, filename): (String, String) = req.match_info().load()?;
+    let filename = validate_names(&agent_id, &filename)?;
+    Ok((agent_id, filename))
 }
 
 /// Attach the object's `ETag` header to a response when the backend reported one.

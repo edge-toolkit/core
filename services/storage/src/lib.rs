@@ -116,6 +116,11 @@ pub enum StorageError {
     #[response(status = 400, reason = "BAD_REQUEST")]
     InvalidAgentId,
 
+    /// The request path's `{agent_id}` and `{filename}` could not be read, which a storage route never routes.
+    #[error("invalid storage path")]
+    #[response(status = 400, reason = "BAD_REQUEST")]
+    InvalidPath(#[from] serde::de::value::Error),
+
     #[error("client address blocked")]
     #[response(status = 403, reason = "FORBIDDEN")]
     Blocked,

@@ -7055,6 +7055,7 @@ dependencies = [
  "et-ws-wasi-runner",
  "fs-err",
  "futures-util",
+ "httpmock",
  "libc",
  "ort",
  "pretty_assertions",

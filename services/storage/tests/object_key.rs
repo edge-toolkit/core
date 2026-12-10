@@ -15,7 +15,9 @@ use proptest::prelude::{Strategy, any, prop_oneof, proptest};
 /// An agent id as an agent would choose one.
 const PLAIN_AGENT_ID: &str = "[A-Za-z0-9_-][A-Za-z0-9._-]{0,15}";
 /// A filename as a module would choose one.
-const PLAIN_FILENAME: &str = "[A-Za-z0-9_][A-Za-z0-9_-]{0,11}\\.[a-z]{1,4}";
+///
+/// Its fixed `file` prefix keeps every stem off the names Windows reserves, such as `con` or `nul`, which are refused.
+const PLAIN_FILENAME: &str = "file[A-Za-z0-9_-]{0,8}\\.[a-z]{1,4}";
 
 /// The key a request naming `agent_id` and `filename` reaches, once the names have passed validation.
 fn object_key(agent_id: &str, filename: &str) -> Result<Path, StorageError> {

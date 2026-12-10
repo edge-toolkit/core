@@ -284,7 +284,10 @@ async fn storage_worker(http_base: String, mut rx: mpsc::UnboundedReceiver<Stora
                             Ok(bytes) => Ok(Some(bytes)),
                             Err(source) => Err(StorageError::get(&agent_id, &key, format!("reading body: {source}"))),
                         },
-                        Err(et_rest_client::Error::ErrorResponse(_)) => Ok(None),
+                        // Only a 404 is "no such key"; the 400 of a refused name and the 403 are errors.
+                        Err(et_rest_client::Error::ErrorResponse(response)) if response.status().as_u16() == 404 => {
+                            Ok(None)
+                        }
                         Err(source) => Err(StorageError::get(&agent_id, &key, source.to_string())),
                     },
                     Err(source) => Err(StorageError::get(&agent_id, &key, source.to_string())),

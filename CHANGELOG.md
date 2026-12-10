@@ -273,7 +273,9 @@ Changelog 1.1.0.
 - **Breaking:** the storage routes answer `400` for an agent id that `edge_toolkit::ws_server::is_valid_agent_id`
   refuses, as `StorageError::InvalidAgentId`, and for a filename that is not an `et_path::Filename`: an empty or
   non-ASCII name, one with a space or anything else a shell would read, or one Windows reserves, such as `con`.
-  A client storing such a file renames it. `et_sanitise::is_plain_name` now refuses an empty name, and a `]`, too.
+  A client storing such a file renames it. Both names are percent-decoded once before they are checked, so
+  `model%2Bcpu.json` is stored as `model+cpu.json` rather than under its encoded spelling, and a `%2F` is refused.
+  `et_sanitise::is_plain_name` now refuses an empty name, and a `]`, too.
   `et_storage_service::routes::validate_names` returns the `Filename`, which `object_path` now takes, and
   `StorageError::InvalidFilename` carries the `et_path::FilenameError`. The REST spec types the storage routes'
   `filename` as a `Filename` schema, so `et-rest-client`'s `get_file`, `put_file` and `head_file` take a
