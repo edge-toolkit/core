@@ -87,6 +87,8 @@ enum Exchange {
     TextJson(&'static str, fn(&serde_json::Value) -> Result<(), Box<dyn Error>>),
     /// Send `key` while nothing is stored, then `key\0value`, then `key`; expect an empty reply, then `value`.
     StoragePutGet { key: &'static str, value: &'static [u8] },
+    /// Send `key`, which the hub's storage refuses; expect the reply to be the error the module was raised.
+    StorageGetRefused(&'static str),
     /// Send `[count]`; expect exactly `count` one-byte frames `0..count`.
     Fanout(u8),
     /// Send the bytes as a binary frame; expect the same bytes back.
@@ -104,6 +106,8 @@ enum Exchange {
     Gate::Always,
     Exchange::StoragePutGet { key: "hello.txt", value: b"a quick brown fox jumps over the lazy dog" }
 )]
+// `nul.txt` fits the client's `Filename` pattern, which cannot tell reserved names, so storage answers `400`.
+#[case::storage_refused("storage_pingpong", Gate::Always, Exchange::StorageGetRefused("nul.txt"))]
 #[case::fanout("fanout", Gate::Always, Exchange::Fanout(5))]
 // cowsay reuses echo's Exchange: the payload must round-trip *and* carry the cow's `^__^`,
 // proving the module imported the mise-provided cowsay and rendered our input.
@@ -425,6 +429,24 @@ async fn exchange_storage_put_get(control: &mut ControlSocket, key: &str, value:
     Ok(())
 }
 
+/// Read `key`, which storage refuses, and require the module's reply to be the error its `get` raised.
+///
+/// An empty reply would be a refused name read back as a missing one, which hides why a later write of it fails.
+#[expect(
+    clippy::single_call_fn,
+    reason = "one Exchange variant's protocol; kept separate so run_exchange stays a dispatcher"
+)]
+async fn exchange_storage_get_refused(control: &mut ControlSocket, key: &str) -> Result<(), Box<dyn Error>> {
+    control
+        .send(tungstenite::Message::binary(key.as_bytes().to_vec()))
+        .await?;
+    let reply = drain_binary(control).await?;
+    if !reply.starts_with(b"error: ") {
+        return Err(format!("key {key:?} read back {reply:?} rather than the error storage refused it with").into());
+    }
+    Ok(())
+}
+
 /// Send `[count]` and require exactly `count` one-byte frames numbered `0..count`.
 #[expect(
     clippy::single_call_fn,
@@ -464,6 +486,7 @@ async fn run_exchange(control: &mut ControlSocket, exchange: &Exchange) -> Resul
         Exchange::TextContains { send, extra } => exchange_text_contains(control, send, extra).await,
         Exchange::TextJson(payload, check) => exchange_text_json(control, payload, *check).await,
         Exchange::StoragePutGet { key, value } => exchange_storage_put_get(control, key, value).await,
+        Exchange::StorageGetRefused(key) => exchange_storage_get_refused(control, key).await,
         Exchange::Fanout(count) => exchange_fanout(control, *count).await,
         Exchange::BinaryEcho(frame) => exchange_binary_echo(control, frame).await,
     }
