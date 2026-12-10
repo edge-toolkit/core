@@ -43,11 +43,11 @@ impl Host for HostState {
 /// When the hub could not be reached, or refused the request.
 pub async fn bucket_get(rest: &et_rest_client::Client, bucket: &Bucket, key: &str) -> Result<Option<Vec<u8>>, Error> {
     match bucket {
-        Bucket::Storage { agent_id } => match rest.get_file(agent_id, key).await {
+        Bucket::Storage { agent_id } => match rest.get_file(agent_id, &key.parse()?).await {
             Ok(response) => Ok(Some(collect_stream(response.into_inner()).await?)),
-            // The OpenAPI spec gives the endpoint a 404 variant, so progenitor surfaces "no such key" as
-            // `Error::ErrorResponse`.
-            Err(et_rest_client::Error::ErrorResponse(_)) => Ok(None),
+            // The spec gives the endpoint its 400, 403 and 404 as `Error::ErrorResponse`, and only a 404 is "no such
+            // key": a name the hub refuses, or a bucket it will not serve, is an error the guest has to see.
+            Err(et_rest_client::Error::ErrorResponse(response)) if response.status().as_u16() == 404 => Ok(None),
             Err(e) => Err(Error::Other(format!("GET {key}: {e}"))),
         },
         // Off the typed call, which would percent-encode the module name as one path segment. A module
@@ -79,7 +79,7 @@ pub async fn bucket_set(
     let Bucket::Storage { agent_id } = bucket else {
         return Err(Error::AccessDenied);
     };
-    let _response = rest.put_file(agent_id, key, value).await?;
+    let _response = rest.put_file(agent_id, &key.parse()?, value).await?;
     Ok(())
 }
 

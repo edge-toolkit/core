@@ -39,6 +39,10 @@ name = "board_net"
 required-features = ["board", "precompile", "std"]
 
 [[test]]
+name = "bucket_get"
+required-features = ["std"]
+
+[[test]]
 name = "core_module"
 required-features = ["core-modules", "std"]
 
@@ -203,10 +207,12 @@ critical-section = { workspace = true, features = ["std"] }
 et-gpu-probe = { workspace = true, features = ["registry"] }
 et-gpu-probe-server.workspace = true
 et-org.workspace = true
+et-rest-client = { workspace = true, features = ["mock"] }
 et-test-helpers.workspace = true
 et-test-otlp.workspace = true
 et-ws-test-server.workspace = true
 et-ws-wasi-runner = { workspace = true, features = ["board", "precompile"] }
+httpmock.workspace = true
 pretty_assertions.workspace = true
 reqwest = { workspace = true, features = ["blocking"] }
 retry.workspace = true

@@ -57,15 +57,16 @@ pub async fn run() -> Result<(), JsValue> {
     let msg = format!("data1: storing data to /storage/{agent_id}/{filename}");
     log(&msg);
     set_module_status(&msg)?;
+    let key = filename.parse().js_context("invalid filename")?;
     let _put_response = rest
-        .put_file(&agent_id, filename, test_content.clone())
+        .put_file(&agent_id, &key, test_content.clone())
         .await
         .js_context("PUT failed")?;
 
     let msg = format!("data1: fetching data from /storage/{agent_id}/{filename}");
     log(&msg);
     set_module_status(&msg)?;
-    let response = rest.get_file(&agent_id, filename).await.js_context("GET failed")?;
+    let response = rest.get_file(&agent_id, &key).await.js_context("GET failed")?;
     let retrieved_bytes = collect_stream(response.into_inner()).await?;
     let retrieved_content = String::from_utf8(retrieved_bytes).js_context("non-UTF-8 body")?;
 

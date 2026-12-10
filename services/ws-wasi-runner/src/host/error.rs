@@ -21,6 +21,13 @@ impl From<et_rest_client::Error<()>> for KvError {
     }
 }
 
+/// A key that is no filename the hub's storage takes.
+impl From<et_rest_client::types::error::ConversionError> for KvError {
+    fn from(err: et_rest_client::types::error::ConversionError) -> Self {
+        Self::Other(err.to_string())
+    }
+}
+
 /// Maps a `tokio_tungstenite::tungstenite::Error` into a typed `WsError`.
 ///
 /// Specialised to `tungstenite::Error` so the variant carries through:

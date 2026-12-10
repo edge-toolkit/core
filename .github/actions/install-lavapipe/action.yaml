@@ -4,8 +4,42 @@ description: Install Mesa's lavapipe Vulkan driver on Linux for WebGPU w/o GPU.
 runs:
   using: composite
   steps:
+    # Adds the Ubuntu archive back to apt's sources when the runner image left it out.
+    #
+    # The ubuntu-26.04 image 20261207.23.1 lists no Ubuntu archive among its apt sources, only packages.microsoft.com,
+    # so the install fails with
+    #   E: Package 'mesa-vulkan-drivers' has no installation candidate
+    # while 20261129.15.1 fetches from azure.archive.ubuntu.com. Seen on
+    # https://github.com/edge-toolkit/core/actions/runs/48477934066/job/148918009734 at commit
+    # https://github.com/edge-toolkit/core/commit/c4f364add254dcc062864a2b7a8cec1cb4826467. The sources name the
+    # runner's own release and architecture, and an image that lists the archive is left as it is.
     - name: Install mesa-vulkan-drivers
       shell: bash --noprofile --norc -euo pipefail {0}
       run: |
         sudo apt-get update
+        if ! apt-cache show mesa-vulkan-drivers >/dev/null 2>&1; then
+          . /etc/os-release
+          if [ "$(dpkg --print-architecture)" = amd64 ]; then
+            archive=http://archive.ubuntu.com/ubuntu
+            security=http://security.ubuntu.com/ubuntu
+          else
+            archive=http://ports.ubuntu.com/ubuntu-ports
+            security=$archive
+          fi
+          keyring=/usr/share/keyrings/ubuntu-archive-keyring.gpg
+          sudo tee /etc/apt/sources.list.d/ubuntu-archive.sources <<EOF
+        Types: deb
+        URIs: $archive
+        Suites: $VERSION_CODENAME $VERSION_CODENAME-updates $VERSION_CODENAME-backports
+        Components: main universe
+        Signed-By: $keyring
+
+        Types: deb
+        URIs: $security
+        Suites: $VERSION_CODENAME-security
+        Components: main universe
+        Signed-By: $keyring
+        EOF
+          sudo apt-get update
+        fi
         sudo apt-get install -y --no-install-recommends mesa-vulkan-drivers

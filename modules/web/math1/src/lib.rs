@@ -84,7 +84,10 @@ pub async fn run() -> Result<(), JsValue> {
     // same ws-server that owns its storage, so an empty base URL (relative paths) is what we want.
     let rest = et_rest_client::Client::new("");
     let response = rest
-        .get_file(&pointer.bucket, &pointer.filename)
+        .get_file(
+            &pointer.bucket,
+            &pointer.filename.parse().js_context("invalid input filename")?,
+        )
         .await
         .js_context("input GET failed")?;
     let input_bytes = collect_stream(response.into_inner()).await?;
@@ -104,7 +107,11 @@ pub async fn run() -> Result<(), JsValue> {
     set_module_status(&msg)?;
 
     let _put_response = rest
-        .put_file(&agent_id, OUTPUT_FILENAME, output_json("math1", model))
+        .put_file(
+            &agent_id,
+            &OUTPUT_FILENAME.parse().js_context("invalid output filename")?,
+            output_json("math1", model),
+        )
         .await
         .js_context("output PUT failed")?;
     let msg = format!("math1: stored the global model to /storage/{agent_id}/{OUTPUT_FILENAME}");

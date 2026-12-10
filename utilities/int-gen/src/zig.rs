@@ -96,6 +96,13 @@ const INLINE_FETCH_BLOCK_PATTERN: &str = r#"(?s)requestBody;.*?"([^"]+)".*?Metho
 /// deterministic across runs of the same binary.
 const GENERATED_TIMESTAMP_PATTERN: &str = r" on \d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2} UTC";
 
+/// A `{any}` placeholder in a request URI's `print`.
+///
+/// openapi2zig writes one for a path parameter whose schema is a `$ref`, such as a `Filename`. Every such parameter
+/// still reaches the function as a `[]const u8`, and `{any}` prints one as a list of byte values, so the request goes
+/// to a path made of numbers. [`rewrite`] puts `{s}` back, which prints it as the text it is.
+const URI_ANY_PLACEHOLDER_PATTERN: &str = r#"(uri_buf\.writer\.print\("[^"\n]*)\{any\}"#;
+
 /// Return `true` if the `openapi2zig` binary is on `PATH`.
 ///
 /// Upstream doesn't publish a `linux/arm64` release (see `.mise/config.zig.toml`).
@@ -150,7 +157,8 @@ fn rewrite(source: &str) -> Result<String, Error> {
     let out = replace_fn_body(source, SHARED_REQUEST_FN, REQUEST_RAW_BODY)?;
     let out = replace_fn_body(&out, EXTRA_HEADERS_REQUEST_FN, REQUEST_RAW_EXTRA_HEADERS_BODY)?;
     let out = replace_method_body(&out, CLIENT_STRUCT, "deinit", CLIENT_DEINIT_BODY)?;
-    let mut out = reroute_inline_binary_ops(&out)?;
+    let out = reroute_inline_binary_ops(&out)?;
+    let mut out = format_uri_parameters_as_text(&out)?;
     if out.contains("client.http.fetch") {
         return Err(Error::ZigCodegen(
             concat!(
@@ -163,6 +171,22 @@ fn rewrite(source: &str) -> Result<String, Error> {
     out.push_str(JS_REST_REQUEST_EXTERN);
     // Strip openapi2zig's volatile header timestamp so the committed client stays byte-identical across regens.
     let out = Regex::new(GENERATED_TIMESTAMP_PATTERN)?.replace(&out, "").into_owned();
+    Ok(out)
+}
+
+/// Return `source` with every `{any}` placeholder of a request URI's `print` written as `{s}`.
+///
+/// One pass replaces one `{any}` per `print`, so it repeats for a URI with several.
+///
+/// # Errors
+///
+/// Never in practice: only when the pattern, a constant, fails to compile.
+pub fn format_uri_parameters_as_text(source: &str) -> Result<String, Error> {
+    let uri_any = Regex::new(URI_ANY_PLACEHOLDER_PATTERN)?;
+    let mut out = source.to_owned();
+    while uri_any.is_match(&out) {
+        out = uri_any.replace_all(&out, "$1{s}").into_owned();
+    }
     Ok(out)
 }
 

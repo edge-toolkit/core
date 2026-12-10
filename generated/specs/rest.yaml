@@ -182,7 +182,7 @@ paths:
           description: Stored filename
           required: true
           schema:
-            type: string
+            $ref: "#/components/schemas/Filename"
           style: simple
       responses:
         "200":
@@ -195,6 +195,8 @@ paths:
                 type: string
           content:
             application/octet-stream: {}
+        "400":
+          description: Invalid agent id or filename
         "403":
           description: Client address blocked
         "404":
@@ -217,10 +219,10 @@ paths:
           style: simple
         - in: path
           name: filename
-          description: Single-segment filename to write
+          description: Filename to write
           required: true
           schema:
-            type: string
+            $ref: "#/components/schemas/Filename"
           style: simple
       requestBody:
         description: Raw file bytes
@@ -245,7 +247,7 @@ paths:
               schema:
                 type: string
         "400":
-          description: Invalid filename
+          description: Invalid agent id or filename
         "403":
           description: Address blocked, agent not connected, or request not from its address
         "404":
@@ -272,7 +274,7 @@ paths:
           description: Stored filename
           required: true
           schema:
-            type: string
+            $ref: "#/components/schemas/Filename"
           style: simple
       responses:
         "200":
@@ -289,6 +291,8 @@ paths:
               style: simple
               schema:
                 type: string
+        "400":
+          description: Invalid agent id or filename
         "403":
           description: Client address blocked
         "404":
@@ -340,6 +344,10 @@ components:
       required:
         - agent_id
         - blocked_ip
+    Filename:
+      description: ASCII letters, digits, `.`, `_`, `-`, `+` and `@`; not `.`, `..` or a reserved Windows name.
+      type: string
+      pattern: ^[A-Za-z0-9._+@-]+$
     HealthResponse:
       description: |-
         Server liveness probe response.

@@ -72,7 +72,8 @@ def sync_detailed(
 
     Args:
         agent_id (str):
-        filename (str):
+        filename (str): ASCII letters, digits, `.`, `_`, `-`, `+` and `@`; not `.`, `..` or a
+            reserved Windows name.
         body (File): Phantom type used to label binary request/response bodies as
             `string`/`binary`.
 
@@ -115,7 +116,8 @@ async def asyncio_detailed(
 
     Args:
         agent_id (str):
-        filename (str):
+        filename (str): ASCII letters, digits, `.`, `_`, `-`, `+` and `@`; not `.`, `..` or a
+            reserved Windows name.
         body (File): Phantom type used to label binary request/response bodies as
             `string`/`binary`.
 

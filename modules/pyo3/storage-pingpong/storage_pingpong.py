@@ -5,7 +5,9 @@ On the first inbound binary frame, the module reads `key` (the first
 bytes of the payload up to a NUL byte) and the rest of the payload as
 the value, then calls `storage.put(key, value)`. On the second inbound
 binary frame containing just `key`, it calls `storage.get(my_agent_id,
-key)` and pushes the resulting bytes back via `send.binary(...)`.
+key)` and pushes the resulting bytes back via `send.binary(...)`, or
+`error: ` and the message when the get raises, as a name the hub
+refuses does.
 
 Used by `services/ws-pyo3-runner/tests/modules.rs` to verify the storage
 path lands bytes on the ws-server and reads them back.
@@ -42,7 +44,12 @@ def on_binary_frame(frame: bytes) -> None:
         return
 
     key = frame.decode("utf-8")
-    value = _state["storage"].get(_state["agent_id"], key)
+    try:
+        value = _state["storage"].get(_state["agent_id"], key)
+    except RuntimeError as error:
+        _state["send"].binary(b"error: " + str(error).encode("utf-8"))
+        _logger.info("refused key=%s", key)
+        return
     if value is None:
         _state["send"].binary(b"")
     else:

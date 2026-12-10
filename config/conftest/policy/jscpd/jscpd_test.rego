@@ -22,6 +22,7 @@ test_a_baseline_over_the_ceiling_is_refused if {
 	count(msgs) == 1
 	some msg in msgs
 	contains(msg, "has 381 clones, over the 380")
+	contains(msg, "declared_clones in config/conftest/policy/jscpd/jscpd.rego")
 }
 
 test_a_baseline_too_far_under_the_ceiling_is_refused if {
@@ -29,6 +30,7 @@ test_a_baseline_too_far_under_the_ceiling_is_refused if {
 	count(msgs) == 1
 	some msg in msgs
 	contains(msg, "40 under the declared 380")
+	contains(msg, "declared_clones in config/conftest/policy/jscpd/jscpd.rego")
 }
 
 test_a_ceiling_off_the_step_is_refused if {

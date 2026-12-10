@@ -40,6 +40,7 @@ WS_ADMIN_TOKEN as a bearer token."
         et_ws_service::admin::evict_agent,
     ),
     components(schemas(
+        et_path::Filename,
         et_ws_service::health::HealthResponse,
         et_ws_server::routes::BuildInfo,
         et_ws_service::admin::EvictedAgent
@@ -154,6 +155,11 @@ pub fn render_rust_client() -> Result<String, Error> {
     let body = prettyplease::unparse(&ast);
     let body = inject_wasm_baseurl_fallback(&body);
     let body = inject_retry_exec(&body);
+    // typify checks a `pattern` with `regress`, whose `find` returns an `Option` rather than an iterator, and which
+    // has no `is_match`, so `.find(..).is_none()` is no iterator search, which DeepSource RS-W1033 takes it for.
+    let pattern_check = regex::Regex::new(r"(?m)^( *)(if PATTERN\.find\(value\)\.is_none\(\))")?;
+    let pattern_skip = "${1}// skipcq: RS-W1033 -- regress's `find` gives an `Option`, not an iterator\n${1}${2}";
+    let body = pattern_check.replace_all(&body, pattern_skip);
     let body = format!("{body}\n#[cfg(feature = \"mock\")]\npub mod mock;\n");
     // progenitor wraps each handler doc as a `/**...*/` block, immediately appending its own `Sends a METHOD request
     // to /path` line at +4 spaces; any non-empty description from the `OpenAPI` spec then leaves that following block
@@ -193,8 +199,8 @@ pub fn render_rust_mock() -> Result<String, Error> {
     let tokens = generator.httpmock(&spec, "crate")?;
     let ast = syn::parse2(tokens).unwrap();
     // progenitor interpolates each path parameter into its matcher regex unescaped, so `ip("127.0.0.1")` would also
-    // match `/blocked-ips/127x0x0x1`; escaping makes the value match only itself. Every parameter is a `&str`, so
-    // progenitor's `value.to_string()` is dropped along the way.
+    // match `/blocked-ips/127x0x0x1`; escaping makes the value match only itself. Every parameter is a `&str`, or a
+    // newtype such as `Filename` that derefs to one, so progenitor's `value.to_string()` is dropped along the way.
     let source = prettyplease::unparse(&ast).replace(", value.to_string()))", ", regex::escape(value)))");
     // A path with no parameter is still emitted as an anchored regex of a literal, which is an exact match spelled
     // the slow way, so it becomes httpmock's own exact-path matcher.
