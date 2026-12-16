@@ -4,7 +4,7 @@ description: Install Mesa's lavapipe Vulkan driver on Linux for WebGPU w/o GPU.
 runs:
   using: composite
   steps:
-    # Adds the Ubuntu archive back to apt's sources when the runner image left it out.
+    # Adds the Ubuntu archive to apt's sources when the ones the runner image has offer no mesa-vulkan-drivers.
     #
     # The ubuntu-26.04 image 20261207.23.1 lists no Ubuntu archive among its apt sources, only packages.microsoft.com,
     # so the install fails with
@@ -12,7 +12,7 @@ runs:
     # while 20261129.15.1 fetches from azure.archive.ubuntu.com. Seen on
     # https://github.com/edge-toolkit/core/actions/runs/48477934066/job/148918009734 at commit
     # https://github.com/edge-toolkit/core/commit/c4f364add254dcc062864a2b7a8cec1cb4826467. The sources name the
-    # runner's own release and architecture, and an image that lists the archive is left as it is.
+    # runner's own release and architecture.
     - name: Install mesa-vulkan-drivers
       shell: bash --noprofile --norc -euo pipefail {0}
       run: |
