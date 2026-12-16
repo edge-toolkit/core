@@ -15,6 +15,7 @@ use std::time::Duration;
 
 use actix_web::dev::ServerHandle;
 use actix_web::{App, HttpServer, web};
+use edge_toolkit::config::mise_staged_module_dirs;
 use edge_toolkit::ws::{AgentConnectionState, AgentSummary, ClientMessage, ServerMessage};
 use et_https_listener::tls;
 use et_modules_service::{ModulesConfig, configure as configure_modules};
@@ -301,6 +302,12 @@ fn spawn_hub(
 /// first, failing with `Timeout waiting for WebSocket connection` and then `assertion failed: (left == right)` on
 /// `after` in `et-ws-web-runner::modules module_rejoins_a_restarted_hub_under_the_requested_id`, at
 /// `https://github.com/edge-toolkit/core/actions/runs/47414718972/job/145327455919` (msvc).
+///
+/// What mise staged is listed here as well, and `mise_discover` turned off, since each actix worker would otherwise run
+/// `mise ls` as it starts. A hub is already accepting connections by then, so a mise that stalls leaves a runner
+/// waiting on its module's `package.json` until its own timeout, as in
+/// `Error: "module @edge-toolkit/et-ws-dart-data1 timed out after 90s"` at
+/// `https://github.com/edge-toolkit/core/actions/runs/49810680847/job/153466591678` (macos-latest).
 #[expect(
     clippy::single_call_fn,
     reason = "names the stand-in deployment's modules apart from starting the hub"
@@ -309,6 +316,10 @@ fn page_modules() -> ModulesConfig {
     static PAGE_MODULES: LazyLock<ModulesConfig> = LazyLock::new(|| {
         let mut modules_config = ModulesConfig::default();
         modules_config.root = "@edge-toolkit/et-ws-server-static".to_string();
+        modules_config.paths.extend(mise_staged_module_dirs());
+        modules_config.paths.sort();
+        modules_config.paths.dedup();
+        modules_config.mise_discover = false;
         modules_config
     });
     PAGE_MODULES.clone()

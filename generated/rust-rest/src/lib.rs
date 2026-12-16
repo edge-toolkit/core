@@ -50,6 +50,9 @@ pub mod types {
     impl ::std::str::FromStr for Filename {
         type Err = self::error::ConversionError;
         fn from_str(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+            if value.chars().count() > 255usize {
+                return Err("longer than 255 characters".into());
+            }
             static PATTERN: ::std::sync::LazyLock<::regress::Regex> =
                 ::std::sync::LazyLock::new(|| ::regress::Regex::new("^[A-Za-z0-9._+@-]*[A-Za-z0-9_+@-]$").unwrap());
             // skipcq: RS-W1033 -- regress's `find` gives an `Option`, not an iterator

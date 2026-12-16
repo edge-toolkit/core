@@ -348,6 +348,7 @@ components:
       description: ASCII letters, digits, `.`, `_`, `-`, `+` and `@`; not `.`, `..` or a reserved Windows name.
       type: string
       pattern: ^[A-Za-z0-9._+@-]*[A-Za-z0-9_+@-]$
+      maxLength: 255
     HealthResponse:
       description: |-
         Server liveness probe response.

@@ -38,13 +38,15 @@ pub struct Filename(String);
 ///
 /// The pattern asks for a last character other than `.`, which Windows drops from the end of a name, and that refuses
 /// `.` and `..` as well: a URL drops either as a path segment, so a client has to catch them before it sends one. It
-/// holds no lookahead, which many regex engines lack, so the names Windows reserves are left to the description.
+/// holds no lookahead, which many regex engines lack, so the names Windows reserves are left to the description. The
+/// length is the 255 bytes most filesystems hold a name to, which for ASCII is as many characters.
 #[cfg(feature = "openapi-spec")]
 impl utoipa::PartialSchema for Filename {
     fn schema() -> utoipa::openapi::RefOr<utoipa::openapi::schema::Schema> {
         utoipa::openapi::ObjectBuilder::new()
             .schema_type(utoipa::openapi::schema::Type::String)
             .pattern(Some("^[A-Za-z0-9._+@-]*[A-Za-z0-9_+@-]$"))
+            .max_length(Some(255))
             .description(Some(DESCRIPTION))
             .into()
     }
