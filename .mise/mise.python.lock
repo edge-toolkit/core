@@ -81,7 +81,7 @@ uv = { path = "locks/mise.python/pipx-pytest/9.2.0", digest = "sha256:f918091ff5
 version = "2.15.0"
 backend = "pipx:torch"
 specifiers = ["latest"]
-uv = { path = "locks/mise.python/pipx-torch/2.15.0", digest = "sha256:a5645dc5b514f2c31378c7fc36ae4cc8f689c72dcd969439aa995becbb31040a" }
+uv = { path = "locks/mise.python/pipx-torch/2.15.0", digest = "sha256:27c6219faf9e23080903799f182c221b1720c7e00673f4f7a88ac077cfcb6543" }
 
 [[tools.ruff]]
 version = "0.17.6"

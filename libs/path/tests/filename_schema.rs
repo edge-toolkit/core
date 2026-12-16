@@ -13,7 +13,7 @@ fn a_filename_is_a_named_string_schema_of_its_characters() {
         serde_json::to_value(Filename::schema()).unwrap(),
         json!({
             "type": "string",
-            "pattern": "^[A-Za-z0-9._+@-]+$",
+            "pattern": "^[A-Za-z0-9._+@-]*[A-Za-z0-9_+@-]$",
             "description":
                 "ASCII letters, digits, `.`, `_`, `-`, `+` and `@`; not `.`, `..` or a reserved Windows name.",
         }),

@@ -48,7 +48,7 @@ def on_binary_frame(frame: bytes) -> None:
         value = _state["storage"].get(_state["agent_id"], key)
     except RuntimeError as error:
         _state["send"].binary(b"error: " + str(error).encode("utf-8"))
-        _logger.info("refused key=%s", key)
+        _logger.info("get failed for key=%s: %s", key, error)
         return
     if value is None:
         _state["send"].binary(b"")

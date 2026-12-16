@@ -392,7 +392,6 @@ vulnerabilities:
     paths:
       - "aqua-gitleaks-gitleaks/8.30.1/gitleaks{,.exe}"
       - "aqua-k3d-io-k3d/5.9.0/k3d{,.exe}"
-      - "aqua-kubernetes-kubernetes-kubectl/1.37.3/kubectl{,.exe}"
       - "aqua-yannh-kubeconform/0.8.0/kubeconform{,.exe}"
       - "npm-oxlint-tsgolint/0.24.0~*/**/tsgolint{,.exe}"
     statement: >-
@@ -519,11 +518,22 @@ vulnerabilities:
       github.com/klauspost/compress as compiled into each release binary; fixed in 1.18.7, which none of these
       releases is built with yet.
     expired_at: 2027-01-01
+  - id: CVE-2026-116591
+    paths:
+      - "aqua-gitleaks-gitleaks/8.30.1/gitleaks{,.exe}"
+      - "aqua-k3d-io-k3d/5.9.0/k3d{,.exe}"
+      - "conftest/0.71.1/conftest{,.exe}"
+      - "crane/0.22.1/crane{,.exe}"
+      - "crane/0.22.1/gcrane{,.exe}"
+      - "crane/0.22.1/krane{,.exe}"
+    statement: >-
+      github.com/klauspost/compress as compiled into each release binary; fixed in 1.20.2, which none of these
+      releases is built with yet.
+    expired_at: 2027-01-01
   - id: CVE-2026-78661
     paths:
-      - "aqua-docker-compose/5.8.0/docker-cli-plugin-docker-compose{,.exe}"
+      - "aqua-docker-compose/5.8.1/docker-cli-plugin-docker-compose{,.exe}"
       - "aqua-k3d-io-k3d/5.9.0/k3d{,.exe}"
-      - "aqua-kubernetes-kubernetes-kubectl/1.37.3/kubectl{,.exe}"
       - "aqua-styra-inc-regal/0.43.0/regal{,.exe}"
       - "conftest/0.71.1/conftest{,.exe}"
       - "github-open-telemetry-opentelemetry-collector-releases/0.166.0/otelcol{,.exe}"
@@ -557,7 +567,6 @@ vulnerabilities:
     paths:
       - "aqua-gitleaks-gitleaks/8.30.1/gitleaks{,.exe}"
       - "aqua-k3d-io-k3d/5.9.0/k3d{,.exe}"
-      - "aqua-kubernetes-kubernetes-kubectl/1.37.3/kubectl{,.exe}"
       - "aqua-mvdan-sh/3.14.1/shfmt{,.exe}"
       - "aqua-rhysd-actionlint/1.7.12/actionlint{,.exe}"
       - "aqua-styra-inc-regal/0.43.0/regal{,.exe}"
@@ -613,9 +622,66 @@ vulnerabilities:
       the Go standard library as compiled into each release binary; fixed in 1.26.9, 1.27.2, which none of these
       releases is built with yet.
     expired_at: 2027-01-01
+  # The next five are one Go security release, so they name the same binaries, listed on the first of them.
+  - id: CVE-2026-97044
+    paths: &built-before-go-1-27-5
+      - "aqua-aquasecurity-trivy/0.77.0/trivy{,.exe}"
+      - "aqua-docker-compose/5.8.1/docker-cli-plugin-docker-compose{,.exe}"
+      - "aqua-gitleaks-gitleaks/8.30.1/gitleaks{,.exe}"
+      - "aqua-k3d-io-k3d/5.9.0/k3d{,.exe}"
+      - "aqua-kubernetes-kubernetes-kubectl/1.37.4/kubectl{,.exe}"
+      - "aqua-mvdan-sh/3.14.1/shfmt{,.exe}"
+      - "aqua-rhysd-actionlint/1.7.12/actionlint{,.exe}"
+      - "aqua-styra-inc-regal/0.43.0/regal{,.exe}"
+      - "aqua-yannh-kubeconform/0.8.0/kubeconform{,.exe}"
+      - "conftest/0.71.1/conftest{,.exe}"
+      - "crane/0.22.1/crane{,.exe}"
+      - "crane/0.22.1/gcrane{,.exe}"
+      - "crane/0.22.1/krane{,.exe}"
+      - "editorconfig-checker/4.0.2/editorconfig-checker{,.exe}"
+      - "gh/2.106.0/**/gh{,.exe}"
+      - "github-benhoyt-goawk/1.32.0/goawk{,.exe}"
+      - "github-dbohdan-recur/3.3.0/recur{,.exe}"
+      - "github-nats-io-nats-server/2.15.3/nats-server{,.exe}"
+      - "github-open-telemetry-opentelemetry-collector-releases/0.166.0/otelcol{,.exe}"
+      - "github-utkuozdemir-nvidia-gpu-exporter/1.17.0/nvidia_gpu_exporter{,.exe}"
+      - "go-github-com-noperator-jqfmt-cmd-jqfmt/0.1.0/bin/jqfmt{,.exe}"
+      - "http-pyodide/314.0.8/python.exe"
+      - "ls-lint/2.3.2/ls-lint{,.exe}"
+      - "npm-oxlint-tsgolint/0.24.0~*/**/tsgolint{,.exe}"
+      - "osv-scanner/2.7.1/osv-scanner{,.exe}"
+      - "rclone/1.76.0/rclone-v1.76.0-*/rclone{,.exe}"
+      - "yq/4.54.3/yq{,.exe}"
+    statement: >-
+      golang.org/x/net and the Go standard library as compiled into each release binary; fixed in 0.64.0 and in
+      1.26.12, 1.27.5, which none of these releases is built with yet.
+    expired_at: 2027-01-01
+  - id: CVE-2026-97047
+    paths: *built-before-go-1-27-5
+    statement: >-
+      golang.org/x/net and the Go standard library as compiled into each release binary; fixed in 0.64.0 and in
+      1.26.12, 1.27.5, which none of these releases is built with yet.
+    expired_at: 2027-01-01
+  - id: CVE-2026-97048
+    paths: *built-before-go-1-27-5
+    statement: >-
+      the Go standard library as compiled into each release binary; fixed in 1.26.12, 1.27.5, which none of these
+      releases is built with yet.
+    expired_at: 2027-01-01
+  - id: CVE-2026-97049
+    paths: *built-before-go-1-27-5
+    statement: >-
+      the Go standard library as compiled into each release binary; fixed in 1.26.12, 1.27.5, which none of these
+      releases is built with yet.
+    expired_at: 2027-01-01
+  - id: CVE-2026-97053
+    paths: *built-before-go-1-27-5
+    statement: >-
+      the Go standard library as compiled into each release binary; fixed in 1.26.12, 1.27.5, which none of these
+      releases is built with yet.
+    expired_at: 2027-01-01
   - id: CVE-2026-97054
     paths:
-      - "aqua-aquasecurity-trivy/0.76.2/trivy{,.exe}"
       - "aqua-gitleaks-gitleaks/8.30.1/gitleaks{,.exe}"
       - "aqua-k3d-io-k3d/5.9.0/k3d{,.exe}"
       - "aqua-mvdan-sh/3.14.1/shfmt{,.exe}"
@@ -719,13 +785,13 @@ vulnerabilities:
   # mcp, the Model Context Protocol SDK that semgrep installs for its `semgrep mcp` server.
   # The advisory is in the SDK's OAuth support for MCP clients over HTTP, `mcp.client.auth`, and it names servers built
   # with the SDK as not affected. Semgrep imports only the SDK's server, shared and type modules, never `mcp.client`,
-  # and the tasks here only run it as a scanner over this repository's own files. Every semgrep release, 1.186.0
+  # and the tasks here only run it as a scanner over this repository's own files. Every semgrep release, 1.189.0
   # included, pins mcp==1.29.0 exactly, so no bump clears it until https://github.com/semgrep/semgrep/pull/12057 or a
   # successor ships.
   - id: CVE-2026-115563
     paths:
       - "pipx-semgrep/1.182.0~*/**/mcp-1.29.0.dist-info/METADATA"
-      - "pipx-semgrep/1.187.0~*/**/mcp-1.29.0.dist-info/METADATA"
+      - "pipx-semgrep/1.188.0~*/**/mcp-1.29.0.dist-info/METADATA"
     statement: >-
       mcp 1.29.0; fixed in 1.30.0, 2.2.0.
     expired_at: 2027-01-01

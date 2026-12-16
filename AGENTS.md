@@ -1670,9 +1670,8 @@ An advisory takes `{ id = "<RUSTSEC/GHSA/CVE>", reason = "expires <date>" }`; a 
 takes the package-spec form `{ crate = "<name>@<version>", reason = "expires <date>" }`. Both carry the shared
 operator date every other entry uses and a comment naming the crate, the path that pulls it, the exact upstream
 blocker that makes it unavoidable, and when the entry can go. The `advisories` conftest policy date-checks both
-shapes, so a yank entry lapses on the milestone review exactly like an advisory. The worked example is `hipstr`
-0.6.0, yanked with no live `^0.6` release while the whole current Deno train pins `deno_semver = "=0.10.1"`, which
-requires it -- no upgrade or downgrade escapes it until Deno moves to `deno_semver` 0.10.2, which dropped `hipstr`.
+shapes, so a yank entry lapses on the milestone review exactly like an advisory. The worked example is the
+`hipstr@0.6.0` entry.
 
 ## Taking a crate release younger than the 7-day publish age
 

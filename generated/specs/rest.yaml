@@ -347,7 +347,7 @@ components:
     Filename:
       description: ASCII letters, digits, `.`, `_`, `-`, `+` and `@`; not `.`, `..` or a reserved Windows name.
       type: string
-      pattern: ^[A-Za-z0-9._+@-]+$
+      pattern: ^[A-Za-z0-9._+@-]*[A-Za-z0-9_+@-]$
     HealthResponse:
       description: |-
         Server liveness probe response.

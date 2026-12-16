@@ -18,6 +18,8 @@ fn a_name_that_is_not_plain_is_no_filename() {
         "",
         ".",
         "..",
+        "...",
+        "results.",
         "a/b",
         r"a\b",
         "my file.txt",

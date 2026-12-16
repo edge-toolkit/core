@@ -21,7 +21,7 @@ impl From<et_rest_client::Error<()>> for KvError {
     }
 }
 
-/// A key that is no filename the hub's storage takes.
+/// Reports a storage key that is not a valid filename.
 impl From<et_rest_client::types::error::ConversionError> for KvError {
     fn from(err: et_rest_client::types::error::ConversionError) -> Self {
         Self::Other(err.to_string())

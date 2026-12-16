@@ -51,10 +51,10 @@ pub mod types {
         type Err = self::error::ConversionError;
         fn from_str(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
             static PATTERN: ::std::sync::LazyLock<::regress::Regex> =
-                ::std::sync::LazyLock::new(|| ::regress::Regex::new("^[A-Za-z0-9._+@-]+$").unwrap());
+                ::std::sync::LazyLock::new(|| ::regress::Regex::new("^[A-Za-z0-9._+@-]*[A-Za-z0-9_+@-]$").unwrap());
             // skipcq: RS-W1033 -- regress's `find` gives an `Option`, not an iterator
             if PATTERN.find(value).is_none() {
-                return Err("doesn't match pattern \"^[A-Za-z0-9._+@-]+$\"".into());
+                return Err("doesn't match pattern \"^[A-Za-z0-9._+@-]*[A-Za-z0-9_+@-]$\"".into());
             }
             Ok(Self(value.to_string()))
         }

@@ -108,6 +108,12 @@ enum Exchange {
 )]
 // `nul.txt` fits the client's `Filename` pattern, which cannot tell reserved names, so storage answers `400`.
 #[case::storage_refused("storage_pingpong", Gate::Always, Exchange::StorageGetRefused("nul.txt"))]
+// A URL drops a `..` segment, so a request for one would ask for another path and answer `404`, as for a missing key.
+#[case::storage_parent_refused(
+    "storage_pingpong",
+    Gate::Always,
+    Exchange::StorageGetRefused(Component::ParentDir.as_os_str().to_str().unwrap())
+)]
 #[case::fanout("fanout", Gate::Always, Exchange::Fanout(5))]
 // cowsay reuses echo's Exchange: the payload must round-trip *and* carry the cow's `^__^`,
 // proving the module imported the mise-provided cowsay and rendered our input.

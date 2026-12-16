@@ -36,14 +36,15 @@ pub struct Filename(String);
 
 /// The `OpenAPI` schema of a [`Filename`]: a string of its characters, described by the rest of its rules.
 ///
-/// The pattern holds no lookahead, which the regex crate a generated Rust client checks it with lacks, so the names
-/// Windows reserves, `.` and `..` are left to the description.
+/// The pattern asks for a last character other than `.`, which Windows drops from the end of a name, and that refuses
+/// `.` and `..` as well: a URL drops either as a path segment, so a client has to catch them before it sends one. It
+/// holds no lookahead, which many regex engines lack, so the names Windows reserves are left to the description.
 #[cfg(feature = "openapi-spec")]
 impl utoipa::PartialSchema for Filename {
     fn schema() -> utoipa::openapi::RefOr<utoipa::openapi::schema::Schema> {
         utoipa::openapi::ObjectBuilder::new()
             .schema_type(utoipa::openapi::schema::Type::String)
-            .pattern(Some("^[A-Za-z0-9._+@-]+$"))
+            .pattern(Some("^[A-Za-z0-9._+@-]*[A-Za-z0-9_+@-]$"))
             .description(Some(DESCRIPTION))
             .into()
     }

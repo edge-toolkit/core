@@ -17,7 +17,8 @@ runs:
       shell: bash --noprofile --norc -euo pipefail {0}
       run: |
         sudo apt-get update
-        if ! apt-cache show mesa-vulkan-drivers >/dev/null 2>&1; then
+        # Lists the versions apt can install, so it is empty for a package only named by another one's dependencies.
+        if [ -z "$(apt-cache madison mesa-vulkan-drivers)" ]; then
           . /etc/os-release
           if [ "$(dpkg --print-architecture)" = amd64 ]; then
             archive=http://archive.ubuntu.com/ubuntu
