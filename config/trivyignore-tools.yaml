@@ -622,7 +622,7 @@ vulnerabilities:
       the Go standard library as compiled into each release binary; fixed in 1.26.9, 1.27.2, which none of these
       releases is built with yet.
     expired_at: 2027-01-01
-  # The next five are one Go security release, so they name the same binaries, listed on the first of them.
+  # The next six are one Go security release, and the five that reach Go before 1.27 share the first one's binaries.
   - id: CVE-2026-97044
     paths: &built-before-go-1-27-5
       - "aqua-aquasecurity-trivy/0.77.0/trivy{,.exe}"
@@ -673,6 +673,25 @@ vulnerabilities:
     statement: >-
       the Go standard library as compiled into each release binary; fixed in 1.26.12, 1.27.5, which none of these
       releases is built with yet.
+    expired_at: 2027-01-01
+  - id: CVE-2026-97050
+    paths:
+      - "aqua-aquasecurity-trivy/0.77.0/trivy{,.exe}"
+      - "aqua-docker-compose/5.8.1/docker-cli-plugin-docker-compose{,.exe}"
+      - "aqua-mvdan-sh/3.14.1/shfmt{,.exe}"
+      - "conftest/0.71.1/conftest{,.exe}"
+      - "editorconfig-checker/4.0.2/editorconfig-checker{,.exe}"
+      - "gh/2.106.0/**/gh{,.exe}"
+      - "github-nats-io-nats-server/2.15.3/nats-server{,.exe}"
+      - "github-open-telemetry-opentelemetry-collector-releases/0.166.0/otelcol{,.exe}"
+      - "github-utkuozdemir-nvidia-gpu-exporter/1.17.0/nvidia_gpu_exporter{,.exe}"
+      - "ls-lint/2.3.2/ls-lint{,.exe}"
+      - "osv-scanner/2.7.1/osv-scanner{,.exe}"
+      - "rclone/1.76.0/rclone-v1.76.0-*/rclone{,.exe}"
+      - "yq/4.54.3/yq{,.exe}"
+    statement: >-
+      the Go standard library as compiled into each release binary; fixed in 1.27.5, which none of these releases is
+      built with yet.
     expired_at: 2027-01-01
   - id: CVE-2026-97053
     paths: *built-before-go-1-27-5
