@@ -4,6 +4,7 @@ use std::path::{Path, PathBuf};
 
 use edge_toolkit::ports::Services;
 use et_path::{absolute_from, relative_path_from};
+use et_sanitise::escape_in_double_quotes;
 use fs_err as fs;
 use toml::{Table, Value};
 
@@ -561,21 +562,25 @@ pub fn scenario_module_paths(scenario: &ScenarioModules<'_>) -> Result<Vec<Strin
     resolve_module_paths(&registry, &modules, |entry| entry.mise_path.clone())
 }
 
-// Pack `paths` into a run of `MODULES_PATHS=` assignments within the editorconfig line length, via textwrap first-
-// fit bin-packing. Each path is one atomic fragment (some hold spaces, e.g. `$(mise where ...)`, so they must never
-// be split) and paths sharing a line are joined by `, `. Each line after the first appends to the variable instead
-// of continuing it with a trailing `\`, so the assembled value is the same comma-separated list the consumer's per-
-// segment trim expects while the body stays free of line-continuations -- a `\` that picks up trailing whitespace
-// silently ends the statement early, and the repo bans the form outside README files. The two fit budgets are
-// the line length minus each form's fixed prefix and its closing quote: `MODULES_PATHS="` for the opening line,
-// `MODULES_PATHS="$MODULES_PATHS, ` for every later one.
-pub(super) fn wrap_module_paths(paths: &[String]) -> String {
+/// The shell assignments that set `MODULES_PATHS` to `paths` at the start of a generated task body.
+///
+/// Pack `paths` into a run of `MODULES_PATHS=` assignments within the editorconfig line length, via textwrap first-
+/// fit bin-packing. Each path is one atomic fragment (some hold spaces, e.g. `$(mise where ...)`, so they must never
+/// be split) and paths sharing a line are joined by `, `. Each line after the first appends to the variable instead
+/// of continuing it with a trailing `\`, so the assembled value is the same comma-separated list the consumer's per-
+/// segment trim expects while the body stays free of line-continuations -- a `\` that picks up trailing whitespace
+/// silently ends the statement early, and the repo bans the form outside README files. The two fit budgets are
+/// the line length minus each form's fixed prefix and its closing quote: `MODULES_PATHS="` for the opening line,
+/// `MODULES_PATHS="$MODULES_PATHS, ` for every later one. Each path is escaped for the double quotes first, so a
+/// Windows path reads back as written, the `\\` of one on a share included.
+#[must_use]
+pub fn wrap_module_paths(paths: &[String]) -> String {
     #[derive(Debug)]
-    struct PathFragment<'path> {
-        path: &'path str,
+    struct PathFragment {
+        path: String,
         width: f64,
     }
-    impl textwrap::core::Fragment for PathFragment<'_> {
+    impl textwrap::core::Fragment for PathFragment {
         fn width(&self) -> f64 {
             self.width
         }
@@ -591,9 +596,10 @@ pub(super) fn wrap_module_paths(paths: &[String]) -> String {
     const APPEND_LINE_WIDTH: f64 = 88.0;
     let fragments: Vec<PathFragment> = paths
         .iter()
-        .map(|path| PathFragment {
-            path,
-            width: f64::from(u32::try_from(path.chars().count()).unwrap_or(u32::MAX)),
+        .map(|path| {
+            let path = escape_in_double_quotes(path);
+            let width = f64::from(u32::try_from(path.chars().count()).unwrap_or(u32::MAX));
+            PathFragment { path, width }
         })
         .collect();
 
@@ -602,7 +608,7 @@ pub(super) fn wrap_module_paths(paths: &[String]) -> String {
     for (index, group) in groups.iter().enumerate() {
         let joined = group
             .iter()
-            .map(|fragment| fragment.path)
+            .map(|fragment| fragment.path.as_str())
             .collect::<Vec<_>>()
             .join(", ");
         let _write_result = if index == 0 {

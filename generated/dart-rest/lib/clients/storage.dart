@@ -7,6 +7,8 @@ import 'dart:typed_data';
 import 'package:dio/dio.dart';
 import 'package:retrofit/retrofit.dart';
 
+import '../models/filename.dart';
+
 part 'storage.g.dart';
 
 @RestApi()
@@ -22,7 +24,7 @@ abstract class Storage {
   @DioResponseType(ResponseType.bytes)
   Future<List<int>> getFile({
     @Path('agent_id') required String agentId,
-    @Path('filename') required String filename,
+    @Path('filename') required Filename filename,
   });
 
   /// Upload a file to an agent's storage bucket.
@@ -32,7 +34,7 @@ abstract class Storage {
   ///
   /// [agentId] - Agent identifier (must be a connected agent).
   ///
-  /// [filename] - Single-segment filename to write.
+  /// [filename] - Filename to write.
   ///
   /// [body] - Phantom type used to label binary request/response bodies as `string`/`binary`.
   ///
@@ -41,7 +43,7 @@ abstract class Storage {
   @PUT('/storage/{agent_id}/{filename}')
   Future<void> putFile({
     @Path('agent_id') required String agentId,
-    @Path('filename') required String filename,
+    @Path('filename') required Filename filename,
     @Body() required Uint8List body,
   });
 
@@ -57,6 +59,6 @@ abstract class Storage {
   @HEAD('/storage/{agent_id}/{filename}')
   Future<void> headFile({
     @Path('agent_id') required String agentId,
-    @Path('filename') required String filename,
+    @Path('filename') required Filename filename,
   });
 }

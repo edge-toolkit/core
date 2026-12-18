@@ -351,7 +351,7 @@ async fn generated_storage_operation_uses_the_shared_policy() -> Result<(), Test
     let (url, task) = server(vec!["408 Request Timeout", "200 OK"], "").await?;
     let client = crate::Client::new(&url);
     let payload = b"same immutable update".to_vec();
-    client.put_file("agent", "update.pt", payload.clone()).await?;
+    client.put_file("agent", &"update.pt".parse()?, payload.clone()).await?;
     assert_eq!(task.await??, vec![payload.clone(), payload]);
     Ok(())
 }

@@ -3319,6 +3319,26 @@ exit 1
 """
 shell = "{{ vars.task_shell }}"
 
+# List the open Dependabot alerts GitHub raised since a date, newest first, with the release that fixes each.
+# GitHub scans the default branch, so an alert this branch has already fixed is listed until the branch merges, and so
+# is one accepted in config/deny.toml. Reading the alerts needs a gh login that may see the repository's security tab.
+[tasks.dependabot-alerts]
+description = "List the open Dependabot alerts raised since a date, and the version that fixes each"
+run = """
+# uutils date -u adds the host's own UTC offset to a timestamp that carries a zone, so the host's is set to UTC.
+since="$(TZ=UTC coreutils date -u -d "$usage_since" +%Y-%m-%dT%H:%M:%SZ)"
+url='repos/{owner}/{repo}/dependabot/alerts?state=open&sort=created&direction=desc&per_page=100'
+id='(.security_advisory | .severity, .cve_id // "no CVE", .ghsa_id)'
+range='.security_vulnerability.vulnerable_version_range'
+fix='(.security_vulnerability.first_patched_version.identifier // "none")'
+line="[.created_at[:10], $id, .dependency.package.name, $range, \\"fix: \\" + $fix, .dependency.manifest_path]"
+since="$since" gh api --paginate "$url" --jq ".[] | select(.created_at >= env.since) | $line | join(\\" | \\")"
+"""
+shell = "{{ vars.task_shell }}"
+usage = """
+arg "<since>" help="Oldest alert to list: a date such as 2026-12-10, or a timestamp such as git log prints with %cI"
+"""
+
 [tasks.prefetch-ci]
 # `build-ws-wasm-agent` produces `services/ws-wasm-agent/pkg/`.
 # The static workspace references it via a `link:` path. Run it before `pnpm install` so the link target

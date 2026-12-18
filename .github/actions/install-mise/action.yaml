@@ -19,6 +19,27 @@ runs:
       shell: bash --noprofile --norc -euo pipefail {0}
       run: git rev-parse --is-inside-work-tree >/dev/null
 
+    # On a Windows image without `unzip`, give install-action one that unpacks with Windows' own bsdtar.
+    # install-action unpacks every `.zip` release with `unzip`, and on Windows it cannot install the tool, only warn.
+    # The `windows-2025-vs2026` and `windows-11-vs2026-arm64` images of provisioner 20261207.648 dropped it, and both
+    # lanes that landed on them failed before installing anything:
+    #   D:\a\_actions\taiki-e\install-action\v2\main.sh: line 219: unzip: command not found
+    # on commit https://github.com/edge-toolkit/core/commit/2d7d224b2a2ff7319527588171d96742fefa3319 at
+    # https://github.com/edge-toolkit/core/actions/runs/48441897959/job/148795481921 and
+    # https://github.com/edge-toolkit/core/actions/runs/48441898043/job/148795482620. An image that still has
+    # `unzip` keeps its own. install-action calls it as `unzip -q <archive>` in the directory to unpack into.
+    - name: Provide unzip on Windows
+      if: runner.os == 'Windows'
+      shell: bash --noprofile --norc -euo pipefail {0}
+      run: | # zizmor: ignore[github-env]
+        if ! type -P unzip >/dev/null; then
+          shim_dir="$RUNNER_TEMP/unzip-shim"
+          mkdir -p "$shim_dir"
+          printf '%s\n' '#!/usr/bin/env bash' 'exec /c/Windows/System32/tar.exe -xf "${!#}"' >"$shim_dir/unzip"
+          chmod +x "$shim_dir/unzip"
+          echo "$shim_dir" >> "$GITHUB_PATH"
+        fi
+
     - name: Install mise
       uses: taiki-e/install-action@v2
       with:

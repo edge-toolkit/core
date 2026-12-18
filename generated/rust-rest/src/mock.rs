@@ -226,7 +226,7 @@ pub mod operations {
             let re = regex::Regex::new(&format!("^/storage/{}/.*$", regex::escape(value))).unwrap();
             Self(self.0.path_matches(re))
         }
-        pub fn filename(self, value: &str) -> Self {
+        pub fn filename(self, value: &types::Filename) -> Self {
             let re = regex::Regex::new(&format!("^/storage/.*/{}$", regex::escape(value))).unwrap();
             Self(self.0.path_matches(re))
         }
@@ -246,6 +246,9 @@ pub mod operations {
                     .header("content-type", "application/json")
                     .json_body(value),
             )
+        }
+        pub fn bad_request(self) -> Self {
+            Self(self.0.status(400u16))
         }
         pub fn forbidden(self) -> Self {
             Self(self.0.status(403u16))
@@ -270,7 +273,7 @@ pub mod operations {
             let re = regex::Regex::new(&format!("^/storage/{}/.*$", regex::escape(value))).unwrap();
             Self(self.0.path_matches(re))
         }
-        pub fn filename(self, value: &str) -> Self {
+        pub fn filename(self, value: &types::Filename) -> Self {
             let re = regex::Regex::new(&format!("^/storage/.*/{}$", regex::escape(value))).unwrap();
             Self(self.0.path_matches(re))
         }
@@ -315,7 +318,7 @@ pub mod operations {
             let re = regex::Regex::new(&format!("^/storage/{}/.*$", regex::escape(value))).unwrap();
             Self(self.0.path_matches(re))
         }
-        pub fn filename(self, value: &str) -> Self {
+        pub fn filename(self, value: &types::Filename) -> Self {
             let re = regex::Regex::new(&format!("^/storage/.*/{}$", regex::escape(value))).unwrap();
             Self(self.0.path_matches(re))
         }
@@ -330,6 +333,9 @@ pub mod operations {
         }
         pub fn ok(self) -> Self {
             Self(self.0.status(200u16))
+        }
+        pub fn bad_request(self) -> Self {
+            Self(self.0.status(400u16))
         }
         pub fn forbidden(self) -> Self {
             Self(self.0.status(403u16))

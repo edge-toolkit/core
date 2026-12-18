@@ -55,7 +55,11 @@ pub async fn run() -> Result<(), JsValue> {
     // same ws-server that owns its storage, so an empty base URL (relative paths) is what we want.
     let rest = et_rest_client::Client::new("");
     let _put_response = rest
-        .put_file(&agent_id, INPUT_FILENAME, MATH1_INPUT_JSON.to_string())
+        .put_file(
+            &agent_id,
+            &INPUT_FILENAME.parse().js_context("invalid filename")?,
+            MATH1_INPUT_JSON.to_string(),
+        )
         .await
         .js_context("input PUT failed")?;
     let msg = format!("math1-sender: injected the canonical input to /storage/{agent_id}/{INPUT_FILENAME}");

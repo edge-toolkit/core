@@ -7,6 +7,7 @@ Changelog 1.1.0.
 
 ### Added
 
+- `et_path::Filename`, one file's name, which only a name `et_sanitise::is_plain_name` accepts can become.
 - Filing a GPU probe sighting that differs from a registry row only in a release outside its `browser_version` range
   widens that row, through `gpu-probe-fold`, `gpu-probe` and the probe server's `/register` alike, unless another
   entry records a release inside the widened range answering otherwise. `registry::Outcome` gains `Widened`.
@@ -269,6 +270,19 @@ Changelog 1.1.0.
 
 ### Changed
 
+- **Breaking:** the storage routes answer `400` for an agent id that `edge_toolkit::ws_server::is_valid_agent_id`
+  refuses, as `StorageError::InvalidAgentId`, and for a filename that is not an `et_path::Filename`: an empty or
+  non-ASCII name, one with a space or anything else a shell would read, or one Windows reserves, such as `con`.
+  A client storing such a file renames it. Both names are percent-decoded once before they are checked, so
+  `model%2Bcpu.json` is stored as `model+cpu.json` rather than under its encoded spelling, and a `%2F` is refused.
+  `et_sanitise::is_plain_name` now refuses an empty name, and a `]`, too.
+  `et_storage_service::routes::validate_names` returns the `Filename`, which `object_path` now takes, and
+  `StorageError::InvalidFilename` carries the `et_path::FilenameError`. The REST spec types the storage routes'
+  `filename` as a `Filename` schema, so `et-rest-client`'s `get_file`, `put_file` and `head_file` take a
+  `&types::Filename`; parse one from a `&str` with `str::parse`. The Dart client gains a `Filename` model.
+- **Breaking:** `et_sanitise::is_quotable_path` refuses a path holding a name with a `\` or a `/`: a `\` in a name on
+  Unix, or a `/` in a name of a Windows `\\?\` path. `et-cli` therefore refuses a scenario whose `module_paths:`
+  resolve under such a directory; rename it.
 - **Breaking:** the OpenTelemetry crates are on 0.33 (`opentelemetry`, `opentelemetry_sdk`, `opentelemetry-otlp` and
   the rest of the family) and `tracing-opentelemetry` on 0.34. `et-otlp`'s `OtelHandles` providers are now the 0.33
   types, so a consumer that touches them moves its own OpenTelemetry dependencies to 0.33.
@@ -406,6 +420,11 @@ Changelog 1.1.0.
 
 ### Fixed
 
+- A firmware deployment writes each module directory into its `MODULES_PATHS` escaped for the double quotes, so a
+  scenario on a Windows share embeds `\\server\share\...` rather than the `\server\share\...` its shell used to read.
+- `et_path::relative_path_from` gives the target whole when it is on another root than the directory, another Windows
+  drive or a share, rather than a relative path that named it under the directory's root. A deployment generated on
+  one drive from a scenario on another, or on a share, now names the scenario's modules where they are.
 - **Breaking:** an `et-connect` naming another agent id on a connection that already holds one is answered with
   `et-invalid`, and the connection keeps its id. The hub used to take the second id while the first kept the
   connection's session, so messages for the first agent reached the second, and closing the connection left the

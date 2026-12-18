@@ -21,6 +21,13 @@ impl From<et_rest_client::Error<()>> for KvError {
     }
 }
 
+/// Reports a storage key that is not a valid filename.
+impl From<et_rest_client::types::error::ConversionError> for KvError {
+    fn from(err: et_rest_client::types::error::ConversionError) -> Self {
+        Self::Other(err.to_string())
+    }
+}
+
 /// Maps a `tokio_tungstenite::tungstenite::Error` into a typed `WsError`.
 ///
 /// Specialised to `tungstenite::Error` so the variant carries through:

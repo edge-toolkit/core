@@ -1,0 +1,27 @@
+id: no-relative-path-literal
+valid:
+  - |
+    let path = get_project_root().join("modules/web");
+  - |
+    let hidden = ".gitignore";
+  - |
+    let ellipsis = "...";
+  - |
+    let nested = "modules/./web";
+  - |
+    let parts = name.split('.');
+  - |
+    #![cfg_attr(doc, doc = include_str!("../README.md"))]
+invalid:
+  - |
+    let here = ".";
+  - |
+    let parent = "..";
+  - |
+    let child = "./modules/web";
+  - |
+    let sibling = "../core";
+  - |
+    const DATA: &str = include_str!("../data/input.json");
+  - |
+    #![cfg_attr(doc, doc = include_str!("../CHANGELOG.md"))]

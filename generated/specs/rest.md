@@ -230,11 +230,12 @@ No response schema available.
 
 #### Responses
 
-| Code | Type                     | Description            |
-| ---- | ------------------------ | ---------------------- |
-| 200  | application/octet-stream | Stored file contents   |
-| 403  |                          | Client address blocked |
-| 404  |                          | No such file           |
+| Code | Type                     | Description                  |
+| ---- | ------------------------ | ---------------------------- |
+| 200  | application/octet-stream | Stored file contents         |
+| 400  |                          | Invalid agent id or filename |
+| 403  |                          | Client address blocked       |
+| 404  |                          | No such file                 |
 
 #### Request Schema
 
@@ -261,11 +262,12 @@ before downloading, so it reports the same `ETag` a `GET` would.
 
 #### Responses
 
-| Code | Type | Description               |
-| ---- | ---- | ------------------------- |
-| 200  |      | Object metadata (no body) |
-| 403  |      | Client address blocked    |
-| 404  |      | No such file              |
+| Code | Type | Description                  |
+| ---- | ---- | ---------------------------- |
+| 200  |      | Object metadata (no body)    |
+| 400  |      | Invalid agent id or filename |
+| 403  |      | Client address blocked       |
+| 404  |      | No such file                 |
 
 #### Request Schema
 
@@ -287,7 +289,7 @@ the address it is connected from. The path component must be a single filename, 
 | Name          | In   | Required | Description                                  |
 | ------------- | ---- | -------: | -------------------------------------------- |
 | `agent_id`    | path |      Yes | Agent identifier (must be a connected agent) |
-| `filename`    | path |      Yes | Single-segment filename to write             |
+| `filename`    | path |      Yes | Filename to write                            |
 | `requestBody` | body |      Yes | Raw file bytes                               |
 
 #### Responses
@@ -295,7 +297,7 @@ the address it is connected from. The path component must be a single filename, 
 | Code | Type | Description                                                           |
 | ---- | ---- | --------------------------------------------------------------------- |
 | 200  |      | File stored                                                           |
-| 400  |      | Invalid filename                                                      |
+| 400  |      | Invalid agent id or filename                                          |
 | 403  |      | Address blocked, agent not connected, or request not from its address |
 | 404  |      | Agent not found                                                       |
 

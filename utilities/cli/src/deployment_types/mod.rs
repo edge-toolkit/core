@@ -26,7 +26,7 @@ pub(crate) use self::k3s::{
     PLUGIN_NAMESPACE as K3S_PLUGIN_NAMESPACE, needs_containerd_template, plugin_names as k3s_plugin_names,
 };
 pub(crate) use self::mise::{COLLECTOR_TASK, HUB_TASK, OPENER_TASK, STORAGE_DIR, machine_task};
-pub use self::mise::{ScenarioModules, generate_mise_deployment, scenario_module_paths};
+pub use self::mise::{ScenarioModules, generate_mise_deployment, scenario_module_paths, wrap_module_paths};
 pub use self::process_compose::generate_process_compose_deployment;
 pub use self::scenario_image::generate_scenario_image;
 pub(crate) use self::scenario_image::{ImageNeeds, REGISTRY_TOKEN_ENV, REGISTRY_TOKEN_SECRET, scenario_image_needs};

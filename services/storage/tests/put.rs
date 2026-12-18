@@ -171,13 +171,10 @@ async fn refuses_a_request_without_a_peer_address_with_500() {
     assert_eq!(status, StatusCode::INTERNAL_SERVER_ERROR);
 }
 
-/// Invokes the handler directly, since a multi-component filename can't otherwise reach it.
+/// A multi-component filename is refused as `StorageError::InvalidFilename`, which answers `400`.
 ///
-/// `actix-router` doesn't decode `%2F` in path captures (it would collide with segment matching), so a
-/// regular `PUT /storage/a/b%2Fc` request can't deliver a multi-component filename into the handler. Bypass
-/// the router and invoke the handler directly with the parameters that the filter expects to reject
-/// (`nested/path.txt` -> 2 components). This still exercises the same `StorageError::InvalidFilename` -> 400
-/// path that the `ResponseError` impl wires up.
+/// The handler is invoked directly with the captures already split, so the error itself can be checked rather than
+/// only the status a request through the router gets.
 #[test_log::test(actix_rt::test)]
 async fn rejects_multi_component_filename_with_400() {
     let tmp = tempfile::tempdir().unwrap();
@@ -195,7 +192,7 @@ async fn rejects_multi_component_filename_with_400() {
     let result = put_file::<()>(http_req, payload, web::Data::new(registry), store).await;
 
     let err = result.unwrap_err();
-    assert!(matches!(err, StorageError::InvalidFilename));
+    assert!(matches!(err, StorageError::InvalidFilename(_)));
     assert_eq!(err.status_code(), StatusCode::BAD_REQUEST);
 }
 
@@ -207,6 +204,26 @@ async fn writes_file_for_registered_agent() {
     assert_eq!(status, StatusCode::OK);
     let written = fs_err::read(tmp.path().join("agent-1").join("payload.txt")).unwrap();
     assert_eq!(written, b"hello");
+}
+
+/// A percent-encoded `+`, which the router leaves encoded, is stored under the decoded name a board sent.
+#[test_log::test(actix_rt::test)]
+async fn writes_a_percent_encoded_plus_under_its_decoded_name() {
+    let req = put_from_agent("/storage/agent-1/model%2Bcpu.json");
+    let (status, tmp) = put_into(registry_with_agent("agent-1"), req).await;
+
+    assert_eq!(status, StatusCode::OK);
+    let written = fs_err::read(tmp.path().join("agent-1").join("model+cpu.json")).unwrap();
+    assert_eq!(written, b"hello");
+}
+
+/// A percent-encoded `/` decodes to a separator, which is still no filename.
+#[test_log::test(actix_rt::test)]
+async fn rejects_a_percent_encoded_separator_with_400() {
+    let req = put_from_agent("/storage/agent-1/nested%2Fpath.txt");
+    let (status, _tmp) = put_into(registry_with_agent("agent-1"), req).await;
+
+    assert_eq!(status, StatusCode::BAD_REQUEST);
 }
 
 /// Storing an image must succeed even though tty rendering cannot, since it is a best-effort side effect.

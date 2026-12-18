@@ -27,7 +27,7 @@ yanked = "deny"
 ignore = [
   # paste 1.0.15 (unmaintained).
   # Proc-macro pulled by v8 (rusty_v8) via deno_core / serde_v8; expands at compile time only, so there is no
-  # runtime exposure. Every published v8 release through 152.2.0 declares it as a non-optional dependency, so no
+  # runtime exposure. Every published v8 release through 158.1.0 declares it as a non-optional dependency, so no
   # upgrade clears this -- only a rusty_v8 move to the maintained pastey fork. Awaiting that migration.
   { id = "RUSTSEC-2024-0436", reason = "expires 2027-01-01" },
   # rustls-pemfile 2.2.0 (unmaintained; final release -- parsing moved into rustls-pki-types).
@@ -35,43 +35,17 @@ ignore = [
   # deno_native_certs and deno_tls, each at its newest release, so no bump drops it. rustls-native-certs
   # migrated at 0.8.1 and our 0.8.4 copy is clean; the affected 0.7.3 copy is pinned by deno_native_certs.
   { id = "RUSTSEC-2025-0134", reason = "expires 2027-01-01" },
-  # rustls 0.23.40 -- the four rustls entries below share one blocker, so it is described once, here.
-  # deno_tls pins `rustls = "=0.23.40"` by equality through 0.247.0, its newest release, and because a lockfile
-  # holds one rustls 0.23.x that pin also holds ws-server's own TLS listener and every reqwest client at
-  # 0.23.40. No bump reaches the fixes: a [patch.crates-io] on rustls replaces a source, not a requirement, so a
-  # newer patch is reported unused and the pinned copy stays, and carrying a fork of deno_tls is not something
-  # this repo does. All four go when a deno_tls release relaxes the pin.
-  #
-  # TLS 1.3 handshake messages accepted across encryption-level boundaries, fixed in 0.23.45. RFC 8446 section
-  # 5.1 requires `unexpected_message` when a handshake message spans a key change; rustls accepted one instead,
-  # for example a plaintext `EncryptedExtensions` packed into the same record as the `ServerHello`. The transcript
-  # is still authenticated, so an attacker cannot alter or complete a handshake with it. CVSS 5.3, client and
-  # server roles alike, and live code here.
-  { id = "RUSTSEC-2026-0285", reason = "expires 2027-01-01" },
-  # `Debug` on client session values prints the TLS 1.2 master secret or TLS 1.3 resumption PSK, fixed 0.23.46.
-  # Reached only through a custom `ClientSessionStore` that formats those values; nothing here implements one, and
-  # the built-in session cache's `Debug` output is redacted.
-  { id = "RUSTSEC-2026-0346", reason = "expires 2027-01-01" },
-  # Brotli certificate decompression can allocate 1 GiB before authentication, fixed in 0.23.46.
-  # Needs rustls's non-default `brotli` feature, which our resolution does not enable -- `cargo tree -i rustls -e
-  # features` reports aws-lc-rs,default,log,logging,prefer-post-quantum,std,tls12 -- so the decompressor is absent.
-  { id = "RUSTSEC-2026-0348", reason = "expires 2027-01-01" },
-  # An unauthenticated ServerHello can steer later client connections to classical-only key exchange, fixed 0.23.46.
-  # Client role, and live here: `prefer-post-quantum` is on, so the downgrade is possible. The cost is losing
-  # post-quantum confidentiality on the affected connections, not a key compromise or an authentication bypass,
-  # and it needs a network attacker who can answer one connection attempt to the same server name.
-  { id = "RUSTSEC-2026-0349", reason = "expires 2027-01-01" },
   # cookie 0.16.2 private-cookie nonces can repeat in a process that forks, fixed only in the 0.18 line.
   # Needs cookie's `private` feature, which our resolution does not enable -- `cargo tree -i cookie -e features`
   # reports default,percent-encode,percent-encoding -- so the private jar is never compiled in, and nothing here
   # forks either. Pulled by actix-web's default `cookies` feature, which actix-web-thiserror turns on for
-  # et-storage-service; actix-web requires cookie ^0.16 through 4.20.0, its newest release.
+  # et-storage-service; actix-web requires cookie ^0.16 through 4.23.1, its newest release.
   { id = "RUSTSEC-2026-0594", reason = "expires 2027-01-01" },
   # smartstring 1.0.1 (unmaintained; repo archived 2026-05-03).
   # Pulled only by the swc stack (swc_ecma_lexer/parser 26/27) under deno_ast -> deno_runtime. Maintenance
   # notice, not a vulnerability. Upstream swc migrated to compact_str at swc_ecma_lexer 41.0.0 and
-  # swc_ecma_parser 42.0.0, but deno_ast pins both by equality (=26.0.0 / =27.0.7) through its newest release,
-  # so no bump on our side reaches them. Drop when a deno_runtime/deno_ast bump pulls the migrated swc.
+  # swc_ecma_parser 42.0.0, and deno_ast 0.54.0 pins the migrated swc, but deno_runtime pins deno_ast =0.53.3 through
+  # 0.269.0, its newest release, so no bump on our side reaches it. Drop when deno_runtime moves to deno_ast 0.54.
   { id = "RUSTSEC-2026-0249", reason = "expires 2027-01-01" },
   # hickory-proto 0.25.2 NSEC3 closest-encloser proof unbounded loop (DoS on DNSSEC validation).
   # Pulled by deno_net for resolver. The advisory scopes reachability to builds carrying dnssec-ring or
@@ -123,7 +97,7 @@ ignore = [
   # validation enabled, which needs a dnssec-* feature, and our resolution enables none -- cargo tree -i
   # hickory-resolver -e features reports default,serde,system-config,tokio -- so no response is ever validated and
   # none can be passed off as valid. The fix is 0.26.2, but deno_net and deno_fetch require ^0.25.2 through their
-  # newest releases (0.252.0 / 0.284.0), so it is out of reach.
+  # newest releases (0.253.0 / 0.285.0), so it is out of reach.
   { id = "GHSA-5j98-2g5x-46v6", reason = "expires 2027-01-01" },
   # The same advisory under its RustSec id, which is the one cargo-deny knows it by.
   { id = "RUSTSEC-2026-0514", reason = "expires 2027-01-01" },
@@ -142,9 +116,8 @@ ignore = [
   # does not match this id and warns advisory-not-detected; the entry stays because osv-scanner does flag it.
   { id = "RUSTSEC-2026-0097", reason = "expires 2027-01-01" },
   # rsa 0.9.10 Marvin Attack timing sidechannel on RSA decryption.
-  # No patched version exists -- the advisory lists none, upstream is still migrating to a constant-time
-  # implementation, and 0.9.10 is the newest stable (the 0.10 line is release candidates, equally affected),
-  # so no upgrade can clear this. Pulled by deno_crypto + deno_node_crypto. The runner doesn't hold private
+  # Fixed only in 0.10.0, and both crates that pull it, deno_crypto and deno_node_crypto, require ^0.9.9 through
+  # their newest releases (0.275.0 / 0.31.0), so no bump reaches it. The runner doesn't hold private
   # RSA keys or decrypt RSA payloads. Only TLS server cert verification, which uses *signature* checks, no
   # decryption. Not reachable unless guest JS explicitly imports crypto.subtle and performs RSA-OAEP decrypt
   # with a private key. Our modules don't.
@@ -152,7 +125,7 @@ ignore = [
   # crypto-bigint 0.5.5 secret-dependent branches in operations meant to be constant-time (timing side channel).
   # The arithmetic under elliptic-curve 0.13, which deno_crypto and deno_node_crypto use for P-256/384/521 and
   # secp256k1 in WebCrypto and node:crypto. The fix is only in 0.7.6 and later, and deno_crypto requires
-  # elliptic-curve ^0.13 through its newest release, 0.274.0, so no bump reaches it. Live code, but reached only when
+  # elliptic-curve ^0.13 through its newest release, 0.275.0, so no bump reaches it. Live code, but reached only when
   # guest JS in the web runner signs or derives with an EC private key, and leaking it takes an attacker able to time
   # those operations on the same host. Our modules do neither; the hub's TLS uses rustls and aws-lc, not this. Drop
   # when deno_crypto moves to elliptic-curve 0.14. cargo-deny ignores by id only, so this also mutes the 0.7 copy
@@ -189,7 +162,7 @@ ignore = [
   # zstd 0.13.2 / zstd-safe 7.3.0 -- the zstd entries below share one blocker, so it is described once, here.
   # The fixes are only in zstd 0.14.3 and zstd-safe 8.2.0, and Cargo.lock pins those for every consumer that
   # accepts them (actix-http, compression-codecs, tonic). Two cannot: deno_node pins `zstd = "=0.13.2"` by equality
-  # through its newest release, 0.198.0, and wasmtime-internal-cache requires ^0.13 through 50.0.4. cargo-deny
+  # through its newest release, 0.199.0, and wasmtime-internal-cache requires ^0.13 through 50.0.4. cargo-deny
   # ignores by id only, so these also mute the patched 0.14 copy -- re-check it when touching them. All of them go
   # when both move to zstd 0.14. Our resolution enables zstd-safe's arrays,legacy,std,zdict_builder features only
   # (`cargo tree -i zstd-safe@7.3.0 -e features`); `experimental`, `seekable` and `zstdmt` are all off.
@@ -368,16 +341,14 @@ ignore = [
   # threads races on it. Fixed in 0.8.1, and every affected release, 0.5.0 through 0.8.0, was yanked for it; the two
   # entries below are that one defect. Nothing here is affected: both consumers name the default `hipstr::HipStr`,
   # the `ThreadSafe` alias the advisory excludes -- deno_semver in its `StackString`, capacity_builder behind its
-  # `hipstr` feature -- and neither reaches a `Local` type. 0.6.0 is the only release satisfying ^0.6, and
-  # hipstr is pulled only by deno_semver 0.10.1, which the whole current Deno train requires by equality --
-  # deno_resolver 0.91.0 and deno_runtime 0.268.0 (both newest) pin deno_semver =0.10.1, and 0.9.0/0.10.0/0.10.1 all
-  # require hipstr ^0.6. deno_semver 0.10.2 dropped hipstr but no released Deno crate consumes it yet, and 0.8.0 is
-  # yanked as well, so `cargo update -p hipstr` has nothing to move to. Drop both when the Deno stack moves to
-  # deno_semver 0.10.2, or hipstr un-yanks a release in ^0.6.
+  # `hipstr` feature -- and neither reaches a `Local` type. 0.6.0 is the only release satisfying ^0.6, which both
+  # require through their newest releases (deno_semver 0.10.2, capacity_builder 0.5.0), and the whole Deno train pins
+  # deno_semver by equality, so `cargo update -p hipstr` has nothing to move to. Drop both when those two move to
+  # hipstr 0.8.1 or later, or hipstr un-yanks a release in ^0.6.
   { crate = "hipstr@0.6.0", reason = "expires 2027-01-01" },
   { id = "RUSTSEC-2026-0619", reason = "expires 2027-01-01" },
   # curve25519-dalek 4.1.3 has an AVX-512 backend scalar-multiplication bug, present in every release 1.1.0-5.0.0.
-  # Pulled only by Deno: deno_crypto 0.274.0 pins ^4.1.3 through deno_runtime and ws-web-runner, and ed25519-dalek
+  # Pulled only by Deno: deno_crypto 0.275.0 pins ^4.1.3 through deno_runtime and ws-web-runner, and ed25519-dalek
   # 2.2.0 and x25519-dalek 2.0.1 require ^4, so no upgrade escapes it. The bug is only in the AVX-512 backend, which
   # these builds never enable: it needs `--cfg curve25519_dalek_backend="avx512"` or the avx512ifma/avx512vl target
   # features on nightly, while the default serial/simd backend on stable is unaffected. Drop when the Deno stack moves
@@ -474,12 +445,12 @@ deny = [
   # parent (`ort-sys` via the `download-binaries` feature) is gone. The workspace `ort` dep now stages ONNX
   # Runtime through mise instead.
   { crate = "ureq" },
-  # `regress` (a JS-flavoured regex engine) is forbidden except via the wrapper below.
-  # It arrives only transitively through progenitor -> typify -> typify-impl, which uses it to validate the
-  # JSON-Schema `pattern` regexes in our generated REST client. We standardise on the `regex` crate everywhere
-  # else; any new parent that drags `regress` back in should migrate to `regex`. Direct workspace declaration is
-  # separately blocked where deps are declared.
-  { crate = "regress", use-instead = "regex", wrappers = ["typify-impl"] },
+  # `regress` (a JS-flavoured regex engine) is forbidden except via the wrappers below.
+  # typify-impl, under progenitor, uses it to read the JSON-Schema `pattern` regexes of the REST spec, and the
+  # generated REST client, et-rest-client, calls it to check a value against one, as a `Filename`'s. We standardise
+  # on the `regex` crate everywhere else; any new parent that drags `regress` back in should migrate to `regex`.
+  # The client takes it from the workspace pin, so this list is the one place its users are held to.
+  { crate = "regress", use-instead = "regex", wrappers = ["et-rest-client", "typify-impl"] },
 ]
 
 [sources]

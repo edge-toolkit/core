@@ -8,12 +8,33 @@ license.workspace = true
 repository.workspace = true
 rust-version.workspace = true
 
+[package.metadata.docs.rs]
+all-features = true
+rustdoc-args = ["--cfg", "docsrs"]
+
 [lib]
 doctest = false
+
+[[test]]
+name = "filename_schema"
+required-features = ["openapi-spec"]
+
+[features]
+## Gives `Filename` an OpenAPI schema, for et-int-gen to harvest into the published spec of an API that takes one.
+openapi-spec = ["dep:utoipa"]
+## Internal: renders this feature list into the crate documentation, as docs.rs builds it.
+docs = ["dep:document-features"]
+
+[dependencies]
+document-features = { workspace = true, optional = true }
+et-sanitise.workspace = true
+nutype.workspace = true
+utoipa = { workspace = true, optional = true }
 
 [dev-dependencies]
 fs-err.workspace = true
 pretty_assertions.workspace = true
+serde_json = { workspace = true, features = ["std"] }
 tempfile.workspace = true
 
 [lints]

@@ -1289,8 +1289,12 @@ pub async fn run() -> Result<(), JsValue> {
 
 /// Store `value` as the file `name` of the agent `agent_id`'s storage, logging where it went or why it did not.
 async fn store(agent_id: &str, name: &str, value: &serde_json::Value) {
+    let filename = match name.parse() {
+        Ok(filename) => filename,
+        Err(problem) => return log(&format!("could not store {name}: {problem}")),
+    };
     let stored = et_rest_client::Client::new("")
-        .put_file(agent_id, name, value.to_string())
+        .put_file(agent_id, &filename, value.to_string())
         .await;
     match stored {
         Ok(_stored) => log(&format!("stored it to /storage/{agent_id}/{name}")),

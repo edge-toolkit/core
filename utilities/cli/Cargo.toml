@@ -50,6 +50,7 @@ et-test-helpers.workspace = true
 et-ws-test-server.workspace = true
 pretty_assertions.workspace = true
 serde-env.workspace = true
+shlex.workspace = true
 tempfile.workspace = true
 
 [lints]

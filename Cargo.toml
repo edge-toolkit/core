@@ -117,16 +117,18 @@ cyw43 = "0.7"
 cyw43-pio = "0.10"
 defmt = "1"
 defmt-rtt = "1"
-deno_core = "0.413"
+deno_core = "0.414"
 deno_error = "=0.7.1"
-deno_resolver = "0.91"
+deno_resolver = "0.92"
 httpmock = { version = "0.8", default-features = false }
 pretty_assertions = "1"
+# Without `fork` and `timeout`, which run each case in a child process and pull in rusty-fork and tempfile for it.
+proptest = { version = "1.12", default-features = false, features = ["std"] }
 # `transpile` enables on-the-fly TS transpilation (deno_node ships its own TS).
 # `hmr` makes `op_snapshot_options` use `state.try_take(...).unwrap_or_default()`
 # instead of panicking when no SnapshotOptions struct is in OpState -- without
 # baking our own startup snapshot we'd otherwise hit the panic on first run.
-deno_runtime = { version = "0.268", features = ["transpile", "hmr"] }
+deno_runtime = { version = "0.269", features = ["transpile", "hmr"] }
 dlmalloc = { version = "0.2", features = ["global"] }
 document-features = "0.2"
 edge-toolkit = { path = "libs/edge-toolkit", version = "0.4.0", default-features = false }
@@ -318,6 +320,7 @@ rand = "0.10"
 rand_chacha = "0.10"
 rcgen = "0.14"
 regex = { version = "1.12", default-features = false }
+regress = "0.12"
 reqwest = { version = "0.13", default-features = false }
 retry = { version = "2", default-features = false }
 retry-policies = "0.5"
@@ -671,7 +674,7 @@ ignore = [
   "nohash-hasher",
   # Upstream dignifiedquire/num-bigint reached a year without a commit on 2026-11-06; 0.8.6 still requires rand ^0.8.
   # Pulled by rsa 0.9 (deno_crypto, deno_node_crypto), dsa and deno_node_crypto, all under et-ws-web-runner's Deno.
-  # rsa 0.10, still a release candidate, drops it for crypto-bigint; this goes once deno_crypto moves to rsa 0.10.
+  # rsa 0.10 drops it for crypto-bigint; this goes once deno_crypto moves to rsa 0.10.
   "num-bigint-dig",
   # Unmaintained upstream at rust-num/num-complex.
   # Pulled by nalgebra (via wgpu / naga). Stable foundational math crate.

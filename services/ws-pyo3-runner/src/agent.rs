@@ -8,6 +8,7 @@
 use std::pin::Pin;
 use std::sync::{Arc, Mutex, PoisonError};
 
+use et_rest_client::types::Filename;
 use et_ws_runner_common::config::WsConfig;
 use et_ws_runner_common::{ConnectError, RegisteredSocket};
 use futures_util::{SinkExt as _, StreamExt as _};
@@ -277,12 +278,18 @@ async fn storage_worker(http_base: String, mut rx: mpsc::UnboundedReceiver<Stora
     while let Some(op) = rx.recv().await {
         match op {
             StorageOp::Get { agent_id, key, reply } => {
-                let outcome = match client.get_file(&agent_id, &key).await {
-                    Ok(response) => match et_ws_runner_common::collect_byte_stream(response.into_inner()).await {
-                        Ok(bytes) => Ok(Some(bytes)),
-                        Err(source) => Err(StorageError::get(&agent_id, &key, format!("reading body: {source}"))),
+                let outcome = match key.parse::<Filename>() {
+                    Ok(filename) => match client.get_file(&agent_id, &filename).await {
+                        Ok(response) => match et_ws_runner_common::collect_byte_stream(response.into_inner()).await {
+                            Ok(bytes) => Ok(Some(bytes)),
+                            Err(source) => Err(StorageError::get(&agent_id, &key, format!("reading body: {source}"))),
+                        },
+                        // Only a 404 is "no such key"; the 400 of a refused name and the 403 are errors.
+                        Err(et_rest_client::Error::ErrorResponse(response)) if response.status().as_u16() == 404 => {
+                            Ok(None)
+                        }
+                        Err(source) => Err(StorageError::get(&agent_id, &key, source.to_string())),
                     },
-                    Err(et_rest_client::Error::ErrorResponse(_)) => Ok(None),
                     Err(source) => Err(StorageError::get(&agent_id, &key, source.to_string())),
                 };
                 let _reply_sent = reply.send(outcome);
@@ -293,8 +300,11 @@ async fn storage_worker(http_base: String, mut rx: mpsc::UnboundedReceiver<Stora
                 data,
                 reply,
             } => {
-                let outcome = match client.put_file(&agent_id, &key, data).await {
-                    Ok(_) => Ok(()),
+                let outcome = match key.parse::<Filename>() {
+                    Ok(filename) => match client.put_file(&agent_id, &filename, data).await {
+                        Ok(_) => Ok(()),
+                        Err(source) => Err(StorageError::put(&agent_id, &key, source.to_string())),
+                    },
                     Err(source) => Err(StorageError::put(&agent_id, &key, source.to_string())),
                 };
                 let _reply_sent = reply.send(outcome);

@@ -1,9 +1,12 @@
 #![cfg(test)]
 
+use std::path::Path;
+
 use et_cli::{
     ScenarioModules, docker_image_module_paths, generate_deployment, hub_service_ws_url, hub_ws_url,
-    module_package_json, regenerate_verification, scenario_dockerfile_path, scenario_module_paths,
+    module_package_json, regenerate_verification, scenario_dockerfile_path, scenario_module_paths, wrap_module_paths,
 };
+use et_path::absolute_from;
 use fs_err as fs;
 use pretty_assertions::assert_eq;
 use serde::Deserialize as _;
@@ -329,9 +332,10 @@ agents:
     let mise = fs::read_to_string(output_dir.join("mise.toml")).unwrap();
     assert!(mise.contains("MODULES_PATHS=\""));
     assert!(mise.contains("export MODULES_PATHS\n"));
-    // The path list is assembled by appending to the variable, never by continuing the line with a trailing `\`.
+    // The path list is assembled by appending to the variable, never by continuing the line with a trailing `\`. A `\`
+    // inside a line is a Windows path, such as a module directory on another drive than the repository.
     assert!(
-        !mise.contains('\\'),
+        !mise.lines().any(|line| line.trim_end().ends_with('\\')),
         "generated mise.toml must carry no line-continuations",
     );
     let readme = fs::read_to_string(output_dir.join("README.md")).unwrap();
@@ -574,8 +578,6 @@ agents:
 
 #[test]
 fn the_scenario_dockerfile_path_stays_relative_however_shallow_the_output_dir() {
-    use std::path::Path;
-
     // A single-component directory has a parent, and it is the empty path rather than `None`. Prefixing it blindly
     // yields `/$scenario/Dockerfile`, an absolute path to a directory nobody has -- and the README hands that straight
     // to `docker build -f`.
@@ -595,7 +597,11 @@ fn the_scenario_dockerfile_path_stays_relative_however_shallow_the_output_dir() 
 /// these tests are checking, and only a parse says what it spells. A line continuation is refused on the way.
 fn compose_modules_paths(output_dir: &std::path::Path) -> String {
     let text = fs::read_to_string(output_dir.join("compose.yaml")).unwrap();
-    assert!(!text.contains('\\'), "no line continuations survive: {text}");
+    // A trailing `\` only: a `\` inside a line is a Windows path, such as a build context on another drive.
+    assert!(
+        !text.lines().any(|line| line.trim_end().ends_with('\\')),
+        "no line continuations survive: {text}",
+    );
     let compose: serde_yaml::Value = serde_yaml::from_str(&text).unwrap();
     compose["services"]["ws-server"]["environment"]["MODULES_PATHS"]
         .as_str()
@@ -754,12 +760,20 @@ fn a_published_scenario_with_no_modules_of_its_own_needs_no_token() {
 #[test]
 fn a_published_scenario_staging_a_mise_tool_still_builds_from_the_repository() {
     // A mise-provisioned package is staged from the repository's own pins, which only a checkout has.
-    let (_root, files) = published_files(
+    let (root, files) = published_files(
         "cluster_name: \"pinned\"\nagents:\n  - name: \"face\"\n    resources:\n      - type: \"pyface1\"\n",
     );
 
     assert!(files["Dockerfile"].contains("FROM docker.io/library/debian:bookworm-slim AS deps\n"));
-    assert!(files["compose.yaml"].contains("      context: ../"));
+    // Resolved as compose resolves it, against the file's directory: relative there, or whole when the repository is
+    // on another drive.
+    let compose: serde_yaml::Value = serde_yaml::from_str(&files["compose.yaml"]).unwrap();
+    let context = compose["services"]["ws-server"]["build"]["context"].as_str().unwrap();
+    let output_dir = root.path().join("verification/local/output/cluster");
+    assert_eq!(
+        absolute_from(&output_dir, Path::new(context)),
+        edge_toolkit::config::get_project_root(),
+    );
     // Its own module is still a release, so the token is needed even though the build runs from the checkout.
     assert!(files["README.md"].contains("the build pulls. From the repository root,\nwith `GITHUB_TOKEN` set to"));
     assert!(files["README.md"].contains(" --secret id=gh_token,env=GITHUB_TOKEN"));
@@ -933,7 +947,11 @@ fn a_module_paths_entry_holding_no_module_adds_none() {
     let scenario = ScenarioModules::new(&ws_server_dir, &modules, false).with_module_paths(&module_paths);
     let paths = scenario_module_paths(&scenario).unwrap();
     // The module, and the pyodide it depends on; nothing from the absent entry or the file.
-    assert!(paths.iter().any(|path| path.ends_with("parent/module")), "{paths:?}");
+    // By its components, since a module on another drive than the repository is named by its absolute path.
+    assert!(
+        paths.iter().any(|path| Path::new(path).ends_with("parent/module")),
+        "{paths:?}",
+    );
     assert!(
         !paths
             .iter()
@@ -954,8 +972,15 @@ fn module_paths_modules_keep_their_own_identity() {
     let scenario = ScenarioModules::new(&ws_server_dir, &modules, false).with_module_paths(&module_paths);
     let paths = scenario_module_paths(&scenario).unwrap();
 
-    assert!(paths.iter().any(|path| path.ends_with("a/module")), "{paths:?}");
-    assert!(paths.iter().any(|path| path.ends_with("b/module")), "{paths:?}");
+    // By its components, since a module on another drive than the repository is named by its absolute path.
+    assert!(
+        paths.iter().any(|path| Path::new(path).ends_with("a/module")),
+        "{paths:?}",
+    );
+    assert!(
+        paths.iter().any(|path| Path::new(path).ends_with("b/module")),
+        "{paths:?}",
+    );
 }
 
 #[test]
@@ -1089,4 +1114,28 @@ fn a_k3s_deployment_names_the_module_paths_context_its_image_build_needs() {
 
     assert!(manifest.contains("/app/module-paths/0/mine"), "{manifest}");
     assert!(readme.contains(" --build-context \"module-path-0="), "{readme}");
+}
+
+/// A module directory on a Windows share reads back from the generated `MODULES_PATHS` as itself.
+///
+/// A scenario kept on a file share and opened by its share path, as Explorer and PowerShell give it, resolves each of
+/// its `module_paths:` under `\\server\share`, and a firmware build embeds the module by that full path. Written into
+/// the double quotes unescaped, its leading `\\` would read as `\` and name a path that does not exist.
+#[test]
+fn a_module_path_on_a_windows_share_reads_back_from_modules_paths() {
+    let paths = vec![
+        "/srv/modules/math1".to_owned(),
+        r"\\server\share\scenarios\mine".to_owned(),
+    ];
+    let mut read = Vec::new();
+    for line in wrap_module_paths(&paths).lines() {
+        let words = shlex::split(line).unwrap();
+        assert_eq!(words.len(), 1);
+        let value = words.concat();
+        let list = value
+            .trim_start_matches("MODULES_PATHS=")
+            .trim_start_matches("$MODULES_PATHS, ");
+        read.extend(list.split(", ").map(str::to_owned));
+    }
+    assert_eq!(read, paths);
 }
