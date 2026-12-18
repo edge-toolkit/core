@@ -1,0 +1,32 @@
+name: et_app
+description: The Edge Toolkit app, which hosts app modules and runs a hub's WASI and web modules.
+publish_to: none
+version: 0.1.0+1
+
+environment:
+  sdk: ^3.14.2
+
+dependencies:
+  airscope:
+    path: ../modules/app/airscope
+  code_assets: ^2.2.0
+  et_app_host:
+    path: ../libs/dart-app-host
+  ffi: ^2.2.0
+  flutter:
+    sdk: flutter
+  hooks: ^2.2.0
+  material_ui: ^1.1.0
+  universal_ble: ^3.5.1
+  url_launcher: ^6.3.2
+  webview_flutter: ^4.14.1
+
+dev_dependencies:
+  flutter_lints: ^6.0.0
+  flutter_test:
+    sdk: flutter
+  integration_test:
+    sdk: flutter
+
+flutter:
+  uses-material-design: true

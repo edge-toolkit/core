@@ -186,6 +186,16 @@ ignore:
   - modules/web/kotlin-math1/.kotlin
   - modules/web/kotlin-math1/build
   - modules/web/kotlin-math1/src/wasmJsMain
+  # Flutter build output, and the platform projects, whose file names Android, Xcode and Flutter's template dictate.
+  - app/.dart_tool
+  - app/android
+  - app/build
+  - app/ios
+  - app/macos
+  - libs/dart-app-host/.dart_tool
+  - libs/dart-app-host/build
+  - modules/app/airscope/.dart_tool
+  - modules/app/airscope/build
   # A private unit-test module that src/policy.rs includes through #[path], not a test binary of its own.
   - services/recovery-supervisor/tests/unit/policy_guards.rs
   # `test_*.rs` modules that test private items, written before the prefix was banned, until each moves to `tests/`.

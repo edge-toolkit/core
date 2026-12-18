@@ -230,7 +230,7 @@ export __CARGO_LLVM_COV_RUSTC_WRAPPER_RUSTFLAGS="$flags"
 # an unselected package outright:
 #   error: none of the selected packages contains this feature: et-ws-web-runner/coverage
 excludes="{{ vars.cargo_ws_excludes }}"
-features=et-ws-pyo3-runner/coverage,et-ws-wasi-runner/coverage
+features=et-int-app-native/coverage,et-ws-pyo3-runner/coverage,et-ws-wasi-runner/coverage
 case " $excludes " in
   *" et-ws-web-runner "*) ;;
   *) features="$features,et-ws-web-runner/coverage" ;;

@@ -1,0 +1,23 @@
+name: edge_toolkit
+description: >-
+  Utilities and common code for Edge Toolkit Dart modules and apps: the CloudEvents envelopes the hub expects, and
+  recovery lifecycle evidence.
+version: 0.1.0
+repository: https://github.com/edge-toolkit/core/tree/main/libs/dart-edge-toolkit
+issue_tracker: https://github.com/edge-toolkit/core/issues
+topics:
+  - cloudevents
+  - edge-computing
+  - websocket
+
+environment:
+  sdk: ^3.11.5
+
+resolution: workspace
+
+dev_dependencies:
+  # The tests parse what this package builds with the generated wire models, so a drift from the protocol fails.
+  et_ws:
+    path: ../../generated/dart-ws
+  lints: ^6.0.0
+  test: ^1.26.0

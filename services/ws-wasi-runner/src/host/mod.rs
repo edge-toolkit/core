@@ -20,6 +20,6 @@ pub mod ws;
 
 #[cfg(feature = "core-modules")]
 pub use self::core_module::run_core_module;
-pub use self::run::run_module;
-pub use self::state::HostState;
+pub use self::run::{run_module, run_module_with_stdio};
+pub use self::state::{GuestStdio, HostState};
 pub use self::ws::WsBackend;
