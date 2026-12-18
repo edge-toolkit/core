@@ -19,6 +19,8 @@
 #   modules the hub serves.
 # - publish-python-packages: publishes the edge-toolkit Python package, and
 #   the et-ws package it depends on, to TestPyPI and then PyPI.
+# - publish-dart-edge-toolkit: publishes the edge_toolkit Dart library to
+#   pub.dev; it needs the dart env too.
 #
 # Not in ALL_LANGS (maint isn't a language); invoked manually:
 #
@@ -28,6 +30,7 @@
 #   MISE_ENV=maint mise run release-rust-crates patch
 #   MISE_ENV=maint mise run publish-module-packages
 #   MISE_ENV=maint mise run publish-python-packages
+#   MISE_ENV=dart,maint mise run publish-dart-edge-toolkit
 
 [tools]
 # Rust-native HTTP client replacing the host `curl`.
@@ -1058,3 +1061,32 @@ flag "--index <index>" help="Which index to publish to; pypi needs the same vers
 }
 flag "--skip-testpypi-check" help="With --index pypi, publish even if TestPyPI does not hold these versions"
 """
+
+[tasks.publish-dart-edge-toolkit]
+depends = ["dart-pub-get"]
+description = "Publish the edge_toolkit Dart library to pub.dev (dry run without --execute)"
+# pub requires a single LICENSE file in the package, and the repo's licence is two files at its root.
+# The task joins LICENSE-APACHE and LICENSE-MIT into the package's LICENSE for the length of the run, then removes
+# it, so the copy is never tracked. It is deliberately not gitignored: pub leaves ignored files out of the upload.
+#
+# The package has no CHANGELOG.md, which pub reports as a warning. The dry run passes `--ignore-warnings`, so it
+# fails only on an error, and `--force` has the real publish go ahead past the warning.
+# pub.dev takes the maintainer's own Google sign-in, which `dart pub publish` asks for the first time it runs.
+run = """
+# shellcheck shell=bash # A maintainer release task, which needs bash and so a maintainer off Windows.
+package=libs/dart-edge-toolkit
+license="$package/LICENSE"
+if [ -e "$license" ]; then
+  echo "$license already exists; remove it so this run's copy is the one published" >&2
+  exit 1
+fi
+trap 'coreutils rm -f "$license"' EXIT
+coreutils cat LICENSE-APACHE LICENSE-MIT >"$license"
+if [ "${usage_execute:-}" = "true" ]; then
+  dart pub publish --directory "$package" --force
+  exit
+fi
+dart pub publish --directory "$package" --dry-run --ignore-warnings
+"""
+shell = "{{ vars.task_shell }}"
+usage = 'flag "--execute" help="Actually publish; omit to validate the upload and change nothing"'

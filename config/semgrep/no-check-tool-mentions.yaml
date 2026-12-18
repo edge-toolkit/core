@@ -747,7 +747,6 @@ rules:
         - "/AGENTS.md" # Documents which checks an agent runs for which file types.
         - "/config/taplo.toml" # Its own config.
         - "/config/taplo/**" # The JSON schemas it lints TOML against.
-        - "/config/conftest/policy/mise/mise.rego" # Allowlists it as a tool with no prebuilt at some triple.
         - "/CHECKS.md" # The generated catalogue of every check, which names each tool by design.
         - "/utilities/int-gen/src/checks.rs" # Names the config an `[env]` variable hands the tool.
         - "/config/semgrep/no-*-mentions.yaml" # The mention bans, which cannot help but name what they ban.

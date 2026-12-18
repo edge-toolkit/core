@@ -20,9 +20,13 @@
 //! A hash is checked written bare or as a commit URL of the repository `origin` names. Two shapes are deliberately not
 //! checked. A commit URL of any other repository names a commit of that repository. A hash written as a quoted string
 //! value is a pin some code consumes -- an upstream revision, a gist revision -- and naming a foreign object is the
-//! whole point of it. Both would otherwise fail here for being exactly what they are meant to be.
+//! whole point of it. Both would otherwise fail here for being exactly what they are meant to be. A file another
+//! tool writes to pin its own revisions, such as Flutter's `.metadata`, is skipped whole for the same reason: every
+//! hash in it names a commit of that tool, and it writes some of them unquoted.
 
 use std::collections::{BTreeMap, HashSet};
+use std::ffi::OsStr;
+use std::path::Path;
 use std::process::Command;
 
 use command_error::CommandExt as _;
@@ -48,6 +52,9 @@ const REMEDY_END: &str = concat!(
     "/actions/runs/<run-id>/job/<job-id>\n",
     "    for something seen outside CI, cite the commit its pull request merged as on main instead",
 );
+
+/// The names of files that pin another tool's revisions, whose hashes are all that tool's commits.
+const FOREIGN_PIN_FILES: &[&str] = &[".metadata"];
 
 /// Where one hash was written, so a failure can name the line a reader has to edit.
 struct Site {
@@ -130,6 +137,10 @@ fn collect(files: &[String], own_url: &str, job: &Regex) -> Result<BTreeMap<Stri
     let pattern = Regex::new(r"\b[0-9a-f]{40}\b")?;
     let mut found: BTreeMap<String, Vec<Site>> = BTreeMap::new();
     for path in files {
+        let name = Path::new(path).file_name().and_then(OsStr::to_str);
+        if name.is_some_and(|name| FOREIGN_PIN_FILES.contains(&name)) {
+            continue;
+        }
         // A file that does not read as UTF-8 is binary, and carries no prose to check.
         let Ok(text) = fs::read_to_string(path) else {
             continue;

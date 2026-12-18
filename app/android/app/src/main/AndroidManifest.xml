@@ -1,0 +1,76 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+  <!-- The hub's websocket, its storage, and the modules it serves. -->
+  <uses-permission android:name="android.permission.INTERNET" />
+  <!-- Android 12 and later: scanning needs only BLUETOOTH_SCAN.
+    neverForLocation declares that the app derives no location from what it hears, so no location permission is asked
+    for. universal_ble asks for BLUETOOTH_CONNECT alongside it. -->
+  <uses-permission
+    android:name="android.permission.BLUETOOTH_SCAN"
+    android:usesPermissionFlags="neverForLocation"
+  />
+  <uses-permission android:name="android.permission.BLUETOOTH_CONNECT" />
+  <!-- Android 11 and earlier: scanning needs the legacy Bluetooth permissions and fine location. -->
+  <uses-permission
+    android:name="android.permission.BLUETOOTH"
+    android:maxSdkVersion="30"
+  />
+  <uses-permission
+    android:name="android.permission.BLUETOOTH_ADMIN"
+    android:maxSdkVersion="30"
+  />
+  <uses-permission
+    android:name="android.permission.ACCESS_FINE_LOCATION"
+    android:maxSdkVersion="30"
+  />
+  <uses-feature
+    android:name="android.hardware.bluetooth_le"
+    android:required="false"
+  />
+  <!-- usesCleartextTraffic: a hub on the local network serves plain http and ws. -->
+  <!-- No backup: the app keeps nothing worth restoring, and a backup would copy off what a module stores. -->
+  <application
+    android:allowBackup="false"
+    android:fullBackupContent="false"
+    android:usesCleartextTraffic="true"
+    android:label="Edge Toolkit"
+    android:name="${applicationName}"
+    android:icon="@mipmap/ic_launcher"
+  >
+    <activity
+      android:name=".MainActivity"
+      android:exported="true"
+      android:launchMode="singleTop"
+      android:taskAffinity=""
+      android:theme="@style/LaunchTheme"
+      android:configChanges="
+        orientation|keyboardHidden|keyboard|screenSize|smallestScreenSize|locale|layoutDirection|fontScale|
+        screenLayout|density|uiMode
+      "
+      android:hardwareAccelerated="true"
+      android:windowSoftInputMode="adjustResize"
+    >
+      <!-- The theme shown from process start until the Flutter UI draws, and behind it afterwards. -->
+      <meta-data
+        android:name="io.flutter.embedding.android.NormalTheme"
+        android:resource="@style/NormalTheme"
+      />
+      <intent-filter>
+        <action android:name="android.intent.action.MAIN" />
+        <category android:name="android.intent.category.LAUNCHER" />
+      </intent-filter>
+    </activity>
+    <!-- The Flutter tool reads this to generate GeneratedPluginRegistrant.java; keep it. -->
+    <meta-data
+      android:name="flutterEmbedding"
+      android:value="2"
+    />
+  </application>
+  <!-- Lets the Flutter engine's ProcessTextPlugin find the activities that can process text.
+    https://developer.android.com/training/package-visibility -->
+  <queries>
+    <intent>
+      <action android:name="android.intent.action.PROCESS_TEXT" />
+      <data android:mimeType="text/plain" />
+    </intent>
+  </queries>
+</manifest>
