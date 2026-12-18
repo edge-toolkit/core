@@ -29,11 +29,16 @@ Bluetooth on. Permissions belong to the app, so the card names the app, not Airs
 
 ```text
 lib/airscope.dart         AirscopeModule, the module the app lists
-lib/src/scan_controller.dart  runs the host's radio and folds what it hears into a DeviceTracker
-lib/src/live_screen.dart  the live list and the access card
+lib/src/scan_controller.dart  runs the host's radio, folds what it hears into a DeviceTracker, records each scan
+lib/src/live_screen.dart  the live list, the access card and the hub switch
+lib/src/hub_link.dart     HubLink: shares the device list through the hub, keeps what other agents share
+lib/src/session.dart      ScanSession, one scan as recorded, and its stored form
 lib/src/access_help.dart  what the card says on each platform
 lib/src/tracker.dart      TrackedDevice and DeviceTracker
 lib/src/vendors.dart      vendor lookup
+lib/src/bluetooth_companies.dart  the SIG's company identifiers, generated
+lib/src/signatures.dart   Signature, its clues, and the SignatureSet a tracker matches against
+assets/signatures.yaml    the signatures Airscope ships
 ```
 
 ```text
@@ -80,8 +85,9 @@ fresh the Wi-Fi view can be.
   `tray_manager` for the Windows tray and macOS menu bar, `permission_handler`, `path_provider`, `share_plus`.
 - `edge_toolkit` and `et_ws` from this repo for the optional hub link.
 
-The vendor tables are generated, not fetched: a task turns the IEEE OUI registry and the Bluetooth SIG assigned numbers
-into Dart tables in this module. Until it exists, `vendors.dart` holds a short hand-written starter set.
+The vendor tables are generated, not fetched at run time. `bluetooth_companies.dart` holds every company identifier in
+the Bluetooth SIG assigned numbers, written by `mise -E app run gen:airscope-vendors` from a pinned commit of the
+SIG's list. The IEEE OUI registry, which names the makers of Wi-Fi devices, is still to come.
 
 ## Screens
 
@@ -95,17 +101,31 @@ into Dart tables in this module. Until it exists, `vendors.dart` holds a short h
 
 ## Signatures and rules
 
-A signature is data, not code: a YAML or JSON entry matching on company identifier, service UUID, OUI, SSID pattern or
-a masked advertisement byte pattern. The first set covers drone Remote ID (broadcast over BLE and Wi-Fi beacons), Apple
-Find My and AirTag, Tile, Samsung SmartTag, and common camera and IoT vendor OUIs. A watch rule matches the live stream
-against a signature or a user pattern, such as a drone's network name, and raises a local alert, rate-limited and
-mutable.
+A signature is data, not code: an entry in `assets/signatures.yaml` naming a kind of device and the clues, any one of
+which gives it away. A clue is a service UUID, or manufacturer data from one company, or service data for one service,
+either of which may have to start with given bytes under a mask. The live list puts each signature a device has matched
+ahead of its makers, and a drone or tracker icon in place of the radio's.
+
+The set recognises drones broadcasting ASTM F3411 Remote ID over BLE, and trackers on Apple's Find My network, Google's
+Find My Device network, Samsung's SmartTag network and Tile's. Remote ID over Wi-Fi beacons waits for the Wi-Fi source,
+and camera and IoT vendor OUIs for the OUI table. Still to come: watch rules, which match the live stream against a
+signature or a user pattern, such as a drone's network name, and raise a local alert, rate-limited and mutable.
 
 ## Edge Toolkit link
 
-Off by default, so Airscope stays offline-first. When on, Airscope reports what it sees through the hub the app lends
-it -- its websocket as an agent, as `et-client-event` CloudEvents built by `edge_toolkit` -- and uploads finished
-sessions to its agent storage, where several devices' observations can be compared.
+Off by default, so Airscope stays offline-first. The Share with the hub switch joins the hub the app lends it, as its
+tab's agent. While it scans, it broadcasts every 10 seconds the devices it hears, each with its identity, radio, latest
+signal strength, name and company identifiers. Each list is sent as an `et.airscope.devices` CloudEvent built by
+`edge_toolkit`. It lists what every other Airscope agent broadcasts below its own devices, and forgets an agent that
+has been quiet for two minutes. Turning the switch off leaves the hub, and nothing heard leaves the device while it is
+off. On iOS and macOS the identities are per-app UUIDs, so the same device heard by two Macs shows under two
+identities.
+
+Each scan, from Start scanning to its stop, is recorded as a session: every observation in the order heard, up to
+100,000, with a count of any past that. When a scan that heard something stops while the link is on, its session is
+stored in the agent's own bucket as `airscope-session-<start in UTC>-<random id>.json`, where any other agent can fetch
+it to compare what several devices heard. Sessions are kept only in memory, and a scan stopped while the link is off is
+not stored.
 
 ## Phases
 
@@ -114,10 +134,11 @@ sessions to its agent storage, where several devices' observations can be compar
 1. **BLE everywhere** -- the live list and its permission flow on macOS, iOS and Android (done), then Windows. Android
    12 and later scan with `BLUETOOTH_SCAN` marked `neverForLocation`; Android 11 and earlier also need Location.
 2. **Wi-Fi** -- Android, Windows and macOS sources, with capability flags so the UI hides Wi-Fi on iOS.
-3. **Persistence and sessions** -- drift storage, recording into the replay format, and the exports.
-4. **Signatures and rules** -- the generated vendor tables, Remote ID first, then the trackers, then alerts.
+3. **Persistence and sessions** -- recording each scan in the replay format (done), drift storage, and the exports.
+4. **Signatures and rules** -- the generated Bluetooth vendor table, and BLE Remote ID and tracker signatures (done),
+   then the OUI table, then watch rules and alerts.
 5. **Background scanning** -- an Android foreground service, Windows tray and macOS menu-bar modes, what iOS allows.
-6. **Hub link** -- registration, events and session upload through `et_ws` and `edge_toolkit`.
+6. **Hub link** -- joining the hub, sharing the device list with other agents, and storing each session. Done.
 7. **Release** -- Play Store (with the declaration for the Location permission scanning needs), App Store and Mac App
    Store or a notarized Developer ID DMG (one Apple developer account covers both), and an MSIX for Windows.
 

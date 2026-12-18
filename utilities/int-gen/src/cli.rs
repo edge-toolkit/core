@@ -24,6 +24,8 @@ pub enum Command {
     },
     /// Fetch upstream WASI WIT packages into generated/specs/wit/ at pinned versions.
     FetchDeps,
+    /// Write Airscope's table of the Bluetooth SIG's company identifiers, read at a pinned commit.
+    BluetoothCompanies,
     /// Write CHECKS.md, the catalogue of every check across every `MISE_ENV`, stamped with today's UTC date.
     Checks,
     /// Write each binary crate's HELP.md from its clap command tree and its environment config.

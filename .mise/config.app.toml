@@ -17,6 +17,10 @@ java = "temurin-21"
 # They are Flutter's compileSdk 36, build-tools and NDK, and platform 34 for a plugin that compiles against it.
 app_android_build_packages = "build-tools/36.0.0 ndk/28.2.13676358"
 app_android_packages = "platform-tools emulator cmdline-tools/latest platforms/android-36 platforms/android-34"
+# The Rust targets the app's build hook compiles the WASI bridge for on each mobile platform.
+# They are every target a build of the app for that platform can ask for.
+app_rust_targets_android = "aarch64-linux-android armv7-linux-androideabi x86_64-linux-android"
+app_rust_targets_ios = "aarch64-apple-ios aarch64-apple-ios-sim x86_64-apple-ios"
 # Every Flutter package of the app: the host API, the app modules compiled in, and the app itself.
 app_packages = "libs/dart-app-host modules/app/airscope app"
 
@@ -29,6 +33,10 @@ for package in $packages; do
 done
 """
 shell = "{{ vars.task_shell }}"
+
+[tasks."gen:airscope-vendors"]
+description = "Write Airscope's Bluetooth company table from the SIG's assigned numbers (run by hand on a pin bump)"
+run = "cargo run -q -p et-int-gen --bin et-int-gen -- bluetooth-companies"
 
 [tasks.app-platforms]
 description = "Fill in the app's Android, iOS and macOS projects from Flutter's template, keeping every file present"
@@ -80,6 +88,36 @@ done
 """
 shell = "{{ vars.task_shell }}"
 
+[tasks.app-cov]
+depends = ["app-pub-get"]
+description = "Coverage of the app's Flutter packages' tests -> target/app-cov/coverage-dart.lcov, plus JUnit results"
+# Each package's report is rewritten to name its files from the repository root, then the reports are joined.
+# Flutter names each file relative to its own package. A file no test loads is absent from the report, not missed.
+# Every package runs and leaves its reports even when an earlier one fails, and the failure is raised at the end.
+run = """
+packages="{{ vars.app_packages }}"
+out="$PWD/target/app-cov"
+coreutils rm -rf "$out"
+coreutils mkdir -p "$out"
+status=0
+for package in $packages; do
+  name="$(coreutils basename "$package")"
+  set -- --coverage --coverage-path="$out/$name.lcov" --file-reporter="json:$out/$name.json"
+  (cd "$package" && flutter --suppress-analytics test "$@") || status=1
+  if [ -e "$out/$name.json" ]; then
+    jaq -r -s --arg root "$PWD/" -f .mise/dart-junit.jq "$out/$name.json" >"$out/junit-$name.xml"
+  fi
+  if [ -e "$out/$name.lcov" ]; then
+    goawk -v dir="$package" '/^SF:/ { sub(/^SF:/, "SF:" dir "/") } { print }' "$out/$name.lcov" >>"$out/all.lcov"
+  fi
+done
+if [ -s "$out/all.lcov" ]; then
+  coreutils mv "$out/all.lcov" "$out/coverage-dart.lcov"
+fi
+exit "$status"
+"""
+shell = "{{ vars.task_shell }}"
+
 [tasks.app-build-macos]
 depends = ["app-platforms", "app-pub-get"]
 description = "Build the app for macOS (macOS hosts only)"
@@ -112,8 +150,24 @@ flutter --suppress-analytics attach -d macos --debug-url "$url"
 """
 shell = "{{ vars.task_shell }}"
 
+[tasks.app-rust-targets]
+description = "Add the Rust targets the app's WASI bridge is built for on a mobile platform"
+run = """
+case "$usage_platform" in
+  android) targets="{{ vars.app_rust_targets_android }}" ;;
+  ios) targets="{{ vars.app_rust_targets_ios }}" ;;
+  *)
+    echo "unknown platform: $usage_platform" >&2
+    exit 1
+    ;;
+esac
+rustup target add $targets
+"""
+shell = "{{ vars.task_shell }}"
+usage = 'arg "<platform>" help="android or ios"'
+
 [tasks.app-run-ios]
-depends = ["app-platforms", "app-pub-get"]
+depends = ["app-platforms", "app-pub-get", "app-rust-targets ios"]
 description = "Run the app in the iOS Simulator, with hot reload (macOS hosts only)"
 dir = "app"
 run = """
@@ -144,7 +198,7 @@ android --no-metrics emulator start medium_phone
 shell = "{{ vars.task_shell }}"
 
 [tasks.app-run-android]
-depends = ["app-platforms", "app-pub-get"]
+depends = ["app-platforms", "app-pub-get", "app-rust-targets android"]
 description = "Run the app in a running Android emulator, with hot reload"
 dir = "app"
 run = "flutter --suppress-analytics run -d emulator"

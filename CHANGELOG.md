@@ -8,10 +8,10 @@ Changelog 1.1.0.
 ### Added
 
 - The Edge Toolkit app (`app/`), a Flutter app for macOS, iOS and Android, built with the opt-in `app` mise env. It
-  lends the device's hardware to the app modules compiled into it, Airscope (`modules/app/airscope`) the first, through
-  `et_app_host` (`libs/dart-app-host`), an evolving interface that is not published yet. It also runs a hub's own
-  modules: WASI components on `et-ws-wasi-runner`, bridged over a C ABI (macOS only so far), and browser modules in a
-  WebView.
+  lends the device's hardware and the hub to the app modules compiled into it, Airscope (`modules/app/airscope`) the
+  first, through `et_app_host` (`libs/dart-app-host`), an evolving interface that is not published yet. It also runs a
+  hub's own modules: WASI components on `et-ws-wasi-runner`, bridged over a C ABI on macOS, iOS and Android, and
+  browser modules in a WebView.
 - `et-ws-wasi-runner` gains `run_module_with_stdio` and `HostState::with_stdio`, which send a guest's standard output
   and error to streams the host reads, through `GuestStdio`, rather than the runner's own.
 - `et_path::Filename`, one file's name, which only a name `et_sanitise::is_plain_name` accepts can become.

@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:io';
 
 import 'package:airscope/airscope.dart';
 import 'package:airscope/src/access_help.dart';
@@ -6,8 +7,12 @@ import 'package:airscope/src/live_screen.dart';
 import 'package:airscope/src/scan_controller.dart';
 import 'package:et_app_host/et_app_host.dart';
 import 'package:fake_async/fake_async.dart';
+import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+
+import 'fake_hub.dart';
 
 /// A source whose access answers are set by the test, recording what was asked of it.
 final class _FakeSource implements ObservationSource {
@@ -88,8 +93,26 @@ final class _FakeHost implements AppHost {
   HostPlatform get platform => HostPlatform.macos;
 
   @override
+  final Hub hub = FakeHub();
+
+  @override
   Future<void> fixAccess(RadioKind radio, SourceAccess access) async =>
       fixed.add(access);
+}
+
+/// Airscope's assets read from this package under the names the app bundles them by, answered at once since a widget
+/// test's clock never lets a real read finish.
+final class _FileBundle extends AssetBundle {
+  @override
+  Future<ByteData> load(String key) => SynchronousFuture(
+    ByteData.sublistView(File(_path(key)).readAsBytesSync()),
+  );
+
+  @override
+  Future<String> loadString(String key, {bool cache = true}) =>
+      SynchronousFuture(File(_path(key)).readAsStringSync());
+
+  static String _path(String key) => key.replaceFirst('packages/airscope/', '');
 }
 
 Future<List<SourceAccess>> _pump(
@@ -153,7 +176,7 @@ void main() {
 
       expect(find.text('2 nearby'), findsOneWidget);
       expect(find.text('Headphones'), findsOneWidget);
-      expect(find.text('Apple -- strong'), findsOneWidget);
+      expect(find.text('Apple, Inc. -- strong'), findsOneWidget);
       expect(find.text('Microsoft'), findsOneWidget);
       final strong = tester.getTopLeft(find.text('Headphones'));
       final weak = tester.getTopLeft(find.text('Microsoft'));
@@ -369,6 +392,41 @@ void main() {
     await tester.pumpAndSettle();
     await tester.pumpWidget(const SizedBox());
     expect(source.stops, 2);
+  });
+
+  testWidgets('the module names a device its signatures recognise', (
+    tester,
+  ) async {
+    final source = _FakeSource(checked: SourceAccess.granted);
+    await tester.pumpWidget(
+      MaterialApp(
+        home: DefaultAssetBundle(
+          bundle: _FileBundle(),
+          child: Builder(
+            builder: (context) =>
+                const AirscopeModule().build(context, _FakeHost(source)),
+          ),
+        ),
+      ),
+    );
+    await tester.tap(find.text('Start scanning'));
+    await tester.pumpAndSettle();
+
+    source.heard.add(
+      Observation(
+        id: 'keys',
+        radio: RadioKind.ble,
+        rssi: -55,
+        seenAt: now,
+        name: 'Keys',
+        services: const ['0000feed-0000-1000-8000-00805f9b34fb'],
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('Tile -- keys'), findsOneWidget);
+    expect(find.byIcon(Icons.location_searching), findsOneWidget);
+    await tester.pumpWidget(const SizedBox());
   });
 
   test('a second start while the first waits on access starts once', () async {

@@ -14,12 +14,15 @@ local function task(name: String): Command = new Command { argv = List("mise", "
 
 // Every check that finishes in a few seconds and reads only the working tree.
 local fast = new Mapping<String, Step> {
-  ["actionlint"] {
-    glob = List(".github/**/*.yaml", ".github/**/*.yml")
-    check = task("actionlint-check")
-  }
   ["agent-lint"] {
     check = task("agent-lint-check")
+  }
+  ["agnix"] {
+    check = task("agnix-check")
+  }
+  ["arbitre"] {
+    glob = List(".github/**/*.yaml", ".github/**/*.yml")
+    check = task("arbitre-check")
   }
   ["ast-grep"] {
     check = task("ast-grep-check")

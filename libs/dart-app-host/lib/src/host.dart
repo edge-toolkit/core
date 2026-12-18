@@ -1,6 +1,7 @@
 /// What the app hosts for its modules: the platform, and the hardware it lends them.
 library;
 
+import 'hub.dart';
 import 'observation.dart';
 import 'source.dart';
 
@@ -30,6 +31,9 @@ abstract interface class AppHost {
 
   /// The device's Bluetooth LE radio, as a source of advertisements heard nearby.
   ObservationSource get ble;
+
+  /// The hub the user pointed the app at, which the module joins as [agentId].
+  Hub get hub;
 
   /// Do what can help when [radio] has [access]: open a settings page, ask the system again, or nothing.
   Future<void> fixAccess(RadioKind radio, SourceAccess access);

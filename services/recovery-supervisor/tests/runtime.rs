@@ -444,14 +444,20 @@ async fn supervisor_reconnects_to_a_replacement_hub_and_retains_lifecycle_contex
     assert!(task.await.unwrap_err().is_cancelled());
 }
 
+/// A supervisor keeping its state in `directory`, pointed at a hub that refuses it.
+fn refused_config(directory: &std::path::Path) -> et_recovery_supervisor::config::Config {
+    let (port, _requests) = et_test_helpers::http_answering("403 Forbidden");
+    let mut config = config();
+    config.ws_url = format!("ws://127.0.0.1:{port}/ws");
+    config.state_file = directory.join("state.json");
+    config
+}
+
 /// A hub that refuses the supervisor's address ends supervision instead of being retried.
 #[test_log::test(tokio::test)]
 async fn a_hub_refusing_the_supervisor_ends_supervision() {
     let directory = tempfile::tempdir().unwrap();
-    let (port, _requests) = et_test_helpers::http_answering("403 Forbidden");
-    let mut config = config();
-    config.ws_url = format!("ws://127.0.0.1:{port}/ws");
-    config.state_file = directory.path().join("state.json");
+    let config = refused_config(directory.path());
 
     let outcome = tokio::time::timeout(Duration::from_secs(10), run(config, ReadyBackend))
         .await
@@ -461,6 +467,40 @@ async fn a_hub_refusing_the_supervisor_ends_supervision() {
         matches!(outcome, Err(RecoveryError::Connect(ConnectError::Refused))),
         "got {outcome:?}",
     );
+}
+
+/// Run against a hub that refuses the supervisor, with its lease held by something else for `held`.
+async fn run_with_lease_held(held: Duration) -> Result<(), RecoveryError> {
+    let directory = tempfile::tempdir().unwrap();
+    let config = refused_config(directory.path());
+    let holder = std::fs::File::create(config.state_file.with_extension("lock")).unwrap();
+    holder.try_lock().unwrap();
+    let task = tokio::spawn(run(config, ReadyBackend));
+    tokio::time::sleep(held).await;
+    drop(holder);
+    tokio::time::timeout(Duration::from_secs(10), task)
+        .await
+        .unwrap()
+        .unwrap()
+}
+
+/// A lease held for a moment, as a health probe holds it, delays the supervisor's start rather than ending it.
+#[test_log::test(tokio::test)]
+async fn a_lease_held_for_a_moment_is_waited_for() {
+    let outcome = run_with_lease_held(Duration::from_millis(200)).await;
+
+    assert!(matches!(outcome, Err(RecoveryError::Connect(ConnectError::Refused))));
+}
+
+/// A lease another supervisor keeps ends this one's start.
+#[test_log::test(tokio::test)]
+async fn a_lease_held_by_another_supervisor_ends_the_start() {
+    let outcome = run_with_lease_held(Duration::from_secs(3)).await;
+
+    assert!(matches!(
+        outcome,
+        Err(RecoveryError::Lease(std::fs::TryLockError::WouldBlock)),
+    ));
 }
 
 /// Leave the hub unavailable across bounded registration attempts and observe their persisted gap.

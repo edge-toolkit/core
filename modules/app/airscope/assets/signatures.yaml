@@ -1,0 +1,38 @@
+# The kinds of device Airscope recognises, each by the clues in an advertisement, any one of which gives it away.
+# A UUID may be a 16-bit SIG short form, a company identifier is four hex digits, and `data` and `mask` are hex bytes.
+signatures:
+  # ASTM F3411 Remote ID over Bluetooth: service data for the ASTM's 0xFFFA UUID, opening with the 0x0D app code.
+  - id: remote-id-ble
+    label: Drone Remote ID
+    kind: drone
+    anyOf:
+      - serviceData: fffa
+        data: 0d
+  # Apple's Find My network: Apple manufacturer data whose first byte is 0x12, the offline-finding type.
+  - id: apple-find-my
+    label: Find My tracker
+    kind: tracker
+    anyOf:
+      - manufacturer: 004c
+        data: "12"
+  # Google's Find My Device network: Eddystone service data with frame type 0x40, or 0x41 for an unwanted tracker.
+  - id: google-find-my-device
+    label: Find My Device tracker
+    kind: tracker
+    anyOf:
+      - serviceData: feaa
+        data: "40"
+        mask: fe
+  # Samsung's SmartTag network: Samsung's 0xFD5A service.
+  - id: samsung-smarttag
+    label: SmartTag
+    kind: tracker
+    anyOf:
+      - service: fd5a
+  # Tile: either of Tile's two services.
+  - id: tile
+    label: Tile
+    kind: tracker
+    anyOf:
+      - service: feed
+      - service: feec

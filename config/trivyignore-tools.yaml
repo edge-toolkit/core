@@ -19,8 +19,8 @@ vulnerabilities:
   # Go standard library and Go modules compiled into upstream release binaries.
   # Each tool here is at the newest release the seven-day minimum release age admits, and the fix needs its project to
   # rebuild with a newer Go toolchain or module; nothing in this repository can patch a prebuilt binary. Most of them
-  # are linters and formatters that only read this repository's own files (gitleaks, actionlint, regal, kubeconform,
-  # conftest, shfmt, goawk, jqfmt, editorconfig-checker, ls-lint, tsgolint, trivy, yq), so an attacker would first need
+  # are linters and formatters that only read this repository's own files (gitleaks, regal, kubeconform, conftest,
+  # shfmt, goawk, jqfmt, editorconfig-checker, ls-lint, tsgolint, trivy, yq), so an attacker would first need
   # a commit here. The rest reach only endpoints the operator chooses: kubectl, k3d and docker compose drive local
   # clusters and containers, crane publishes to GHCR, gh talks to GitHub, osv-scanner queries osv.dev, rclone fetches
   # the URLs this repository's config names, otelcol receives the local hosts' metrics, nats-server is the local hub
@@ -78,7 +78,6 @@ vulnerabilities:
       - "aqua-gitleaks-gitleaks/8.30.1/gitleaks{,.exe}"
       - "aqua-k3d-io-k3d/5.9.0/k3d{,.exe}"
       - "aqua-mvdan-sh/3.14.1/shfmt{,.exe}"
-      - "aqua-rhysd-actionlint/1.7.12/actionlint{,.exe}"
       - "aqua-styra-inc-regal/0.43.0/regal{,.exe}"
       - "aqua-yannh-kubeconform/0.8.0/kubeconform{,.exe}"
       - "conftest/0.71.1/conftest{,.exe}"
@@ -130,7 +129,6 @@ vulnerabilities:
     paths:
       - "aqua-gitleaks-gitleaks/8.30.1/gitleaks{,.exe}"
       - "aqua-k3d-io-k3d/5.9.0/k3d{,.exe}"
-      - "aqua-rhysd-actionlint/1.7.12/actionlint{,.exe}"
       - "aqua-styra-inc-regal/0.43.0/regal{,.exe}"
       - "aqua-yannh-kubeconform/0.8.0/kubeconform{,.exe}"
       - "github-benhoyt-goawk/1.32.0/goawk{,.exe}"
@@ -144,7 +142,6 @@ vulnerabilities:
   - id: CVE-2026-32280
     paths:
       - "aqua-gitleaks-gitleaks/8.30.1/gitleaks{,.exe}"
-      - "aqua-rhysd-actionlint/1.7.12/actionlint{,.exe}"
       - "aqua-styra-inc-regal/0.43.0/regal{,.exe}"
       - "http-pyodide/314.0.8/python.exe"
     statement: >-
@@ -154,7 +151,6 @@ vulnerabilities:
   - id: CVE-2026-32281
     paths:
       - "aqua-gitleaks-gitleaks/8.30.1/gitleaks{,.exe}"
-      - "aqua-rhysd-actionlint/1.7.12/actionlint{,.exe}"
       - "aqua-styra-inc-regal/0.43.0/regal{,.exe}"
       - "http-pyodide/314.0.8/python.exe"
     statement: >-
@@ -164,7 +160,6 @@ vulnerabilities:
   - id: CVE-2026-32283
     paths:
       - "aqua-gitleaks-gitleaks/8.30.1/gitleaks{,.exe}"
-      - "aqua-rhysd-actionlint/1.7.12/actionlint{,.exe}"
       - "aqua-styra-inc-regal/0.43.0/regal{,.exe}"
       - "http-pyodide/314.0.8/python.exe"
     statement: >-
@@ -173,7 +168,6 @@ vulnerabilities:
     expired_at: 2027-01-01
   - id: CVE-2026-33810
     paths:
-      - "aqua-rhysd-actionlint/1.7.12/actionlint{,.exe}"
       - "aqua-styra-inc-regal/0.43.0/regal{,.exe}"
     statement: >-
       the Go standard library as compiled into each release binary; fixed in 1.26.2, which none of these releases is
@@ -182,7 +176,6 @@ vulnerabilities:
   - id: CVE-2026-33811
     paths:
       - "aqua-gitleaks-gitleaks/8.30.1/gitleaks{,.exe}"
-      - "aqua-rhysd-actionlint/1.7.12/actionlint{,.exe}"
       - "aqua-styra-inc-regal/0.43.0/regal{,.exe}"
       - "github-dbohdan-recur/3.3.0/recur{,.exe}"
       - "http-pyodide/314.0.8/python.exe"
@@ -193,7 +186,6 @@ vulnerabilities:
   - id: CVE-2026-33814
     paths:
       - "aqua-gitleaks-gitleaks/8.30.1/gitleaks{,.exe}"
-      - "aqua-rhysd-actionlint/1.7.12/actionlint{,.exe}"
       - "aqua-styra-inc-regal/0.43.0/regal{,.exe}"
       - "github-dbohdan-recur/3.3.0/recur{,.exe}"
       - "http-pyodide/314.0.8/python.exe"
@@ -205,7 +197,6 @@ vulnerabilities:
     paths:
       - "aqua-gitleaks-gitleaks/8.30.1/gitleaks{,.exe}"
       - "aqua-k3d-io-k3d/5.9.0/k3d{,.exe}"
-      - "aqua-rhysd-actionlint/1.7.12/actionlint{,.exe}"
       - "aqua-styra-inc-regal/0.43.0/regal{,.exe}"
       - "aqua-yannh-kubeconform/0.8.0/kubeconform{,.exe}"
       - "github-benhoyt-goawk/1.32.0/goawk{,.exe}"
@@ -220,7 +211,6 @@ vulnerabilities:
   - id: CVE-2026-39820
     paths:
       - "aqua-gitleaks-gitleaks/8.30.1/gitleaks{,.exe}"
-      - "aqua-rhysd-actionlint/1.7.12/actionlint{,.exe}"
       - "aqua-styra-inc-regal/0.43.0/regal{,.exe}"
       - "github-dbohdan-recur/3.3.0/recur{,.exe}"
       - "http-pyodide/314.0.8/python.exe"
@@ -232,7 +222,6 @@ vulnerabilities:
     paths:
       - "aqua-gitleaks-gitleaks/8.30.1/gitleaks{,.exe}"
       - "aqua-k3d-io-k3d/5.9.0/k3d{,.exe}"
-      - "aqua-rhysd-actionlint/1.7.12/actionlint{,.exe}"
       - "aqua-styra-inc-regal/0.43.0/regal{,.exe}"
       - "aqua-yannh-kubeconform/0.8.0/kubeconform{,.exe}"
       - "github-benhoyt-goawk/1.32.0/goawk{,.exe}"
@@ -248,7 +237,6 @@ vulnerabilities:
     paths:
       - "aqua-gitleaks-gitleaks/8.30.1/gitleaks{,.exe}"
       - "aqua-k3d-io-k3d/5.9.0/k3d{,.exe}"
-      - "aqua-rhysd-actionlint/1.7.12/actionlint{,.exe}"
       - "aqua-styra-inc-regal/0.43.0/regal{,.exe}"
       - "aqua-yannh-kubeconform/0.8.0/kubeconform{,.exe}"
       - "github-benhoyt-goawk/1.32.0/goawk{,.exe}"
@@ -305,7 +293,6 @@ vulnerabilities:
   - id: CVE-2026-39836
     paths:
       - "aqua-gitleaks-gitleaks/8.30.1/gitleaks{,.exe}"
-      - "aqua-rhysd-actionlint/1.7.12/actionlint{,.exe}"
       - "aqua-styra-inc-regal/0.43.0/regal{,.exe}"
       - "github-dbohdan-recur/3.3.0/recur{,.exe}"
       - "http-pyodide/314.0.8/python.exe"
@@ -330,7 +317,6 @@ vulnerabilities:
   - id: CVE-2026-42499
     paths:
       - "aqua-gitleaks-gitleaks/8.30.1/gitleaks{,.exe}"
-      - "aqua-rhysd-actionlint/1.7.12/actionlint{,.exe}"
       - "aqua-styra-inc-regal/0.43.0/regal{,.exe}"
       - "github-dbohdan-recur/3.3.0/recur{,.exe}"
       - "http-pyodide/314.0.8/python.exe"
@@ -342,7 +328,6 @@ vulnerabilities:
     paths:
       - "aqua-gitleaks-gitleaks/8.30.1/gitleaks{,.exe}"
       - "aqua-k3d-io-k3d/5.9.0/k3d{,.exe}"
-      - "aqua-rhysd-actionlint/1.7.12/actionlint{,.exe}"
       - "aqua-styra-inc-regal/0.43.0/regal{,.exe}"
       - "aqua-yannh-kubeconform/0.8.0/kubeconform{,.exe}"
       - "github-benhoyt-goawk/1.32.0/goawk{,.exe}"
@@ -377,7 +362,6 @@ vulnerabilities:
   - id: CVE-2026-46600
     paths:
       - "aqua-k3d-io-k3d/5.9.0/k3d{,.exe}"
-      - "aqua-rhysd-actionlint/1.7.12/actionlint{,.exe}"
       - "aqua-styra-inc-regal/0.43.0/regal{,.exe}"
       - "aqua-yannh-kubeconform/0.8.0/kubeconform{,.exe}"
       - "github-benhoyt-goawk/1.32.0/goawk{,.exe}"
@@ -412,7 +396,6 @@ vulnerabilities:
     paths:
       - "aqua-gitleaks-gitleaks/8.30.1/gitleaks{,.exe}"
       - "aqua-k3d-io-k3d/5.9.0/k3d{,.exe}"
-      - "aqua-rhysd-actionlint/1.7.12/actionlint{,.exe}"
       - "aqua-styra-inc-regal/0.43.0/regal{,.exe}"
       - "aqua-yannh-kubeconform/0.8.0/kubeconform{,.exe}"
       - "github-benhoyt-goawk/1.32.0/goawk{,.exe}"
@@ -436,7 +419,6 @@ vulnerabilities:
     paths:
       - "aqua-gitleaks-gitleaks/8.30.1/gitleaks{,.exe}"
       - "aqua-k3d-io-k3d/5.9.0/k3d{,.exe}"
-      - "aqua-rhysd-actionlint/1.7.12/actionlint{,.exe}"
       - "aqua-styra-inc-regal/0.43.0/regal{,.exe}"
       - "aqua-yannh-kubeconform/0.8.0/kubeconform{,.exe}"
       - "github-benhoyt-goawk/1.32.0/goawk{,.exe}"
@@ -452,7 +434,6 @@ vulnerabilities:
     paths:
       - "aqua-gitleaks-gitleaks/8.30.1/gitleaks{,.exe}"
       - "aqua-k3d-io-k3d/5.9.0/k3d{,.exe}"
-      - "aqua-rhysd-actionlint/1.7.12/actionlint{,.exe}"
       - "aqua-styra-inc-regal/0.43.0/regal{,.exe}"
       - "aqua-yannh-kubeconform/0.8.0/kubeconform{,.exe}"
       - "github-benhoyt-goawk/1.32.0/goawk{,.exe}"
@@ -468,7 +449,6 @@ vulnerabilities:
     paths:
       - "aqua-gitleaks-gitleaks/8.30.1/gitleaks{,.exe}"
       - "aqua-k3d-io-k3d/5.9.0/k3d{,.exe}"
-      - "aqua-rhysd-actionlint/1.7.12/actionlint{,.exe}"
       - "aqua-styra-inc-regal/0.43.0/regal{,.exe}"
       - "aqua-yannh-kubeconform/0.8.0/kubeconform{,.exe}"
       - "github-benhoyt-goawk/1.32.0/goawk{,.exe}"
@@ -484,7 +464,6 @@ vulnerabilities:
     paths:
       - "aqua-gitleaks-gitleaks/8.30.1/gitleaks{,.exe}"
       - "aqua-k3d-io-k3d/5.9.0/k3d{,.exe}"
-      - "aqua-rhysd-actionlint/1.7.12/actionlint{,.exe}"
       - "aqua-styra-inc-regal/0.43.0/regal{,.exe}"
       - "aqua-yannh-kubeconform/0.8.0/kubeconform{,.exe}"
       - "github-benhoyt-goawk/1.32.0/goawk{,.exe}"
@@ -546,7 +525,6 @@ vulnerabilities:
       - "aqua-gitleaks-gitleaks/8.30.1/gitleaks{,.exe}"
       - "aqua-k3d-io-k3d/5.9.0/k3d{,.exe}"
       - "aqua-mvdan-sh/3.14.1/shfmt{,.exe}"
-      - "aqua-rhysd-actionlint/1.7.12/actionlint{,.exe}"
       - "aqua-styra-inc-regal/0.43.0/regal{,.exe}"
       - "aqua-yannh-kubeconform/0.8.0/kubeconform{,.exe}"
       - "conftest/0.71.1/conftest{,.exe}"
@@ -568,7 +546,6 @@ vulnerabilities:
       - "aqua-gitleaks-gitleaks/8.30.1/gitleaks{,.exe}"
       - "aqua-k3d-io-k3d/5.9.0/k3d{,.exe}"
       - "aqua-mvdan-sh/3.14.1/shfmt{,.exe}"
-      - "aqua-rhysd-actionlint/1.7.12/actionlint{,.exe}"
       - "aqua-styra-inc-regal/0.43.0/regal{,.exe}"
       - "aqua-yannh-kubeconform/0.8.0/kubeconform{,.exe}"
       - "conftest/0.71.1/conftest{,.exe}"
@@ -605,7 +582,6 @@ vulnerabilities:
       - "aqua-gitleaks-gitleaks/8.30.1/gitleaks{,.exe}"
       - "aqua-k3d-io-k3d/5.9.0/k3d{,.exe}"
       - "aqua-mvdan-sh/3.14.1/shfmt{,.exe}"
-      - "aqua-rhysd-actionlint/1.7.12/actionlint{,.exe}"
       - "aqua-styra-inc-regal/0.43.0/regal{,.exe}"
       - "aqua-yannh-kubeconform/0.8.0/kubeconform{,.exe}"
       - "conftest/0.71.1/conftest{,.exe}"
@@ -631,7 +607,6 @@ vulnerabilities:
       - "aqua-k3d-io-k3d/5.9.0/k3d{,.exe}"
       - "aqua-kubernetes-kubernetes-kubectl/1.37.4/kubectl{,.exe}"
       - "aqua-mvdan-sh/3.14.1/shfmt{,.exe}"
-      - "aqua-rhysd-actionlint/1.7.12/actionlint{,.exe}"
       - "aqua-styra-inc-regal/0.43.0/regal{,.exe}"
       - "aqua-yannh-kubeconform/0.8.0/kubeconform{,.exe}"
       - "conftest/0.71.1/conftest{,.exe}"
@@ -704,7 +679,6 @@ vulnerabilities:
       - "aqua-gitleaks-gitleaks/8.30.1/gitleaks{,.exe}"
       - "aqua-k3d-io-k3d/5.9.0/k3d{,.exe}"
       - "aqua-mvdan-sh/3.14.1/shfmt{,.exe}"
-      - "aqua-rhysd-actionlint/1.7.12/actionlint{,.exe}"
       - "aqua-styra-inc-regal/0.43.0/regal{,.exe}"
       - "aqua-yannh-kubeconform/0.8.0/kubeconform{,.exe}"
       - "conftest/0.71.1/conftest{,.exe}"

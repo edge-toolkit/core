@@ -6,6 +6,8 @@ import 'dart:async';
 import 'package:et_app_host/et_app_host.dart';
 import 'package:flutter/foundation.dart';
 
+import 'session.dart';
+import 'signatures.dart';
 import 'tracker.dart';
 
 /// Runs one [ObservationSource] and folds what it hears into a [DeviceTracker].
@@ -16,6 +18,8 @@ final class ScanController extends ChangeNotifier {
     this.forgetAfter = const Duration(minutes: 2),
     this.expireEvery = const Duration(seconds: 5),
     this.now = DateTime.now,
+    this.maxRecorded = 100000,
+    this.sessionId = randomSessionId,
   }) {
     _accessChanges = source.accessChanges.listen(_accessChanged);
   }
@@ -29,10 +33,31 @@ final class ScanController extends ChangeNotifier {
   /// How often a scan drops the devices it has stopped hearing, so a quiet one goes too.
   final Duration expireEvery;
 
-  /// The clock the expiry is measured by.
+  /// The clock the expiry and each session's start and end are measured by.
   final DateTime Function() now;
 
+  /// The most observations a session keeps, so a scan left running cannot take memory without limit.
+  final int maxRecorded;
+
+  /// Gives each session its id.
+  final String Function() sessionId;
+
   final DeviceTracker _tracker = DeviceTracker();
+
+  /// When the session being recorded started; null while no scan is listening.
+  DateTime? _recordingSince;
+  final List<Observation> _recording = [];
+  int _unrecorded = 0;
+  // Synchronous, so the session a dispose finishes reaches each listener before the listener can be cancelled.
+  final StreamController<ScanSession> _finished = StreamController.broadcast(
+    sync: true,
+  );
+
+  /// Each session, as its scan stops having heard something.
+  Stream<ScanSession> get finished => _finished.stream;
+
+  /// The latest session finished, null until a scan has stopped having heard something.
+  ScanSession? lastSession;
   StreamSubscription<Observation>? _subscription;
   late final StreamSubscription<SourceAccess> _accessChanges;
   Timer? _expiry;
@@ -56,6 +81,9 @@ final class ScanController extends ChangeNotifier {
 
   /// Every device still listed, strongest first.
   List<TrackedDevice> get devices => _tracker.devices;
+
+  /// The signatures each observation from now on is matched against.
+  set signatures(SignatureSet signatures) => _tracker.signatures = signatures;
 
   /// Read access without prompting, as the app opens or returns to the foreground.
   Future<void> checkAccess() async {
@@ -93,6 +121,7 @@ final class ScanController extends ChangeNotifier {
       }
     }
     _subscription = source.observations.listen(_observe);
+    _recordingSince = now();
     try {
       await source.start();
       error = '';
@@ -130,6 +159,11 @@ final class ScanController extends ChangeNotifier {
   }
 
   void _observe(Observation observation) {
+    if (_recording.length < maxRecorded) {
+      _recording.add(observation);
+    } else {
+      _unrecorded += 1;
+    }
     _tracker
       ..observe(observation)
       ..forgetBefore(observation.seenAt.subtract(forgetAfter));
@@ -166,12 +200,34 @@ final class ScanController extends ChangeNotifier {
     _changed();
   }
 
-  /// Drop the subscription and the expiry without waiting for the cancel, which nothing here depends on.
+  /// Drop the subscription and the expiry without waiting for the cancel, which nothing here depends on, and finish
+  /// the session being recorded.
   void _unsubscribe() {
     unawaited(_subscription?.cancel());
     _subscription = null;
     _expiry?.cancel();
     _expiry = null;
+    _finish();
+  }
+
+  /// Hand on the session being recorded, if its scan heard anything, and start the next one empty.
+  void _finish() {
+    final started = _recordingSince;
+    _recordingSince = null;
+    if (started == null || (_recording.isEmpty && _unrecorded == 0)) {
+      return;
+    }
+    final session = ScanSession(
+      id: sessionId(),
+      started: started,
+      ended: now(),
+      observations: List.of(_recording),
+      unrecorded: _unrecorded,
+    );
+    _recording.clear();
+    _unrecorded = 0;
+    lastSession = session;
+    _finished.add(session);
   }
 
   /// Tell the listeners, unless the controller is gone, as it may be when a stop finishes after [dispose].
@@ -192,6 +248,7 @@ final class ScanController extends ChangeNotifier {
       unawaited(_stopSource());
     }
     unawaited(_accessChanges.cancel());
+    unawaited(_finished.close());
     super.dispose();
   }
 }

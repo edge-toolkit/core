@@ -20,6 +20,7 @@ gnu_allowed := {
 	"aqua:01mf02/jaq": "GLIBC_2.34",
 	"aqua:vectordotdev/vector": "GLIBC_2.28",
 	"ast-grep": "GLIBC_2.34",
+	"github:agent-sh/agnix": "GLIBC_2.18",
 	"cargo-binstall": "GLIBC_2.17",
 	"dprint": "GLIBC_2.17",
 	"github:caldempsey/parfit": "GLIBC_2.34",

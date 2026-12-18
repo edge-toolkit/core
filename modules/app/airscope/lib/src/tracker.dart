@@ -3,10 +3,13 @@ library;
 
 import 'package:et_app_host/et_app_host.dart';
 
+import 'signatures.dart';
+
 /// What is known of one device from every observation of it.
 final class TrackedDevice {
-  TrackedDevice._(Observation first)
+  TrackedDevice._(Observation first, Iterable<Signature> matches)
     : id = first.id,
+      signatures = {...matches},
       radio = first.radio,
       firstSeen = first.seenAt,
       lastSeen = first.seenAt,
@@ -45,7 +48,11 @@ final class TrackedDevice {
   /// Every service UUID it has advertised.
   final Set<String> services;
 
-  void _update(Observation observation) {
+  /// Every signature any of its observations has matched, in the order first matched.
+  final Set<Signature> signatures;
+
+  void _update(Observation observation, Iterable<Signature> matches) {
+    signatures.addAll(matches);
     sightings += 1;
     if (observation.seenAt.isBefore(firstSeen)) {
       firstSeen = observation.seenAt;
@@ -66,14 +73,18 @@ final class TrackedDevice {
 final class DeviceTracker {
   final Map<(RadioKind, String), TrackedDevice> _devices = {};
 
+  /// The signatures each observation is matched against.
+  SignatureSet signatures = const SignatureSet([]);
+
   /// Fold [observation] into the device it came from.
   void observe(Observation observation) {
     final key = (observation.radio, observation.id);
+    final matches = signatures.matching(observation);
     final known = _devices[key];
     if (known == null) {
-      _devices[key] = TrackedDevice._(observation);
+      _devices[key] = TrackedDevice._(observation, matches);
     } else {
-      known._update(observation);
+      known._update(observation, matches);
     }
   }
 

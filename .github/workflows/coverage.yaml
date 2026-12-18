@@ -452,6 +452,77 @@ jobs:
         with:
           path: target/test-badge
 
+  # The app's Flutter packages, which load the opt-in `app` env and none of the language envs the job above needs.
+  # `js` is loaded for the flakiness.io uploader alone. One Linux lane is enough: the tests run on Flutter's headless
+  # tester, and the native bridge they fake is not built for a Linux host. The lane is a one-entry matrix so its
+  # uploads carry the same `os_flag` the lanes above do. DeepSource's coverage analyzer takes no Dart report.
+  dart:
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 45
+    permissions:
+      contents: read
+      # Codecov's tokenless upload uses an OIDC id-token instead of a repository upload token.
+      id-token: write
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: ubuntu-latest
+            os_flag: linux
+    env:
+      MISE_ENV: app,js
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          fetch-depth: 1
+          persist-credentials: false
+
+      - name: Install mise tools
+        uses: $/.github/actions/install-mise-tools
+        timeout-minutes: 20
+
+      - name: Collect Dart coverage
+        timeout-minutes: 20
+        run: mise run app-cov
+
+      - name: Upload coverage reports as artifacts
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: coverage-reports-dart-${{ matrix.os }}
+          path: target/app-cov/coverage-dart.lcov
+          if-no-files-found: error
+
+      - name: Upload Dart coverage to Codecov (OIDC)
+        if: ${{ !cancelled() && hashFiles('target/app-cov/coverage-dart.lcov') != '' }}
+        uses: codecov/codecov-action@v7
+        with:
+          use_oidc: true
+          files: target/app-cov/coverage-dart.lcov
+          disable_search: true
+          plugins: noop
+          flags: dart,${{ matrix.os_flag }},dart-${{ matrix.os_flag }}
+          fail_ci_if_error: true
+
+      - name: Upload Dart test results to Codecov (OIDC)
+        if: ${{ !cancelled() && hashFiles('target/app-cov/junit-*.xml') != '' }}
+        uses: codecov/codecov-action@v7
+        with:
+          use_oidc: true
+          report_type: test_results
+          # The app-cov task writes one junit-<package>.xml per package here, which the CLI's search picks up.
+          directory: target/app-cov
+          flags: dart-${{ matrix.os_flag }}
+          fail_ci_if_error: true
+
+      - name: Upload Dart test results to flakiness.io (OIDC)
+        if: ${{ !cancelled() && hashFiles('target/app-cov/junit-*.xml') != '' }}
+        env:
+          LANE: coverage-${{ matrix.os_flag }}
+        run: mise run flakiness-upload dart "$LANE" target/app-cov
+
   # Separate from the coverage job so only this one holds the Pages write permissions.
   # `needs` waits on every matrix lane, and the artifact exists only when the Linux lane got through the steps above.
   pages:

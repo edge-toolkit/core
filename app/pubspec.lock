@@ -96,10 +96,24 @@ packages:
       url: "https://pub.dev"
     source: hosted
     version: "0.8.1"
+  edge_toolkit:
+    dependency: transitive
+    description:
+      path: "../libs/dart-edge-toolkit"
+      relative: true
+    source: path
+    version: "0.1.0"
   et_app_host:
     dependency: "direct main"
     description:
       path: "../libs/dart-app-host"
+      relative: true
+    source: path
+    version: "0.1.0"
+  et_ws:
+    dependency: "direct main"
+    description:
+      path: "../generated/dart-ws"
       relative: true
     source: path
     version: "0.1.0"

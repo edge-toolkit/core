@@ -88,6 +88,9 @@ pub async fn run_module_with_stdio(
         // Checked by the guest's code as it runs, so a guest that computes without calling the host still hands control
         // back at each tick of `EpochTicker`.
         config.epoch_interruption(true);
+        // Every device iOS runs on is 64-bit.
+        #[cfg(target_os = "ios")]
+        config.target("pulley64")?;
     }
     let engine = Engine::new(&config)?;
 

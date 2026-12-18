@@ -86,7 +86,8 @@ void main() {
   });
 
   test('a known company is named and an unknown one shown in hex', () {
-    expect(bluetoothCompanyName(0x004C), 'Apple');
-    expect(bluetoothCompanyName(0x0A1B), '0x0A1B');
+    expect(bluetoothCompanyName(0x004C), 'Apple, Inc.');
+    expect(bluetoothCompanyName(0x0225), 'Nestl\u{E9} Nespresso S.A.');
+    expect(bluetoothCompanyName(0xFFFF), '0xFFFF');
   });
 }

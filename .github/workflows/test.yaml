@@ -90,16 +90,15 @@ jobs:
       matrix:
         include: ${{ fromJSON(
           github.event_name == 'workflow_dispatch' && (
-          github.event.inputs.os == 'all' && format(
-          '[{0},{1},{2},{3},{4},{5},{6}]',
-          '{"os":"ubuntu-latest","timeout":40}',
-          '{"os":"ubuntu-26.04","timeout":40}',
-          '{"os":"ubuntu-24.04-arm","timeout":70}',
-          '{"os":"macos-latest","timeout":75}',
-          '{"os":"macos-26-intel","timeout":150,"install_timeout":120}',
-          '{"os":"windows-latest","timeout":120}',
-          '{"os":"windows-11-arm","timeout":60}'
-          )
+          github.event.inputs.os == 'all' && '[
+          {"os":"ubuntu-latest","timeout":40},
+          {"os":"ubuntu-26.04","timeout":40},
+          {"os":"ubuntu-24.04-arm","timeout":70},
+          {"os":"macos-latest","timeout":75},
+          {"os":"macos-26-intel","timeout":150,"install_timeout":120},
+          {"os":"windows-latest","timeout":120},
+          {"os":"windows-11-arm","timeout":60}
+          ]'
           || github.event.inputs.os == 'ubuntu-latest' && '[{"os":"ubuntu-latest","timeout":40}]'
           || github.event.inputs.os == 'ubuntu-26.04' && '[{"os":"ubuntu-26.04","timeout":40}]'
           || github.event.inputs.os == 'ubuntu-24.04-arm' && '[{"os":"ubuntu-24.04-arm","timeout":70}]'

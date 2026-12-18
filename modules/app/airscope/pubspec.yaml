@@ -7,14 +7,21 @@ environment:
   sdk: ^3.14.2
 
 dependencies:
+  edge_toolkit:
+    path: ../../../libs/dart-edge-toolkit
   et_app_host:
     path: ../../../libs/dart-app-host
   flutter:
     sdk: flutter
   material_ui: ^1.1.0
+  yaml: ^3.1.4
 
 dev_dependencies:
   fake_async: ^1.3.3
   flutter_lints: ^6.0.0
   flutter_test:
     sdk: flutter
+
+flutter:
+  assets:
+    - assets/signatures.yaml

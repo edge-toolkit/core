@@ -118,4 +118,9 @@ Observation observationOf(BleDevice device, DateTime now) => Observation(
   companyIds: [for (final data in device.manufacturerDataList) data.companyId],
   name: device.name ?? '',
   services: device.services,
+  manufacturerData: {
+    for (final data in device.manufacturerDataList)
+      data.companyId: data.payload,
+  },
+  serviceData: device.serviceData,
 );
