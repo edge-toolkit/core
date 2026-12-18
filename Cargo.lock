@@ -6083,6 +6083,26 @@ dependencies = [
 ]
 
 [[package]]
+name = "et-int-app-native"
+version = "0.1.0"
+dependencies = [
+ "bytes",
+ "document-features",
+ "et-org",
+ "et-ws-runner-common",
+ "et-ws-test-server",
+ "et-ws-wasi-runner",
+ "pretty_assertions",
+ "serde",
+ "serde-env",
+ "thiserror 2.0.21",
+ "tokio",
+ "tracing",
+ "tracing-subscriber",
+ "wasmtime-wasi",
+]
+
+[[package]]
 name = "et-int-gen"
 version = "0.1.0"
 dependencies = [

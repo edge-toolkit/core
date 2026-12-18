@@ -30,4 +30,4 @@ pub mod keyvalue;
 #[cfg(feature = "std")]
 pub use self::error::RunnerError;
 #[cfg(feature = "std")]
-pub use self::host::{HostState, run_module};
+pub use self::host::{GuestStdio, HostState, run_module, run_module_with_stdio};

@@ -4365,25 +4365,25 @@ shell = "{{ vars.task_shell_plain }}"
 # The webprobe env is loaded too, so that trivy-tools-check, which scans the tools of the loaded envs, scans its own.
 [tasks.check-all]
 description = "Run check across every language env"
-run = 'MISE_ENV="$ALL_LANGS,webprobe" mise run check'
+run = 'MISE_ENV="$ALL_LANGS,webprobe" mise run --continue-on-error check'
 shell = "{{ vars.task_shell_plain }}"
 
 [tasks.fmt-all]
 description = "Run fmt across every language env"
-run = 'MISE_ENV="$ALL_LANGS" mise run fmt'
+run = 'MISE_ENV="$ALL_LANGS" mise run --continue-on-error fmt'
 shell = "{{ vars.task_shell_plain }}"
 
 [tasks.test-all]
 description = "Run tests across every language env"
-run = 'MISE_ENV="$ALL_LANGS" mise run test'
+run = 'MISE_ENV="$ALL_LANGS" mise run --continue-on-error test'
 shell = "{{ vars.task_shell_plain }}"
 
 [tasks.build-modules-all]
 description = "Build modules across every language env"
-run = 'MISE_ENV="$ALL_LANGS" mise run build-modules'
+run = 'MISE_ENV="$ALL_LANGS" mise run --continue-on-error build-modules'
 shell = "{{ vars.task_shell_plain }}"
 
 [tasks.gen-specs-all]
 description = "Regenerate every spec artifact across every language env"
-run = 'MISE_ENV="$ALL_LANGS" mise run gen-specs'
+run = 'MISE_ENV="$ALL_LANGS" mise run --continue-on-error gen-specs'
 shell = "{{ vars.task_shell_plain }}"

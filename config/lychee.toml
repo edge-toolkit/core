@@ -33,6 +33,8 @@ exclude_path = [
   '(^|/)node_modules/',
   '(^|/)target/',
   '\.local\.[^/]+$',
+  '^(\./)?(app|libs/dart-app-host|modules/app/airscope)/build/',
+  '^(\./)?app/(android|ios|macos)/',
   '^(\./)?data/',
   '^(\./)?generated/',
   '^(\./)?utilities/gpu-probe/static/legacy/',

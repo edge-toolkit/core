@@ -1,0 +1,46 @@
+[package]
+name = "et-int-app-native"
+publish = false
+description = "The Edge Toolkit app's native side: runs the hub's WASI modules for the app over a C ABI"
+version = "0.1.0"
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+rust-version.workspace = true
+
+[package.metadata.docs.rs]
+features = ["docs"]
+
+[lib]
+# cdylib for the app's native-assets build hook, rlib for the tests.
+crate-type = ["cdylib", "rlib"]
+doctest = false
+path = "src/lib.rs"
+
+[features]
+## Internal: lends an instrumented guest the runner's `/cov` preopen when `ET_TEST_COVERAGE` asks.
+## The repo's coverage workflow builds the hub's WASI modules to write their profile there as they finish.
+coverage = ["dep:serde", "dep:serde-env", "et-ws-wasi-runner/coverage"]
+## Internal: renders this feature list into the crate documentation, as docs.rs builds it.
+docs = ["dep:document-features"]
+
+[dependencies]
+document-features = { workspace = true, optional = true }
+et-ws-runner-common.workspace = true
+et-ws-wasi-runner = { workspace = true, features = ["core-modules", "std"] }
+serde = { workspace = true, optional = true }
+serde-env = { workspace = true, optional = true }
+thiserror = { workspace = true, features = ["std"] }
+tokio = { workspace = true, features = ["io-util", "macros", "rt-multi-thread", "sync"] }
+tracing.workspace = true
+tracing-subscriber = { workspace = true, features = ["fmt"] }
+wasmtime-wasi.workspace = true
+
+[dev-dependencies]
+bytes.workspace = true
+et-org.workspace = true
+et-ws-test-server.workspace = true
+pretty_assertions.workspace = true
+
+[lints]
+workspace = true

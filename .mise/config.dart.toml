@@ -1,11 +1,13 @@
 # Dart toolchain + tasks. Loaded when MISE_ENV includes `dart`.
 
 [vars]
-# Every tracked Dart package: the two generated clients plus the three modules. Shared by analyze/format.
-# Split in two only to stay inside the editorconfig line length; dart_paths is the one callers use.
+# Every tracked Dart package, which analyze and format share.
+# The two generated clients, the edge_toolkit library and the three modules, split only to stay inside the
+# editorconfig line length; dart_paths is the one callers use.
 dart_generated_paths = "generated/dart-ws generated/dart-rest"
+dart_lib_paths = "libs/dart-edge-toolkit"
 dart_module_paths = "modules/web/dart-comm1 modules/web/dart-data1 modules/web/dart-math1"
-dart_paths = "{{ vars.dart_generated_paths }} {{ vars.dart_module_paths }}"
+dart_paths = "{{ vars.dart_generated_paths }} {{ vars.dart_lib_paths }} {{ vars.dart_module_paths }}"
 
 [tools]
 "cargo:dart-typegen" = { version = "latest", os = ["linux", "macos"] }
@@ -63,6 +65,17 @@ run = "dart format --output=none --set-exit-if-changed {{ vars.dart_paths }}"
 # Wait for gen-specs, whose gen:dart-rest writes generated/dart-rest unformatted before it runs `dart format`.
 # `wait_for` rather than `depends`: the edge only matters when `check` has scheduled both.
 wait_for = ["gen-specs"]
+
+[tasks.dart-test]
+depends = ["dart-pub-get"]
+description = "Run the edge_toolkit Dart library's tests"
+dir = "libs/dart-edge-toolkit"
+run = "dart test"
+shell = "{{ vars.task_shell }}"
+
+[tasks."test:dart"]
+depends = ["dart-test"]
+description = "Run Dart tests"
 
 # Namespaced aggregators picked up by the default config's globbed `check`/`fmt`.
 [tasks."check:dart"]

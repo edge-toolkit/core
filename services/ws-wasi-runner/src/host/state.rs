@@ -10,11 +10,28 @@ use wasmtime::component::ResourceTable;
 // FsPerms is only used by the coverage `/cov` preopen below.
 #[cfg(feature = "coverage")]
 use wasmtime_wasi::FsPerms;
+use wasmtime_wasi::cli::AsyncStdoutStream;
 use wasmtime_wasi::{WasiCtx, WasiCtxBuilder, WasiCtxView, WasiView};
 
 #[cfg(feature = "nn")]
 use super::wasi_nn;
 use super::ws::WsBackend;
+
+/// Where a guest's standard output and error go.
+#[non_exhaustive]
+pub enum GuestStdio {
+    /// The runner's own, as a command-line runner wants; the guest sees the runner's environment too.
+    Inherit,
+    /// Streams the host reads, as an app with no terminal does to show a guest's output itself.
+    ///
+    /// The guest sees no environment, since the embedding process's is the app's own and the guest came from a hub.
+    Streams {
+        /// The guest's standard output.
+        stdout: AsyncStdoutStream,
+        /// The guest's standard error.
+        stderr: AsyncStdoutStream,
+    },
+}
 
 #[non_exhaustive]
 pub struct HostState {
@@ -64,6 +81,12 @@ impl HostState {
     ///
     /// `coverage` maps `/cov` for an instrumented guest's profile, and is honoured only in a `coverage` build.
     #[must_use]
+    pub fn new(http_base: &str, hub: WsConfig, coverage: bool) -> Self {
+        Self::with_stdio(http_base, hub, coverage, GuestStdio::Inherit)
+    }
+
+    /// The state one guest store runs with, its standard output and error going to `stdio`.
+    #[must_use]
     #[cfg_attr(
         not(feature = "coverage"),
         expect(
@@ -71,11 +94,14 @@ impl HostState {
             reason = "coverage gates the /cov preopen, compiled only under the feature"
         )
     )]
-    pub fn new(http_base: &str, hub: WsConfig, coverage: bool) -> Self {
+    pub fn with_stdio(http_base: &str, hub: WsConfig, coverage: bool, stdio: GuestStdio) -> Self {
         let mut builder = WasiCtxBuilder::new();
         #[expect(unused_results, reason = "WasiCtxBuilder setters return &mut Self")]
         {
-            builder.inherit_stdio().inherit_env();
+            match stdio {
+                GuestStdio::Inherit => builder.inherit_stdio().inherit_env(),
+                GuestStdio::Streams { stdout, stderr } => builder.stdout(stdout).stderr(stderr),
+            };
         }
         // Instrumented guests write their minicov `.profraw` to `/cov`; map it to target/wasi-cov so the wasi-cov task
         // finds it. Repo-root-anchored (not CWD) so it lands consistently under the test harness.

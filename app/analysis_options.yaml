@@ -1,0 +1,8 @@
+analyzer:
+  # The platform projects are Flutter's template, filled in by `mise -E app run app-platforms`.
+  exclude:
+    - android/**
+    - build/**
+    - ios/**
+    - macos/**
+include: package:flutter_lints/flutter.yaml

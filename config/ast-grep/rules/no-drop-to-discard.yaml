@@ -1,0 +1,21 @@
+id: no-drop-to-discard
+language: Rust
+severity: error
+# Mirrors DeepSource RS-E1021, `drop` with a type that does not implement Drop.
+# Clippy's drop_non_drop misses it when the value still has drop glue. Each shape of value that is dropped only to
+# discard it is one more `any` arm.
+message: |
+  `drop(...)` used only to discard a value hides what is thrown away. Bind it to a name instead, whose underscore says
+  it is deliberately unused and whose name says what it is: `let _forwarder = std::thread::spawn(...);`,
+  `let _gone = tx.send(...);`. The binding keeps the value until the end of its scope, unlike `drop`, so a value that
+  must be freed at once, such as a failed send still holding its message, goes in a block of its own.
+rule:
+  any:
+    # A spawned thread's or task's handle.
+    - pattern: drop(std::thread::spawn($$$ARGS))
+    - pattern: drop(thread::spawn($$$ARGS))
+    - pattern: drop(tokio::spawn($$$ARGS))
+    # A channel send's result.
+    - pattern: drop($TX.send($$$ARGS))
+ignores:
+  - generated/**

@@ -1,0 +1,90 @@
+/// The host the app lends its modules on a real device.
+library;
+
+import 'dart:io';
+
+import 'package:et_app_host/et_app_host.dart';
+import 'package:universal_ble/universal_ble.dart';
+import 'package:url_launcher/url_launcher.dart';
+
+import 'ble_source.dart';
+import 'shared_source.dart';
+
+/// The platform this build is running on.
+HostPlatform get currentPlatform => Platform.isAndroid
+    ? HostPlatform.android
+    : Platform.isIOS
+    ? HostPlatform.ios
+    : Platform.isMacOS
+    ? HostPlatform.macos
+    : HostPlatform.other;
+
+/// The settings page that can fix [access] to a radio on [platform], or `null` when no page can help.
+///
+/// After a refusal macOS and iOS never show the permission prompt again, so their settings are the only way back.
+/// iOS offers no public link to its Bluetooth switch, only to the app's own page.
+Uri? settingsPage(HostPlatform platform, SourceAccess access) => switch ((
+  platform,
+  access,
+)) {
+  (HostPlatform.macos, SourceAccess.denied) => Uri.parse(
+    'x-apple.systempreferences:com.apple.preference.security?Privacy_Bluetooth',
+  ),
+  (HostPlatform.macos, SourceAccess.off) => Uri.parse(
+    'x-apple.systempreferences:com.apple.BluetoothSettings',
+  ),
+  (HostPlatform.ios, SourceAccess.denied) => Uri.parse('app-settings:'),
+  _ => null,
+};
+
+/// The device's own hardware and settings, lent to the module in one tab as the agent [agentId].
+final class PlatformHost implements AppHost {
+  /// The host for the platform this build runs on, lending [ble] to the agent [agentId].
+  PlatformHost({required this.agentId, required this.ble})
+    : platform = currentPlatform;
+
+  @override
+  final HostPlatform platform;
+
+  @override
+  final String agentId;
+
+  @override
+  String get appName => 'Edge Toolkit';
+
+  @override
+  final ObservationSource ble;
+
+  /// A host for each tab, each with its own lease on the device's one Bluetooth LE radio.
+  static AppHost Function(String agentId) forTabs() => forTabsOf(BleSource());
+
+  /// A host for each tab, each with its own lease on [radio].
+  static AppHost Function(String agentId) forTabsOf(ObservationSource radio) {
+    final shared = SharedSource(radio);
+    return (agentId) => PlatformHost(agentId: agentId, ble: shared.lease());
+  }
+
+  /// Android has no settings link url_launcher can open, so it asks again, or asks the system to switch the radio
+  /// on; elsewhere the settings page that can help is opened.
+  @override
+  Future<void> fixAccess(RadioKind radio, SourceAccess access) async {
+    if (platform == HostPlatform.android) {
+      switch (access) {
+        case SourceAccess.denied:
+          // Through the source, which takes a second refusal as an answer rather than letting it escape as an error.
+          await ble.requestAccess();
+        case SourceAccess.off:
+          await UniversalBle.enableBluetooth();
+        case SourceAccess.unknown ||
+            SourceAccess.granted ||
+            SourceAccess.unsupported:
+          break;
+      }
+      return;
+    }
+    final page = settingsPage(platform, access);
+    if (page != null) {
+      await launchUrl(page);
+    }
+  }
+}

@@ -1,0 +1,108 @@
+/// Bluetooth LE observations from the platform's radio, through universal_ble.
+library;
+
+import 'dart:async';
+
+import 'package:et_app_host/et_app_host.dart';
+import 'package:universal_ble/universal_ble.dart';
+
+/// Scans for BLE advertisements and reports each one as an [Observation].
+///
+/// On Apple platforms the permission prompt appears the first time CoreBluetooth's manager is created, and every
+/// universal_ble call but `hasPermissions` creates it, the availability stream included. So [checkAccess] reads only
+/// `hasPermissions` until access is granted, [accessChanges] starts watching only once access is granted or asked
+/// for, and only [requestAccess] or [start] can show the prompt.
+final class BleSource implements ObservationSource {
+  final StreamController<Observation> _controller =
+      StreamController.broadcast();
+  final StreamController<SourceAccess> _access = StreamController.broadcast();
+  StreamSubscription<BleDevice>? _scan;
+  StreamSubscription<AvailabilityState>? _availability;
+
+  @override
+  Stream<Observation> get observations => _controller.stream;
+
+  @override
+  Stream<SourceAccess> get accessChanges => _access.stream;
+
+  /// Whether the person has answered the permission prompt in this run of the app, so a missing permission is a
+  /// refusal rather than a question not yet asked.
+  bool _answered = false;
+
+  @override
+  Future<SourceAccess> checkAccess() async {
+    if (!_answered && !await UniversalBle.hasPermissions()) {
+      return SourceAccess.unknown;
+    }
+    _watch();
+    return _accessWith(await UniversalBle.getBluetoothAvailabilityState());
+  }
+
+  @override
+  Future<SourceAccess> requestAccess() async {
+    try {
+      await UniversalBle.requestPermissions();
+    } on Exception {
+      // A refusal or a missing radio surfaces as an exception; the reads below say which.
+    }
+    _answered = true;
+    _watch();
+    return _accessWith(await UniversalBle.getBluetoothAvailabilityState());
+  }
+
+  /// The access the radio's [state] gives, once the permission is read on its own.
+  ///
+  /// On Android the state says only whether the radio is on, so a refused permission, such as Location on Android 11
+  /// and earlier, would otherwise read as granted. A device with no radio is unsupported whatever the permission says.
+  Future<SourceAccess> _accessWith(AvailabilityState state) async {
+    if (state != AvailabilityState.unsupported &&
+        !await UniversalBle.hasPermissions()) {
+      return SourceAccess.denied;
+    }
+    return accessOf(state);
+  }
+
+  /// Follow the radio's availability, from the first moment doing so can no longer prompt before the person asks.
+  void _watch() {
+    _availability ??= UniversalBle.availabilityStream.listen(
+      (state) async => _access.add(await _accessWith(state)),
+    );
+  }
+
+  @override
+  Future<void> start() async {
+    _watch();
+    _scan ??= UniversalBle.scanStream.listen(
+      (device) => _controller.add(observationOf(device, DateTime.now())),
+    );
+    await UniversalBle.startScan();
+  }
+
+  @override
+  Future<void> stop() async {
+    await UniversalBle.stopScan();
+    await _scan?.cancel();
+    _scan = null;
+  }
+}
+
+/// The access a universal_ble availability [state] means.
+SourceAccess accessOf(AvailabilityState state) => switch (state) {
+  AvailabilityState.poweredOn => SourceAccess.granted,
+  AvailabilityState.poweredOff => SourceAccess.off,
+  AvailabilityState.unauthorized => SourceAccess.denied,
+  AvailabilityState.unsupported => SourceAccess.unsupported,
+  AvailabilityState.unknown ||
+  AvailabilityState.resetting => SourceAccess.unknown,
+};
+
+/// The observation a scan result of [device] at [now] makes.
+Observation observationOf(BleDevice device, DateTime now) => Observation(
+  id: device.deviceId,
+  radio: RadioKind.ble,
+  rssi: device.rssi ?? -127,
+  seenAt: now,
+  companyIds: [for (final data in device.manufacturerDataList) data.companyId],
+  name: device.name ?? '',
+  services: device.services,
+);

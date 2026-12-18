@@ -32,6 +32,15 @@ modules/web/dotnet-data1/bin/
 .kotlin/
 modules/web/kotlin-data1/build/
 modules/web/kotlin-math1/build/
+# Flutter build output of the app and its packages.
+# The app's is here rather than in app/.gitignore, where `flutter create` put it, since Docker reads only the root
+# ignore file this one generates.
+app/build/
+libs/dart-app-host/build/
+modules/app/airscope/build/
+# The app's packages are resolved by the app, which keeps the one lockfile that counts.
+libs/dart-app-host/pubspec.lock
+modules/app/airscope/pubspec.lock
 # Coverage-report artifacts produced by the coverage workflow, uploaded to Codecov and never committed.
 # Covers cargo-llvm-cov's lcov, pytest-cov's Cobertura xml, pytest-cov's .coverage data file, and node:test's lcov.
 /lcov.info
