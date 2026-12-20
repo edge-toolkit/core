@@ -9,6 +9,7 @@ rust-version = "1.99.0"
 
 [workspace]
 members = [
+  "app/native",
   "libs/actix-web-config",
   "libs/core-guest",
   "libs/edge-toolkit",
@@ -768,6 +769,12 @@ ignore = [
   # Not in declared repo (gfx-rs/wgpu): a per-platform helper crate from the wgpu monorepo.
   # cargo-unmaintained can't find the individual member at the repo root -- false positive; pulled by wgpu-core.
   "wgpu-core-deps-windows-linux-android",
+  # A false positive: still maintained on the release-50.0.0 branch our pinned wasmtime 50 comes from.
+  # wasmtime #15729 deleted both from bytecodealliance/wasmtime's main on 2026-12-17, checking in wasmtime-wasi's
+  # generated p0/p1 bindings in place of the proc macro. Delete these entries once a wasmtime bump takes them out of
+  # the lock.
+  "wiggle-generate",
+  "wiggle-macro",
   # windows-targets and the windows_* import-library crates are sunset false positives, not abandonment.
   # They declare `repository = https://github.com/microsoft/windows-rs`, but Microsoft deleted them from that
   # repo on 2026-07-20 (commit 201b9eaa7, "windows-targets" #4722), superseding them with `windows-link`.

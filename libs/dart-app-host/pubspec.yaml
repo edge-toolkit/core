@@ -1,0 +1,18 @@
+name: et_app_host
+description: >-
+  The interface between the Edge Toolkit app and the modules compiled into it. It is evolving: it changes as modules
+  need more of the host, and is not yet a stable or published API.
+publish_to: none
+version: 0.1.0
+
+environment:
+  sdk: ^3.14.2
+
+dependencies:
+  flutter:
+    sdk: flutter
+
+dev_dependencies:
+  flutter_lints: ^6.0.0
+  flutter_test:
+    sdk: flutter

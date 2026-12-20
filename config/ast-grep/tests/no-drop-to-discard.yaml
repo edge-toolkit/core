@@ -1,0 +1,31 @@
+id: no-drop-to-discard
+valid:
+  - |
+    fn start() {
+        let _forwarder = std::thread::spawn(move || work());
+    }
+  - |
+    fn report(tx: &Sender<u8>) {
+        let _gone = tx.send(1);
+    }
+  - |
+    fn release(guard: MutexGuard<'_, u8>) {
+        drop(guard);
+    }
+invalid:
+  - |
+    fn start() {
+        drop(std::thread::spawn(move || work()));
+    }
+  - |
+    fn start() {
+        drop(thread::spawn(move || work()));
+    }
+  - |
+    async fn start() {
+        drop(tokio::spawn(async move { work().await }));
+    }
+  - |
+    fn report(tx: &Sender<u8>) {
+        drop(tx.send(1));
+    }

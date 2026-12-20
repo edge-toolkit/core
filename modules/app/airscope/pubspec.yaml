@@ -1,0 +1,20 @@
+name: airscope
+description: Passive Bluetooth LE awareness, as a module of the Edge Toolkit app.
+publish_to: none
+version: 0.1.0
+
+environment:
+  sdk: ^3.14.2
+
+dependencies:
+  et_app_host:
+    path: ../../../libs/dart-app-host
+  flutter:
+    sdk: flutter
+  material_ui: ^1.1.0
+
+dev_dependencies:
+  fake_async: ^1.3.3
+  flutter_lints: ^6.0.0
+  flutter_test:
+    sdk: flutter

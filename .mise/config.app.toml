@@ -1,0 +1,151 @@
+# App environment: the tools and tasks the Edge Toolkit app under app/ builds with, and only those.
+# Loaded when MISE_ENV includes `app`, as in `mise -E app run app-test`. It is opt-in, and outside ALL_LANGS, so the
+# Flutter SDK and the app's tasks stay out of the repo's everyday install, checks and tests. Flutter carries its own
+# Dart SDK, so the app's packages resolve apart from the root pub workspace the `dart` env resolves.
+
+[tools]
+# Google's Android CLI installs the Android SDK, emulator and system images where Flutter finds them.
+# Its version list holds only the newest release, which minimum_release_age hides for its first week, so the version
+# is pinned rather than `latest`.
+"android-cli" = "1.1.17205650"
+flutter = "latest"
+# The Android Gradle plugin runs on a JDK; 21 is the newest LTS it supports.
+java = "temurin-21"
+
+[vars]
+# The SDK packages an Android build and its emulator need, as the Gradle build asks for them.
+# They are Flutter's compileSdk 36, build-tools and NDK, and platform 34 for a plugin that compiles against it.
+app_android_build_packages = "build-tools/36.0.0 ndk/28.2.13676358"
+app_android_packages = "platform-tools emulator cmdline-tools/latest platforms/android-36 platforms/android-34"
+# Every Flutter package of the app: the host API, the app modules compiled in, and the app itself.
+app_packages = "libs/dart-app-host modules/app/airscope app"
+
+[tasks.app-pub-get]
+description = "Resolve each of the app's Flutter packages"
+run = """
+packages="{{ vars.app_packages }}"
+for package in $packages; do
+  (cd "$package" && flutter --suppress-analytics pub get)
+done
+"""
+shell = "{{ vars.task_shell }}"
+
+[tasks.app-platforms]
+description = "Fill in the app's Android, iOS and macOS projects from Flutter's template, keeping every file present"
+dir = "app"
+# Only the files edited for the app are tracked, and app/.gitignore lists the rest.
+# They are written to a scratch project rather than in place, where `flutter create` would also restore its template
+# test, and copied a file at a time, skipping each one already there: `coreutils cp -rn` skips a whole directory
+# that exists rather than filling it in.
+run = """
+scratch=build/platforms
+coreutils rm -rf "$scratch"
+set -- --no-pub --platforms=android,ios,macos --org io.github.edgetoolkit --project-name et_app
+flutter --suppress-analytics create "$@" "$scratch"
+(cd "$scratch" && find android ios macos -type f) | while read -r file; do
+  [ -e "$file" ] && continue
+  coreutils mkdir -p "$(coreutils dirname "$file")"
+  coreutils cp "$scratch/$file" "$file"
+done
+coreutils rm -rf "$scratch"
+"""
+shell = "{{ vars.task_shell }}"
+
+[tasks.app-check]
+depends = ["app-pub-get"]
+description = "Analyse and format-check the app's Flutter packages"
+run = """
+packages="{{ vars.app_packages }}"
+for package in $packages; do
+  (cd "$package" && flutter --suppress-analytics analyze && dart format --output=none --set-exit-if-changed .)
+done
+"""
+shell = "{{ vars.task_shell }}"
+
+[tasks.app-fmt]
+depends = ["app-pub-get"]
+description = "Format the app's Dart sources"
+run = "dart format {{ vars.app_packages }}"
+shell = "{{ vars.task_shell }}"
+
+[tasks.app-test]
+depends = ["app-pub-get"]
+description = "Run the tests of the app, its host API and its modules"
+# The app's tests build its native bridge first, through its build hook.
+run = """
+packages="{{ vars.app_packages }}"
+for package in $packages; do
+  (cd "$package" && flutter --suppress-analytics test)
+done
+"""
+shell = "{{ vars.task_shell }}"
+
+[tasks.app-build-macos]
+depends = ["app-platforms", "app-pub-get"]
+description = "Build the app for macOS (macOS hosts only)"
+dir = "app"
+run = "flutter --suppress-analytics build macos --debug"
+shell = "{{ vars.task_shell }}"
+
+[tasks.app-run-macos]
+depends = ["app-build-macos"]
+description = "Run the app on this Mac, with hot reload"
+dir = "app"
+# The app is opened through LaunchServices, so that it answers to macOS for its own Bluetooth use.
+# `flutter run` starts it as a child of the shell, so macOS holds whatever app owns that shell responsible, and kills
+# the app when that one declares no Bluetooth usage. `flutter attach` then joins the VM service the app prints.
+run = """
+log=build/app-run.log
+coreutils rm -f "$log"
+/usr/bin/open -n --stdout "$PWD/$log" --stderr "$PWD/$log" "build/macos/Build/Products/Debug/Edge Toolkit.app"
+url=
+for _ in $(coreutils seq 60); do
+  url=$(rg -o --no-filename 'http://127\\.0\\.0\\.1:[0-9]+/[^ ]+/' "$log" || true)
+  [ -n "$url" ] && break
+  coreutils sleep 1
+done
+[ -n "$url" ] || {
+  echo "The app printed no VM service URL; see $log" >&2
+  exit 1
+}
+flutter --suppress-analytics attach -d macos --debug-url "$url"
+"""
+shell = "{{ vars.task_shell }}"
+
+[tasks.app-run-ios]
+depends = ["app-platforms", "app-pub-get"]
+description = "Run the app in the iOS Simulator, with hot reload (macOS hosts only)"
+dir = "app"
+run = """
+flutter --suppress-analytics emulators --launch apple_ios_simulator
+flutter --suppress-analytics run -d iPhone
+"""
+shell = "{{ vars.task_shell }}"
+
+[tasks.app-android-sdk]
+description = "Install the Android SDK packages the app builds and emulates with, accepting their licences"
+run = """
+for package in {{ vars.app_android_packages }} {{ vars.app_android_build_packages }}; do
+  android --no-metrics sdk install "$package"
+done
+"""
+shell = "{{ vars.task_shell }}"
+
+[tasks.app-android-emulator]
+depends = ["app-android-sdk"]
+description = "Start the medium_phone Android emulator, creating it on first use"
+# Creating the device fetches the system image its profile wants, for the host's architecture.
+run = """
+if ! android --no-metrics emulator list | rg -qx medium_phone; then
+  android --no-metrics emulator create medium_phone
+fi
+android --no-metrics emulator start medium_phone
+"""
+shell = "{{ vars.task_shell }}"
+
+[tasks.app-run-android]
+depends = ["app-platforms", "app-pub-get"]
+description = "Run the app in a running Android emulator, with hot reload"
+dir = "app"
+run = "flutter --suppress-analytics run -d emulator"
+shell = "{{ vars.task_shell }}"

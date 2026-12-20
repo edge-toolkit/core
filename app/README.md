@@ -1,0 +1,92 @@
+# Edge Toolkit app
+
+One Flutter app for Android, iOS and macOS, with Windows to follow. It lends the device's hardware to the app modules
+compiled into it, and runs an Edge Toolkit hub's own modules.
+
+- **App modules** live under `modules/app/`, one Flutter package each, and are compiled into the app. A module
+  provides the screens; the app provides the hardware, its permissions and settings, and later the hub's websocket and
+  storage. They meet through `et_app_host` (`libs/dart-app-host`), an evolving interface that is not published or
+  specified yet. Airscope is the first module.
+- **Hub modules** are the modules a hub serves, run as they are, with no interface of their own: the app only shows
+  what they say. The **WASI runner** runs a hub's WASI components on `et-ws-wasi-runner`, bridged from Rust by
+  `app/native`. The **web runner** loads a hub's browser module in a WebView, as if from the hub's own page.
+
+## Direction
+
+Compiling app modules in is a stopgap. It lets the functionality settle before any interface is fixed. The goal is
+that every module is loaded from a hub as one of the other three kinds: WASI, web or pyo3. New WASI interfaces would
+give modules the device's sensors, such as Bluetooth and Wi-Fi scanning, and a custom WASI interface would let a module
+present a limited UX in the app. A module such as Airscope then stops being Dart compiled into the app and becomes a
+hub module like any other.
+
+Another project does not need to wait for those interfaces. It can write its own app modules as Flutter packages against
+`et_app_host`, and build its own app from this one, with a `main.dart` that lists its modules as `app/lib/main.dart`
+lists Airscope. It would take `app` and `libs/dart-app-host` as git or path dependencies. Neither package is published
+and neither has a stable API, so such an app pins a commit and expects to follow changes.
+
+## Status
+
+The home page lists the app modules and the hub modules screen. On the hub modules screen a module is run against a
+hub's websocket URL, on either runner, and each run shows its state and every line it produces.
+
+The WASI runner is built for macOS only so far. It carries WASI Preview 2, the `et:ws-wasi` world and Wasm 1.0 core
+modules, but not `wasi:nn`, `wasi:webgpu` or the serial ports. A module's log, including its `wasi:logging` calls,
+and its standard output and error reach the app. Elsewhere the run says the runner is not built for the platform.
+
+The web runner uses the platform's WebView: WKWebView on macOS and iOS, the system WebView on Android. A module gets
+only the web APIs that browser engine has. Its `console` and its output area are shown.
+
+## Running it
+
+The Flutter SDK, Google's Android CLI, a JDK and every app task live in the opt-in `app` mise env, so the repo's
+everyday tooling never installs them. With Xcode installed for the Apple targets:
+
+```sh
+mise -E app install
+mise -E app run app-test
+mise -E app run app-run-macos
+mise -E app run app-run-ios
+```
+
+To try the hub modules, start a hub with `mise run ws-server` and the modules built, then run
+`@edge-toolkit/et-ws-wasi-math1` on the WASI runner and `@edge-toolkit/et-ws-math1-sender` on the web runner. The
+sender stores the canonical input and broadcasts a pointer to it; the twin picks it up, trains, and stores its output.
+
+`app-run-macos` starts the app through LaunchServices and attaches to it, rather than using `flutter run`: macOS would
+otherwise hold the terminal responsible for the app's Bluetooth use and kill the app when the terminal declares none.
+`app-run-ios` boots the default iOS Simulator first; the Simulator has no Bluetooth.
+
+For Android, `app-android-sdk` installs the SDK packages and emulator into the SDK's default location, accepting the
+Android SDK licence. `app-android-emulator` creates a `medium_phone` emulator on first use, fetching a system image for
+the host's architecture, then starts it, and `app-run-android` runs the app on it. From the emulator the host's hub is
+at `ws://10.0.2.2:8080/ws`.
+
+On Android 12 and later the app asks for Bluetooth scan and connect, not location, and promises not to derive location
+from scanning, so Android leaves out some beacons from what Airscope hears. Hearing those too needs the location
+permission, which the app does not ask for.
+
+On iOS and macOS, App Transport Security lets the web runner reach a hub over plain `ws://` by IP address, a `.local`
+name or an unqualified one; a hub reached by a fully qualified name needs `wss://`. The exception is not limited to
+private addresses, so a hub at a public IP address is also reached unencrypted over `ws://`. iOS asks the first time
+the app reaches the local network.
+
+## Layout
+
+```text
+app/
+  lib/main.dart            the app: its host, its modules, its runners
+  lib/src/platform_host.dart  the AppHost a real device lends: universal_ble, settings pages, Android prompts
+  lib/src/wasi_native.dart    the FFI binding to app/native
+  lib/src/web_runner.dart     the WebView page that runs a browser module
+  hook/build.dart          builds app/native with cargo and bundles it
+  native/                  et-int-app-native: et-ws-wasi-runner over a C ABI
+libs/dart-app-host/        et_app_host, the interface between the app and its modules
+modules/app/airscope/      the Airscope module
+```
+
+## Next
+
+- Build the WASI bridge for iOS, Android and Windows. iOS allows no JIT, so wasmtime there needs its Pulley
+  interpreter.
+- Lend the hub to app modules: its websocket and agent storage, through `AppHost`.
+- Windows: the runner project and its BLE and WebView support.

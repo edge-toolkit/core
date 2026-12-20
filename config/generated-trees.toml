@@ -60,6 +60,7 @@ required_in = [
   "config/ast-grep/rules/no-concat-raw-strings.yaml",
   "config/ast-grep/rules/no-consecutive-expect.yaml",
   "config/ast-grep/rules/no-doctest.yaml",
+  "config/ast-grep/rules/no-drop-to-discard.yaml",
   "config/ast-grep/rules/no-empty-new-on-default-type.yaml",
   "config/ast-grep/rules/no-extern-crate-self.yaml",
   "config/ast-grep/rules/no-inline-mod.yaml",
