@@ -48,9 +48,11 @@ app.*.map.json
 /android/**
 /ios/**
 /macos/**
+/windows/**
 !/android/**/
 !/ios/**/
 !/macos/**/
+!/windows/**/
 !/android/app/src/main/AndroidManifest.xml
 !/ios/Runner/Info.plist
 !/macos/Runner/Configs/AppInfo.xcconfig

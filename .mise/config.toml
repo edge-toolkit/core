@@ -1267,6 +1267,15 @@ run = "semgrep scan --config config/semgrep --error --metrics=off --disable-nose
 # Each case file in config/semgrep-tests is `<rule file stem>.<ext>.yaml`, its annotated target under `code:`.
 # The target is wrapped in YAML so the repo carries no loose source file in that language; it is unwrapped into
 # target/ under its real name, where `semgrep --test` pairs it with the rule file of the same stem.
+#
+# The run has a settings file of its own, read-only on Windows. `--test` runs a pool of semgrep processes, and each
+# rewrites its settings file on start by replacing it with a temporary copy. On Windows a process opening the file
+# while another replaces it fails, which aborts the run with
+#
+#   PermissionError: [Errno 13] Permission denied: 'C:\\Users\\<user>\\.semgrep\\settings.yml'
+#
+# A read-only file cannot be replaced there, and semgrep ignores that failure, so the file is never mid-replace. Each
+# failed replace leaves its temporary copy behind, and those are cleared before the next run.
 [tasks.semgrep-check-rule-tests]
 description = "Run the Semgrep rule tests against their annotated cases (semgrep --test)"
 run = """
@@ -1276,7 +1285,16 @@ coreutils mkdir -p "$work"
 for case in config/semgrep-tests/*.yaml; do
   yq -r '.code' "$case" >"$work/$(coreutils basename "$case" .yaml)"
 done
-semgrep --test --metrics=off --config config/semgrep "$work"
+settings_dir=target/scratch/semgrep-settings
+settings="$settings_dir/semgrep.yml"
+coreutils mkdir -p "$settings_dir"
+coreutils rm -f "$settings_dir"/settings?*.yml
+if [ ! -e "$settings" ]; then
+  id=00000000-0000-0000-0000-000000000000
+  printf 'has_shown_metrics_notification: true\\nanonymous_user_id: %s\\n' "$id" >"$settings"
+  {% if os() == "windows" %}chmod a-w "$settings"{% endif %}
+fi
+SEMGREP_SETTINGS_FILE="$settings" semgrep --test --metrics=off --config config/semgrep "$work"
 """
 shell = "{{ vars.task_shell }}"
 

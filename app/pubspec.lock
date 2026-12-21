@@ -187,6 +187,14 @@ packages:
     description: flutter
     source: sdk
     version: "0.0.0"
+  fullscreen_window:
+    dependency: transitive
+    description:
+      name: fullscreen_window
+      sha256: "40a70b0f4968fce806f7a8494b206f99a3a1c062d78eafcb395066eb418b5432"
+      url: "https://pub.dev"
+    source: hosted
+    version: "1.2.2"
   hooks:
     dependency: "direct main"
     description:
@@ -526,7 +534,7 @@ packages:
     source: hosted
     version: "4.14.1"
   webview_flutter_platform_interface:
-    dependency: transitive
+    dependency: "direct dev"
     description:
       name: webview_flutter_platform_interface
       sha256: "1221c1b12f5278791042f2ec2841743784cf25c5a644e23d6680e5d718824f04"
@@ -541,6 +549,14 @@ packages:
       url: "https://pub.dev"
     source: hosted
     version: "3.27.2"
+  webview_win_floating:
+    dependency: "direct main"
+    description:
+      name: webview_win_floating
+      sha256: a6f174d06c52100b5be4576dc3bb703197c19062c165ca22b96322f3a2570842
+      url: "https://pub.dev"
+    source: hosted
+    version: "3.0.4"
   xml:
     dependency: transitive
     description:

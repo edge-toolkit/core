@@ -8,6 +8,7 @@ library;
 import 'dart:async';
 import 'dart:convert';
 
+import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:webview_flutter/webview_flutter.dart';
 
@@ -123,6 +124,22 @@ try {
 ''';
 }
 
+/// The script that replaces the document a WebView holds with [page], keeping the document's origin, when that
+/// document is the one at [at].
+///
+/// `document.open` keeps the window, so a JavaScript channel the WebView put there survives into [page]. The check
+/// matters because a script runs in whatever document the WebView holds when it gets to it: one sent just before a
+/// stop's empty page loads lands in that page instead.
+String writeDocumentScript(String page, Uri at) =>
+    'if(location.href===${jsonEncode('$at')}){'
+    'document.open();document.write(${jsonEncode(page)});document.close();}';
+
+/// Whether the platform's WebView gives a page loaded from a string the base URL it is loaded with.
+///
+/// Windows' WebView2 loads such a page with no origin of its own, so there the page is written over one the hub serves
+/// instead, which gives it the hub's origin.
+bool get honoursBaseUrl => defaultTargetPlatform != TargetPlatform.windows;
+
 /// Applies one report of the page to [run]: an outcome counts only when it carries the page's [token].
 ///
 /// A message not in the page's shape, which only the module could have sent, is logged as it is.
@@ -213,10 +230,69 @@ class _WebRunViewState extends State<WebRunView> {
       if (_stopped) {
         return;
       }
-      await _controller.loadHtmlString(
-        webRunnerPage(run.hubUrl, run.module, _token),
-        baseUrl: base.toString(),
+      final page = webRunnerPage(run.hubUrl, run.module, _token);
+      if (honoursBaseUrl) {
+        await _controller.loadHtmlString(page, baseUrl: base.toString());
+        return;
+      }
+      // The hub's health probe is a small page of its own that runs nothing, and the runner page replaces it once,
+      // as soon as it has loaded; the empty page a stop loads is never replaced. A probe that fails, or finishes
+      // anywhere but at the health page, ends the run instead: the page keeps the origin it is written over, and
+      // fetches the module from there, and a redirect's errors would name a page other than the one asked for.
+      final health = base.resolve('health');
+      var written = false;
+      void fail(String why) {
+        if (written || _stopped) {
+          return;
+        }
+        written = true;
+        run.end(why);
+      }
+
+      await _controller.setNavigationDelegate(
+        NavigationDelegate(
+          onPageFinished: (url) {
+            if (written || _stopped) {
+              return;
+            }
+            if (Uri.tryParse(url) != health) {
+              fail('the hub health page finished at $url, not at $health');
+              return;
+            }
+            written = true;
+            unawaited(
+              _controller
+                  .runJavaScript(writeDocumentScript(page, health))
+                  .catchError((Object e) => run.end('$e')),
+            );
+          },
+          onHttpError: (error) {
+            if (error.request?.uri == health) {
+              fail(
+                'the hub health page answered ${error.response?.statusCode}',
+              );
+            }
+          },
+          onWebResourceError: (error) {
+            if (error.url == null || Uri.tryParse(error.url!) == health) {
+              fail('the hub health page did not load: ${error.description}');
+            }
+          },
+          // Windows reports a certificate it rejects here and then finishes at the page it refused, so the probe
+          // fails before that finish can write the runner over it.
+          onSslAuthError: (error) {
+            fail(
+              'the hub health page has an untrusted certificate: '
+              '${error.platform.description}',
+            );
+            unawaited(error.cancel());
+          },
+        ),
       );
+      if (_stopped) {
+        return;
+      }
+      await _controller.loadRequest(health);
     } on Exception catch (e) {
       // After a frame, since a failure can come back before the run's listeners are built.
       WidgetsBinding.instance.addPostFrameCallback((_) => run.end('$e'));

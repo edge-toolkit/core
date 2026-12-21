@@ -24,6 +24,7 @@ String? rustTarget(OS os, Architecture architecture, {IOSSdk? iosSdk}) =>
       (OS.android, Architecture.arm64) => 'aarch64-linux-android',
       (OS.android, Architecture.arm) => 'armv7-linux-androideabi',
       (OS.android, Architecture.x64) => 'x86_64-linux-android',
+      (OS.windows, Architecture.x64) => 'x86_64-pc-windows-gnullvm',
       _ => null,
     };
 
@@ -70,6 +71,15 @@ const List<String> _manifests = [
         '$define',
       ),
     };
+
+/// The name of the dep-info file cargo writes beside [library]: the library's own name with a `.d` extension.
+///
+/// Only the name differs between platforms, as `libet_int_app_native.d` beside a `.dylib` or `.so` and
+/// `et_int_app_native.d` beside a `.dll`, which Windows names without the `lib` prefix.
+String depInfoFileName(Uri library) {
+  final name = library.pathSegments.last;
+  return '${name.substring(0, name.lastIndexOf('.'))}.d';
+}
 
 /// Every file a cargo dep-info file, as cargo writes it beside a build, says the build read.
 ///
@@ -164,7 +174,7 @@ void main(List<String> args) async {
     final library = built.resolve(
       input.config.code.targetOS.dylibFileName('et_int_app_native'),
     );
-    final depInfo = File.fromUri(built.resolve('libet_int_app_native.d'));
+    final depInfo = File.fromUri(built.resolve(depInfoFileName(library)));
     output.assets.code.add(
       CodeAsset(
         package: input.packageName,
