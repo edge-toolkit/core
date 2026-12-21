@@ -24,12 +24,18 @@ const Map<RunnerKind, String> suggestedModules = {
   RunnerKind.web: '@edge-toolkit/et-ws-math1',
 };
 
+/// The hub the app starts with: one on the device itself, or reached through it.
+const String defaultHubUrl = 'ws://127.0.0.1:8080/ws';
+
+void _ignore(String _) {}
+
 /// The hub, the runner and the module to run, and a button that hands them to [onRun].
 class HubModuleForm extends StatefulWidget {
   /// A form starting at the hub [hubUrl].
   const HubModuleForm({
     required this.onRun,
-    this.hubUrl = 'ws://127.0.0.1:8080/ws',
+    this.hubUrl = defaultHubUrl,
+    this.onHubChanged = _ignore,
     super.key,
   });
 
@@ -38,6 +44,9 @@ class HubModuleForm extends StatefulWidget {
 
   /// The hub the form starts with.
   final String hubUrl;
+
+  /// Called with the hub URL each time it is edited, as app modules join that hub too.
+  final ValueChanged<String> onHubChanged;
 
   @override
   State<HubModuleForm> createState() => _HubModuleFormState();
@@ -96,6 +105,7 @@ class _HubModuleFormState extends State<HubModuleForm> {
       children: [
         TextField(
           controller: _hub,
+          onChanged: (text) => widget.onHubChanged(text.trim()),
           decoration: InputDecoration(
             labelText: 'Hub',
             errorText: _hubError.isEmpty ? null : _hubError,

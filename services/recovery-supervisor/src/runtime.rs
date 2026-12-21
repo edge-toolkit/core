@@ -17,6 +17,15 @@ use crate::kubernetes::Backend;
 use crate::persistence::StateStore;
 use crate::policy::{Action, Budget, Decision, Health, Supervisor};
 
+/// How long a starting supervisor keeps trying for a lease that something else holds.
+///
+/// A health probe takes the lease for the moment it looks to see whether a supervisor holds it, so one landing as the
+/// supervisor starts would otherwise end it with `Error: Lease("WouldBlock")`. A supervisor that really holds it keeps
+/// it past this, so a second one still fails. Seen at:
+///
+/// <https://github.com/edge-toolkit/core/actions/runs/50683985113/job/156395745252>.
+const LEASE_GRACE: Duration = Duration::from_secs(1);
+
 /// Restore the durable budget or create an empty budget only when no prior document exists.
 pub fn load_budget(config: &Config) -> Result<Budget, RecoveryError> {
     match fs::read(&config.state_file) {
@@ -132,12 +141,29 @@ where
     supervisor.action_result(workload, outcome)
 }
 
+/// Take the session's lease, waiting out a holder that lets go within [`LEASE_GRACE`].
+#[expect(
+    clippy::single_call_fn,
+    reason = "waiting out a passing lease holder is a step of its own before supervision starts"
+)]
+async fn acquire_session(config: &Config) -> Result<Session, RecoveryError> {
+    let deadline = Instant::now().checked_add(LEASE_GRACE).unwrap_or_else(Instant::now);
+    loop {
+        match Session::acquire(config) {
+            Err(RecoveryError::Lease(std::fs::TryLockError::WouldBlock)) if Instant::now() < deadline => {
+                tokio::time::sleep(Duration::from_millis(10)).await;
+            }
+            outcome => return outcome,
+        }
+    }
+}
+
 /// Run hub transport and supervision concurrently so backend operations never block WebSocket heartbeats.
 pub async fn run<B>(config: Config, mut backend: B) -> Result<(), RecoveryError>
 where
     B: Backend,
 {
-    let session = Session::acquire(&config)?;
+    let session = acquire_session(&config).await?;
     #[cfg(unix)]
     let termination = {
         let mut signals = tokio::signal::unix::signal(tokio::signal::unix::SignalKind::terminate())?;

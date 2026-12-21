@@ -4,9 +4,9 @@ One Flutter app for Android, iOS and macOS, with Windows to follow. It lends the
 compiled into it, and runs an Edge Toolkit hub's own modules.
 
 - **App modules** live under `modules/app/`, one Flutter package each, and are compiled into the app. A module
-  provides the screens; the app provides the hardware, its permissions and settings, and later the hub's websocket and
-  storage. They meet through `et_app_host` (`libs/dart-app-host`), an evolving interface that is not published or
-  specified yet. Airscope is the first module.
+  provides the screens; the app provides the hardware, its permissions and settings, and the hub, which a module joins
+  as its tab's agent to message other agents and use its storage bucket. They meet through `et_app_host`
+  (`libs/dart-app-host`), an evolving interface that is not published or specified yet. Airscope is the first module.
 - **Hub modules** are the modules a hub serves, run as they are, with no interface of their own: the app only shows
   what they say. The **WASI runner** runs a hub's WASI components on `et-ws-wasi-runner`, bridged from Rust by
   `app/native`. The **web runner** loads a hub's browser module in a WebView, as if from the hub's own page.
@@ -29,9 +29,12 @@ and neither has a stable API, so such an app pins a commit and expects to follow
 The home page lists the app modules and the hub modules screen. On the hub modules screen a module is run against a
 hub's websocket URL, on either runner, and each run shows its state and every line it produces.
 
-The WASI runner is built for macOS only so far. It carries WASI Preview 2, the `et:ws-wasi` world and Wasm 1.0 core
-modules, but not `wasi:nn`, `wasi:webgpu` or the serial ports. A module's log, including its `wasi:logging` calls,
+The WASI runner is built for macOS, iOS and Android. It carries WASI Preview 2, the `et:ws-wasi` world and Wasm 1.0
+core modules, but not `wasi:nn`, `wasi:webgpu` or the serial ports. A module's log, including its `wasi:logging` calls,
 and its standard output and error reach the app. Elsewhere the run says the runner is not built for the platform.
+
+iOS lets no app map memory executable, so on iOS Wasmtime compiles a component to its Pulley bytecode and interprets
+it, which is slower than the native code it runs elsewhere. It has been run in the iOS Simulator, not yet on a device.
 
 The web runner uses the platform's WebView: WKWebView on macOS and iOS, the system WebView on Android. A module gets
 only the web APIs that browser engine has. Its `console` and its output area are shown.
@@ -76,6 +79,7 @@ the app reaches the local network.
 app/
   lib/main.dart            the app: its host, its modules, its runners
   lib/src/platform_host.dart  the AppHost a real device lends: universal_ble, settings pages, Android prompts
+  lib/src/hub_client.dart     the hub lent to app modules, over dart:io's websocket and HTTP clients
   lib/src/wasi_native.dart    the FFI binding to app/native
   lib/src/web_runner.dart     the WebView page that runs a browser module
   hook/build.dart          builds app/native with cargo and bundles it
@@ -86,7 +90,5 @@ modules/app/airscope/      the Airscope module
 
 ## Next
 
-- Build the WASI bridge for iOS, Android and Windows. iOS allows no JIT, so wasmtime there needs its Pulley
-  interpreter.
-- Lend the hub to app modules: its websocket and agent storage, through `AppHost`.
-- Windows: the runner project and its BLE and WebView support.
+- Airscope watch rules: a local alert when a signature or a user pattern shows up, rate-limited and mutable.
+- Windows: the runner project, the WASI bridge, and its BLE and WebView support.

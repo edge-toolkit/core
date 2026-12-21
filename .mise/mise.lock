@@ -990,41 +990,6 @@ checksum = "sha256:13629ce28442ca80b6b5a819f7574ab39e1c28c6e26734ca816c9714e0485
 url = "https://github.com/mvdan/sh/releases/download/v3.14.1/shfmt_v3.14.1_windows_amd64.exe"
 url_api = "https://api.github.com/repos/mvdan/sh/releases/assets/547320827"
 
-[[tools."aqua:rhysd/actionlint"]]
-version = "1.7.12"
-backend = "aqua:rhysd/actionlint"
-specifiers = ["latest"]
-
-[tools."aqua:rhysd/actionlint"."platforms.linux-arm64"]
-checksum = "sha256:325e971b6ba9bfa504672e29be93c24981eeb1c07576d730e9f7c8805afff0c6"
-url = "https://github.com/rhysd/actionlint/releases/download/v1.7.12/actionlint_1.7.12_linux_arm64.tar.gz"
-url_api = "https://api.github.com/repos/rhysd/actionlint/releases/assets/384924897"
-provenance = "github-attestations"
-
-[tools."aqua:rhysd/actionlint"."platforms.linux-x64"]
-checksum = "sha256:8aca8db96f1b94770f1b0d72b6dddcb1ebb8123cb3712530b08cc387b349a3d8"
-url = "https://github.com/rhysd/actionlint/releases/download/v1.7.12/actionlint_1.7.12_linux_amd64.tar.gz"
-url_api = "https://api.github.com/repos/rhysd/actionlint/releases/assets/384924896"
-provenance = "github-attestations"
-
-[tools."aqua:rhysd/actionlint"."platforms.macos-arm64"]
-checksum = "sha256:aba9ced2dee8d27fecca3dc7feb1a7f9a52caefa1eb46f3271ea66b6e0e6953f"
-url = "https://github.com/rhysd/actionlint/releases/download/v1.7.12/actionlint_1.7.12_darwin_arm64.tar.gz"
-url_api = "https://api.github.com/repos/rhysd/actionlint/releases/assets/384924893"
-provenance = "github-attestations"
-
-[tools."aqua:rhysd/actionlint"."platforms.macos-x64"]
-checksum = "sha256:5b44c3bc2255115c9b69e30efc0fecdf498fdb63c5d58e17084fd5f16324c644"
-url = "https://github.com/rhysd/actionlint/releases/download/v1.7.12/actionlint_1.7.12_darwin_amd64.tar.gz"
-url_api = "https://api.github.com/repos/rhysd/actionlint/releases/assets/384924880"
-provenance = "github-attestations"
-
-[tools."aqua:rhysd/actionlint"."platforms.windows-x64"]
-checksum = "sha256:6e7241b51e6817ea6a047693d8e6fed13b31819c9a0dd6c5a726e1592d22f6e9"
-url = "https://github.com/rhysd/actionlint/releases/download/v1.7.12/actionlint_1.7.12_windows_amd64.zip"
-url_api = "https://api.github.com/repos/rhysd/actionlint/releases/assets/384924919"
-provenance = "github-attestations"
-
 [[tools."aqua:rustwasm/wasm-pack"]]
 version = "0.15.1"
 backend = "aqua:rustwasm/wasm-pack"
@@ -1183,6 +1148,11 @@ checksum = "sha256:72b0b451ea85173c6b7d484913051dd53bfa2155f065fce8ee4494ff54d95
 url = "https://github.com/cargo-bins/cargo-binstall/releases/download/v1.28.0/cargo-binstall-x86_64-pc-windows-msvc.zip"
 url_api = "https://api.github.com/repos/cargo-bins/cargo-binstall/releases/assets/776036265"
 provenance = "github-attestations"
+
+[[tools."cargo:agnix-cli"]]
+version = "0.66.1"
+backend = "cargo:agnix-cli"
+specifiers = ["0.66.1"]
 
 [[tools."cargo:cargo-deny"]]
 version = "0.22.1"
@@ -1744,6 +1714,35 @@ url = "https://github.com/Boshen/cargo-shear/releases/download/v1.14.1/cargo-she
 url_api = "https://api.github.com/repos/Boshen/cargo-shear/releases/assets/742156865"
 provenance = "github-attestations"
 
+[[tools."github:agent-sh/agnix"]]
+version = "0.66.1"
+backend = "github:agent-sh/agnix"
+specifiers = ["0.66.1"]
+
+[tools."github:agent-sh/agnix"."platforms.linux-arm64"]
+checksum = "sha256:6fa6f21a70bf5456d10186d9251ee0524de1cd20ee57fcb37696869359e2f3ff"
+url = "https://github.com/agent-sh/agnix/releases/download/v0.66.1/agnix-aarch64-unknown-linux-gnu.tar.gz"
+url_api = "https://api.github.com/repos/agent-sh/agnix/releases/assets/868416495"
+provenance = "github-attestations"
+
+[tools."github:agent-sh/agnix"."platforms.linux-x64"]
+checksum = "sha256:ab34f4588d53fd6149d11140ab4d6ade74fe9a79e63905e2756871b7250ea269"
+url = "https://github.com/agent-sh/agnix/releases/download/v0.66.1/agnix-x86_64-unknown-linux-gnu.tar.gz"
+url_api = "https://api.github.com/repos/agent-sh/agnix/releases/assets/868416472"
+provenance = "github-attestations"
+
+[tools."github:agent-sh/agnix"."platforms.macos-arm64"]
+checksum = "sha256:963bbb6c6f8868bff5134a3054adac399dfcaa01c27ad24be4bf2c8e92a0f480"
+url = "https://github.com/agent-sh/agnix/releases/download/v0.66.1/agnix-aarch64-apple-darwin.tar.gz"
+url_api = "https://api.github.com/repos/agent-sh/agnix/releases/assets/868416501"
+provenance = "github-attestations"
+
+[tools."github:agent-sh/agnix"."platforms.windows-x64"]
+checksum = "sha256:f72a2d7e4efded718b55a1502fe8844a4ff74d693b8f12d3cb03016d44ac6d18"
+url = "https://github.com/agent-sh/agnix/releases/download/v0.66.1/agnix-x86_64-pc-windows-msvc.zip"
+url_api = "https://api.github.com/repos/agent-sh/agnix/releases/assets/868416493"
+provenance = "github-attestations"
+
 [[tools."github:benhoyt/goawk"]]
 version = "1.32.0"
 backend = "github:benhoyt/goawk"
@@ -1908,6 +1907,41 @@ url_api = "https://api.github.com/repos/grok-rs/waitup/releases/assets/348807987
 checksum = "sha256:96a597048a5b8bde03769d3e55fdd54a4073eaab7d9d4e2accf601445e9a6713"
 url = "https://github.com/grok-rs/waitup/releases/download/v2.0.0/waitup-x86_64-pc-windows-msvc.zip"
 url_api = "https://api.github.com/repos/grok-rs/waitup/releases/assets/348807986"
+
+[[tools."github:jdx/arbitre"]]
+version = "3.1.0"
+backend = "github:jdx/arbitre"
+specifiers = ["3.1.0"]
+
+[tools."github:jdx/arbitre"."platforms.linux-arm64"]
+checksum = "sha256:e0adaa491c40591e6220c27c305124bcf9dde8d0c8dfd9264965a92e7b893156"
+url = "https://github.com/jdx/arbitre/releases/download/v3.1.0/arbitre_3.1.0_linux_arm64.tar.gz"
+url_api = "https://api.github.com/repos/jdx/arbitre/releases/assets/903431484"
+provenance = "github-attestations"
+
+[tools."github:jdx/arbitre"."platforms.linux-x64"]
+checksum = "sha256:158fc62366da34cf3461e2b606ca64026c62bbc1c85b2e4b97d31a64ed9a13e9"
+url = "https://github.com/jdx/arbitre/releases/download/v3.1.0/arbitre_3.1.0_linux_amd64.tar.gz"
+url_api = "https://api.github.com/repos/jdx/arbitre/releases/assets/903431481"
+provenance = "github-attestations"
+
+[tools."github:jdx/arbitre"."platforms.macos-arm64"]
+checksum = "sha256:930459d98e3006c5d1db3758971975f080d2e49600415a48c856d95f023f52e4"
+url = "https://github.com/jdx/arbitre/releases/download/v3.1.0/arbitre_3.1.0_darwin_arm64.tar.gz"
+url_api = "https://api.github.com/repos/jdx/arbitre/releases/assets/903431399"
+provenance = "github-attestations"
+
+[tools."github:jdx/arbitre"."platforms.macos-x64"]
+checksum = "sha256:577a2c74be1db0b5051e024729a4c13ed2502eeb9cd6c3e703c5f6d57ba8cfcc"
+url = "https://github.com/jdx/arbitre/releases/download/v3.1.0/arbitre_3.1.0_darwin_amd64.tar.gz"
+url_api = "https://api.github.com/repos/jdx/arbitre/releases/assets/903431400"
+provenance = "github-attestations"
+
+[tools."github:jdx/arbitre"."platforms.windows-x64"]
+checksum = "sha256:90d7462c40342aff12c4205a388a400aa91ebeda896801b99ade879dbbd8f2fa"
+url = "https://github.com/jdx/arbitre/releases/download/v3.1.0/arbitre_3.1.0_windows_amd64.zip"
+url_api = "https://api.github.com/repos/jdx/arbitre/releases/assets/903431530"
+provenance = "github-attestations"
 
 [[tools."github:jdx/hk"]]
 version = "2.14.0"

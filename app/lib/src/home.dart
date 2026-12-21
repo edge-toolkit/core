@@ -9,6 +9,9 @@ import 'package:material_ui/material_ui.dart';
 import 'runner_screen.dart';
 import 'runs.dart';
 
+/// Makes the host lent to an app module opened in a tab, as the agent [agentId] of the hub at [hubUrl].
+typedef HostFor = AppHost Function(String agentId, String hubUrl);
+
 /// One open tab: an app module on a host of its own, or a run of a hub module.
 sealed class _Tab {
   String get label;
@@ -62,8 +65,8 @@ class HomeScreen extends StatefulWidget {
   /// The modules compiled into the app.
   final List<AppModule> modules;
 
-  /// The host lent to a module opened in a tab, as the agent it is given.
-  final AppHost Function(String agentId) hostFor;
+  /// The host lent to a module opened in a tab, as the agent it is given, of the hub the Home tab names.
+  final HostFor hostFor;
 
   /// Runs a WASI module.
   final WasiRunner runWasi;
@@ -80,6 +83,9 @@ class HomeScreen extends StatefulWidget {
 
 class _HomeScreenState extends State<HomeScreen> {
   final List<_Tab> _tabs = [];
+
+  /// The hub the Home tab names, which app modules opened from now on join.
+  String _hubUrl = defaultHubUrl;
 
   /// The tab shown: 0 is Home, and tab `i` of [_tabs] is `i + 1`.
   int _shown = 0;
@@ -114,7 +120,7 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 
   void _openModule(AppModule module) =>
-      _open(_ModuleTab(module, widget.hostFor(widget.agentIds())));
+      _open(_ModuleTab(module, widget.hostFor(widget.agentIds(), _hubUrl)));
 
   void _run(RunnerKind kind, String hubUrl, String module) {
     final run = ModuleRun(
@@ -188,7 +194,13 @@ class _HomeScreenState extends State<HomeScreen> {
     body: IndexedStack(
       index: _shown,
       children: [
-        _Launcher(modules: widget.modules, onOpen: _openModule, onRun: _run),
+        _Launcher(
+          modules: widget.modules,
+          onOpen: _openModule,
+          onRun: _run,
+          hubUrl: _hubUrl,
+          onHubChanged: (hubUrl) => _hubUrl = hubUrl,
+        ),
         for (final tab in _tabs)
           KeyedSubtree(key: ObjectKey(tab), child: _body(tab)),
       ],
@@ -202,11 +214,17 @@ class _Launcher extends StatelessWidget {
     required this.modules,
     required this.onOpen,
     required this.onRun,
+    required this.hubUrl,
+    required this.onHubChanged,
   });
 
   final List<AppModule> modules;
   final void Function(AppModule module) onOpen;
   final void Function(RunnerKind kind, String hubUrl, String module) onRun;
+
+  /// The hub Home keeps, which the form starts from each time the list builds it anew.
+  final String hubUrl;
+  final ValueChanged<String> onHubChanged;
 
   @override
   Widget build(BuildContext context) => ListView(
@@ -225,10 +243,11 @@ class _Launcher extends StatelessWidget {
         subtitle: Text(
           'Runs a WASI or web module from an Edge Toolkit hub in a tab of its '
           'own. A WASI module joins as an agent id of its own; a web module '
-          'gets one from the hub.',
+          'gets one from the hub. App modules opened from now on join this '
+          'hub too.',
         ),
       ),
-      HubModuleForm(onRun: onRun),
+      HubModuleForm(onRun: onRun, hubUrl: hubUrl, onHubChanged: onHubChanged),
     ],
   );
 }

@@ -11,12 +11,42 @@ import 'package:code_assets/code_assets.dart';
 import 'package:hooks/hooks.dart';
 
 /// The Rust target triple for the platform the app is being built for, or `null` where the bridge is not built yet.
-String? rustTarget(CodeConfig code) =>
-    switch ((code.targetOS, code.targetArchitecture)) {
+///
+/// [iosSdk] is the SDK an iOS build is for, telling a device from the Simulator; other platforms leave it out.
+String? rustTarget(OS os, Architecture architecture, {IOSSdk? iosSdk}) =>
+    switch ((os, architecture)) {
       (OS.macOS, Architecture.arm64) => 'aarch64-apple-darwin',
       (OS.macOS, Architecture.x64) => 'x86_64-apple-darwin',
+      (OS.iOS, Architecture.arm64) when iosSdk == IOSSdk.iPhoneSimulator =>
+        'aarch64-apple-ios-sim',
+      (OS.iOS, Architecture.arm64) => 'aarch64-apple-ios',
+      (OS.iOS, Architecture.x64) => 'x86_64-apple-ios',
+      (OS.android, Architecture.arm64) => 'aarch64-linux-android',
+      (OS.android, Architecture.arm) => 'armv7-linux-androideabi',
+      (OS.android, Architecture.x64) => 'x86_64-linux-android',
       _ => null,
     };
+
+/// What cargo needs to link [target] for Android at [api], with the NDK whose `clang` is [compiler].
+///
+/// The NDK names a clang for each target and API level beside its plain one, which passes clang the target it builds
+/// for; both the linker and the C code some crates compile use it. Its 32-bit ARM clang says `armv7a` where Rust says
+/// `armv7`. On a Windows host, where [compiler] is `clang.exe`, that per-target clang is a `.cmd` script.
+Map<String, String> androidEnvironment(Uri compiler, String target, int api) {
+  final clangTarget = target.replaceFirst('armv7-', 'armv7a-');
+  final bin = compiler.resolve('.');
+  final windows = compiler.path.toLowerCase().endsWith('.exe');
+  final script = windows ? '.cmd' : '';
+  final executable = windows ? '.exe' : '';
+  final clang = bin.resolve('$clangTarget$api-clang$script').toFilePath();
+  final archiver = bin.resolve('llvm-ar$executable').toFilePath();
+  final variable = target.replaceAll('-', '_');
+  return {
+    'CARGO_TARGET_${variable.toUpperCase()}_LINKER': clang,
+    'CC_$variable': clang,
+    'AR_$variable': archiver,
+  };
+}
 
 /// The manifests that decide how the bridge is built, relative to the repository root; cargo's dep-info names every
 /// source file, but not these.
@@ -58,28 +88,52 @@ List<Uri> depInfoInputs(String depInfo) {
 ///
 /// A hook runs with only a few of the environment's variables, which leaves out the SDK the C compiler would otherwise
 /// find through them.
-Future<Map<String, String>> _appleEnvironment(CodeConfig code) async {
-  if (code.targetOS != OS.macOS) {
-    return const {};
-  }
-  final sdk = await Process.run('xcrun', [
-    '--sdk',
-    'macosx',
-    '--show-sdk-path',
-  ]);
-  final version = code.macOS.deploymentVersion;
+Future<Map<String, String>> _appleEnvironment(
+  String sdk,
+  String deploymentVariable,
+  AppleVersion version,
+) async {
+  final path = await Process.run('xcrun', ['--sdk', sdk, '--show-sdk-path']);
   return {
-    'SDKROOT': (sdk.stdout as String).trim(),
-    'MACOSX_DEPLOYMENT_TARGET': '${version.major}.${version.minor}',
+    'SDKROOT': (path.stdout as String).trim(),
+    deploymentVariable: '${version.major}.${version.minor}',
   };
 }
+
+/// The environment cargo builds [target] with, for the platform [code] describes.
+Future<Map<String, String>> _cargoEnvironment(
+  CodeConfig code,
+  String target,
+) async => switch (code.targetOS) {
+  OS.macOS => await _appleEnvironment(
+    'macosx',
+    'MACOSX_DEPLOYMENT_TARGET',
+    code.macOS.deploymentVersion,
+  ),
+  OS.iOS => await _appleEnvironment(
+    code.iOS.targetSdk.type,
+    'IPHONEOS_DEPLOYMENT_TARGET',
+    code.iOS.deploymentVersion,
+  ),
+  OS.android => androidEnvironment(
+    code.cCompiler!.compiler,
+    target,
+    code.android.targetNdkApi,
+  ),
+  _ => const {},
+};
 
 void main(List<String> args) async {
   await build(args, (input, output) async {
     if (!input.config.buildCodeAssets) {
       return;
     }
-    final target = rustTarget(input.config.code);
+    final code = input.config.code;
+    final target = rustTarget(
+      code.targetOS,
+      code.targetArchitecture,
+      iosSdk: code.targetOS == OS.iOS ? code.iOS.targetSdk : null,
+    );
     if (target == null) {
       return;
     }
@@ -99,7 +153,7 @@ void main(List<String> args) async {
         profile,
       ],
       workingDirectory: root.toFilePath(),
-      environment: await _appleEnvironment(input.config.code),
+      environment: await _cargoEnvironment(code, target),
     );
     if (cargo.exitCode != 0) {
       throw Exception(

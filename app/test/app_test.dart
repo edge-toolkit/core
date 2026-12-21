@@ -1,8 +1,11 @@
 import 'dart:async';
 import 'dart:math';
+import 'dart:typed_data';
 
+import 'package:code_assets/code_assets.dart';
 import 'package:et_app/src/ble_source.dart';
 import 'package:et_app/src/home.dart';
+import 'package:et_app/src/hub_client.dart';
 import 'package:et_app/src/platform_host.dart';
 import 'package:et_app/src/runs.dart';
 import 'package:et_app/src/web_runner.dart';
@@ -11,7 +14,11 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:universal_ble/universal_ble.dart';
 
-import '../hook/build.dart' show cargoProfile, depInfoInputs;
+import '../hook/build.dart'
+    show androidEnvironment, cargoProfile, depInfoInputs, rustTarget;
+
+/// A hub no test reaches; a host only needs one named.
+const String _hubUrl = 'ws://hub.test/ws';
 
 /// A powered-on radio whose permission is refused when first asked for and granted when asked again; nothing else is
 /// asked of it.
@@ -40,10 +47,13 @@ final class _Radio extends UniversalBlePlatform {
 
 /// A host lending a recording that never plays, as the agent it was made for.
 final class _Host implements AppHost {
-  _Host(this.agentId);
+  _Host(this.agentId, String hubUrl) : hub = SocketHub(hubUrl, agentId);
 
   @override
   final String agentId;
+
+  @override
+  final Hub hub;
 
   @override
   String get appName => 'Edge Toolkit';
@@ -177,6 +187,13 @@ Future<List<ModuleRun>> _pump(WidgetTester tester, _Wasi wasi) async {
   return webRuns;
 }
 
+/// The app with one WASI run started on [wasi] from the Home tab, whose tab is then shown.
+Future<void> _running(WidgetTester tester, _Wasi wasi) async {
+  await _pump(tester, wasi);
+  await tester.tap(find.text('Run'));
+  await tester.pump();
+}
+
 void main() {
   testWidgets('each app module opens in a tab of its own, as its own agent', (
     tester,
@@ -305,10 +322,7 @@ void main() {
 
   testWidgets('closing a running WASI tab stops its run', (tester) async {
     final wasi = _Wasi();
-    await _pump(tester, wasi);
-
-    await tester.tap(find.text('Run'));
-    await tester.pump();
+    await _running(tester, wasi);
     expect(wasi.stopped, [false]);
 
     await tester.tap(find.byTooltip('Close'));
@@ -466,6 +480,37 @@ void main() {
     expect(run.dropped, greaterThan(0));
   });
 
+  test('a scan result keeps every part of the advertisement', () {
+    final seenAt = DateTime.utc(2026, 12, 20, 9);
+    final heard = observationOf(
+      BleDevice(
+        deviceId: 'tag',
+        name: 'Tag',
+        rssi: -48,
+        services: const ['feed'],
+        manufacturerDataList: [
+          ManufacturerData(0x004c, Uint8List.fromList([0x12, 0x19])),
+        ],
+        serviceData: {
+          'fffa': Uint8List.fromList([0x0d]),
+        },
+      ),
+      seenAt,
+    );
+
+    expect(heard.toJson(), {
+      'companyIds': [0x004c],
+      'id': 'tag',
+      'manufacturerData': {'76': '1219'},
+      'name': 'Tag',
+      'radio': 'ble',
+      'rssi': -48,
+      'seenAt': '2026-12-20T09:00:00.000Z',
+      'serviceData': {'0000fffa-0000-1000-8000-00805f9b34fb': '0d'},
+      'services': ['0000feed-0000-1000-8000-00805f9b34fb'],
+    });
+  });
+
   test('agent ids are version 4 UUIDs, and differ', () {
     final uuid = RegExp(
       r'^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$',
@@ -476,10 +521,11 @@ void main() {
 
   test('every tab host is its own agent, with its own lease on the radio', () {
     final hostFor = PlatformHost.forTabs();
-    final first = hostFor('a');
-    final second = hostFor('b');
+    final first = hostFor('a', _hubUrl);
+    final second = hostFor('b', _hubUrl);
     expect(first.agentId, 'a');
     expect(second.agentId, 'b');
+    expect(first.hub.url, _hubUrl);
     expect(identical(first.ble, second.ble), isFalse);
     expect(first.appName, 'Edge Toolkit');
     expect(first.platform, currentPlatform);
@@ -490,8 +536,8 @@ void main() {
     () async {
       final radio = _CountingSource();
       final hostFor = PlatformHost.forTabsOf(radio);
-      final first = hostFor('a').ble;
-      final second = hostFor('b').ble;
+      final first = hostFor('a', _hubUrl).ble;
+      final second = hostFor('b', _hubUrl).ble;
 
       await first.start();
       await second.start();
@@ -511,7 +557,7 @@ void main() {
     'a lease whose start fails leaves the radio free to start again',
     () async {
       final radio = _CountingSource(failStarts: 1);
-      final lease = PlatformHost.forTabsOf(radio)('a').ble;
+      final lease = PlatformHost.forTabsOf(radio)('a', _hubUrl).ble;
 
       await expectLater(lease.start(), throwsException);
       await lease.stop();
@@ -525,8 +571,8 @@ void main() {
   test('a tab starting while the last one stops waits for the stop', () async {
     final radio = _CountingSource()..holdStops = Completer();
     final hostFor = PlatformHost.forTabsOf(radio);
-    final first = hostFor('a').ble;
-    final second = hostFor('b').ble;
+    final first = hostFor('a', _hubUrl).ble;
+    final second = hostFor('b', _hubUrl).ble;
 
     await first.start();
     final stopping = first.stop();
@@ -544,8 +590,8 @@ void main() {
   test('every tab hears a permission granted when asked again', () async {
     UniversalBle.setInstance(_Radio());
     final hostFor = PlatformHost.forTabsOf(BleSource());
-    final first = hostFor('agent-1').ble;
-    final second = hostFor('agent-2').ble;
+    final first = hostFor('agent-1', _hubUrl).ble;
+    final second = hostFor('agent-2', _hubUrl).ble;
     final heardFirst = <SourceAccess>[];
     final heardSecond = <SourceAccess>[];
     first.accessChanges.listen(heardFirst.add);
@@ -568,7 +614,7 @@ void main() {
 
   test('a tab whose stop fails can stop the radio again', () async {
     final radio = _CountingSource(failStops: 1);
-    final lease = PlatformHost.forTabsOf(radio)('agent-1').ble;
+    final lease = PlatformHost.forTabsOf(radio)('agent-1', _hubUrl).ble;
     await lease.start();
 
     await expectLater(lease.stop(), throwsException);
@@ -582,8 +628,8 @@ void main() {
     () async {
       final radio = _CountingSource(failStops: 1);
       final hostFor = PlatformHost.forTabsOf(radio);
-      final closed = hostFor('agent-1').ble;
-      final next = hostFor('agent-2').ble;
+      final closed = hostFor('agent-1', _hubUrl).ble;
+      final next = hostFor('agent-2', _hubUrl).ble;
       await closed.start();
       await expectLater(closed.stop(), throwsException);
 
@@ -596,7 +642,7 @@ void main() {
 
   test('a tab stopping and starting at once leaves the radio alone', () async {
     final radio = _CountingSource();
-    final lease = PlatformHost.forTabsOf(radio)('agent-1').ble;
+    final lease = PlatformHost.forTabsOf(radio)('agent-1', _hubUrl).ble;
 
     await Future.wait([lease.start(), lease.stop()]);
 
@@ -605,7 +651,7 @@ void main() {
 
   test('the last tab to stop waits for a start still under way', () async {
     final radio = _CountingSource()..holdStarts = Completer();
-    final lease = PlatformHost.forTabsOf(radio)('agent-1').ble;
+    final lease = PlatformHost.forTabsOf(radio)('agent-1', _hubUrl).ble;
 
     final starting = lease.start();
     await Future<void>.delayed(Duration.zero);
@@ -621,7 +667,7 @@ void main() {
 
   test('a second start of one tab shares the first one\'s failure', () async {
     final radio = _CountingSource(failStarts: 1);
-    final lease = PlatformHost.forTabsOf(radio)('agent-1').ble;
+    final lease = PlatformHost.forTabsOf(radio)('agent-1', _hubUrl).ble;
 
     final starts = [lease.start(), lease.start()];
     for (final start in starts) {
@@ -634,8 +680,8 @@ void main() {
   test('a tab starting beside a failing start tries the radio again', () async {
     final radio = _CountingSource(failStarts: 1);
     final hostFor = PlatformHost.forTabsOf(radio);
-    final first = hostFor('a').ble;
-    final second = hostFor('b').ble;
+    final first = hostFor('a', _hubUrl).ble;
+    final second = hostFor('b', _hubUrl).ble;
 
     final failing = first.start();
     final retrying = second.start();
@@ -707,6 +753,59 @@ void main() {
     expect(cargoProfile('release'), (profile: 'release', directory: 'release'));
     expect(cargoProfile('dev'), (profile: 'dev', directory: 'debug'));
     expect(() => cargoProfile('fast'), throwsFormatException);
+  });
+
+  test('the bridge is built for each platform it runs on', () {
+    expect(rustTarget(OS.macOS, Architecture.arm64), 'aarch64-apple-darwin');
+    expect(rustTarget(OS.macOS, Architecture.x64), 'x86_64-apple-darwin');
+    expect(
+      rustTarget(OS.iOS, Architecture.arm64, iosSdk: IOSSdk.iPhoneOS),
+      'aarch64-apple-ios',
+    );
+    expect(
+      rustTarget(OS.iOS, Architecture.arm64, iosSdk: IOSSdk.iPhoneSimulator),
+      'aarch64-apple-ios-sim',
+    );
+    expect(
+      rustTarget(OS.iOS, Architecture.x64, iosSdk: IOSSdk.iPhoneSimulator),
+      'x86_64-apple-ios',
+    );
+    expect(rustTarget(OS.android, Architecture.arm64), 'aarch64-linux-android');
+    expect(rustTarget(OS.android, Architecture.arm), 'armv7-linux-androideabi');
+    expect(rustTarget(OS.android, Architecture.x64), 'x86_64-linux-android');
+    expect(rustTarget(OS.android, Architecture.ia32), isNull);
+    expect(rustTarget(OS.windows, Architecture.x64), isNull);
+  });
+
+  test("an Android build links with the NDK's clang for its API level", () {
+    final clang = Uri.file('/ndk/bin/clang');
+    expect(androidEnvironment(clang, 'aarch64-linux-android', 24), {
+      'CARGO_TARGET_AARCH64_LINUX_ANDROID_LINKER':
+          '/ndk/bin/aarch64-linux-android24-clang',
+      'CC_aarch64_linux_android': '/ndk/bin/aarch64-linux-android24-clang',
+      'AR_aarch64_linux_android': '/ndk/bin/llvm-ar',
+    });
+    expect(
+      androidEnvironment(clang, 'armv7-linux-androideabi', 21),
+      containsPair(
+        'CARGO_TARGET_ARMV7_LINUX_ANDROIDEABI_LINKER',
+        '/ndk/bin/armv7a-linux-androideabi21-clang',
+      ),
+    );
+  });
+
+  test("on Windows an Android build links with the NDK's clang script", () {
+    final clang = Uri.file('/ndk/bin/clang.exe');
+    final environment = androidEnvironment(clang, 'x86_64-linux-android', 24);
+    expect(
+      environment['CARGO_TARGET_X86_64_LINUX_ANDROID_LINKER'],
+      endsWith('x86_64-linux-android24-clang.cmd'),
+    );
+    expect(
+      environment['CC_x86_64_linux_android'],
+      endsWith('x86_64-linux-android24-clang.cmd'),
+    );
+    expect(environment['AR_x86_64_linux_android'], endsWith('llvm-ar.exe'));
   });
 
   test("cargo's dep-info gives every input of the bridge", () {

@@ -46,10 +46,29 @@ const post = $_channel.postMessage.bind($_channel);
 const toText = String;
 const report = (kind, text) => post(kind + "\\n\\n" + toText(text));
 const conclude = (kind, text) => post(kind + "\\n" + token + "\\n" + toText(text));
+// A console line styled with `%c` takes its arguments in order, one per specifier: those for `%c` are CSS, which
+// means nothing as text and is left out, and the rest are written in place.
+const plain = (args) => {
+  if (typeof args[0] !== "string" || !args[0].includes("%c")) {
+    return args.join(" ");
+  }
+  let next = 1;
+  const text = args[0].replace(/%[sdifoOc%]/g, (specifier) => {
+    if (specifier === "%%") {
+      return "%";
+    }
+    if (next >= args.length) {
+      return specifier;
+    }
+    const arg = args[next++];
+    return specifier === "%c" ? "" : toText(arg);
+  });
+  return [text, ...args.slice(next)].join(" ");
+};
 for (const [level, kind] of [["log", "log"], ["info", "log"], ["warn", "log"], ["error", "stderr"]]) {
   const original = console[level].bind(console);
   console[level] = (...args) => {
-    report(kind, args.join(" "));
+    report(kind, plain(args));
     original(...args);
   };
 }
@@ -93,7 +112,10 @@ try {
   }
   conclude("done", "");
 } catch (error) {
-  conclude("failed", error && error.stack ? error.stack : error);
+  // V8's stack starts with the error's message; WebKit's holds only the frames, so there the message is put first.
+  const message = toText(error);
+  const stack = error && error.stack ? toText(error.stack) : "";
+  conclude("failed", stack.startsWith(message) ? stack : stack ? message + "\\n" + stack : message);
 }
 </script>
 </body>

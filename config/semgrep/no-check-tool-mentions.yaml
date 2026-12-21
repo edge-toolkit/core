@@ -36,7 +36,7 @@ rules:
       what the key does.
     severity: ERROR
 
-  - id: no-actionlint-mentions
+  - id: no-arbitre-mentions
     languages: [generic]
     paths:
       exclude:
@@ -46,7 +46,9 @@ rules:
         - "/.codacy.yaml" # Names the workflow linters Codacy defers to, as its exclusion rationale.
         - "/CHECKS.md" # The generated catalogue of every check, which names each tool by design.
         - "/config/semgrep/no-*-mentions.yaml" # The mention bans, which cannot help but name what they ban.
-    pattern-regex: "(?i)actionlint"
+        - "/.github/arbitre.yaml" # Its own configuration.
+        - "/config/typos.toml" # Teaches the spell checker the name, which is French and so reads as a typo.
+    pattern-regex: "(?i)arbitre"
     message: >-
       Do not name the GitHub Actions linter outside the files that install and run it. A workflow comment
       crediting it for a shell quoting or expression change says nothing a reader of the workflow can use.
@@ -598,6 +600,8 @@ rules:
         - "/AGENTS.md" # Documents which checks an agent runs for which file types.
         - "/config/regal.yaml" # Its own config.
         - "/CHECKS.md" # The generated catalogue of every check, which names each tool by design.
+        # The generated Bluetooth SIG company table, whose `Regal Beloit America, Inc.` is a company, not the linter.
+        - "/modules/app/airscope/lib/src/bluetooth_companies.dart"
         - "/config/semgrep/no-*-mentions.yaml" # The mention bans, which cannot help but name what they ban.
     pattern-regex: '(?i)\bregal\b'
     message: >-
@@ -705,6 +709,7 @@ rules:
         - "/hk.pkl" # The git hooks, whose steps run its tasks.
         - "/.mise/**" # Tool pin, the task-body extractor, and the `# shellcheck disable=` pragmas in task bodies.
         - "/AGENTS.md" # Documents which checks an agent runs for which file types.
+        - "/.github/actions/install-mise/action.yaml" # Carries one of those pragmas in a run body.
         - "/.github/workflows/docker-linux.yaml" # Carries those pragmas in its run bodies.
         - "/.github/workflows/docker-windows.yaml" # Same.
         - "/.github/workflows/upstream-cache.yaml" # Same.

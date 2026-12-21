@@ -149,6 +149,10 @@ allowed_os_scoped_tool := {
 	# The github prebuilt covers every platform upstream ships an archive for; a cargo source build covers macos/x64.
 	"github:loadingalias/cargo-rail",
 	"cargo:cargo-rail",
+	# agnix is covered by two per-platform entries.
+	# The github prebuilt covers every platform upstream ships an archive for; a cargo source build covers macos/x64.
+	"github:agent-sh/agnix",
+	"cargo:agnix-cli",
 	# hk is covered by two per-platform entries.
 	# The github prebuilt covers every platform upstream ships one for; a cargo source build covers macos/x64.
 	"github:jdx/hk",

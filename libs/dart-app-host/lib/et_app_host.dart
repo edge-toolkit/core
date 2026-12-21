@@ -5,6 +5,7 @@
 library;
 
 export 'src/host.dart';
+export 'src/hub.dart';
 export 'src/module.dart';
 export 'src/observation.dart';
 export 'src/source.dart';

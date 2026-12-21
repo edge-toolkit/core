@@ -42,6 +42,7 @@ use fs_err as fs;
 use schemars::schema_for;
 
 pub mod asyncapi;
+pub mod bluetooth;
 pub mod checks;
 pub mod cli;
 pub mod error;

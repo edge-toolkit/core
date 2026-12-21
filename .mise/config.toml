@@ -109,7 +109,6 @@ action-validator = { version = "latest", os = ["linux", "macos"] }
 "aqua:koalaman/shellcheck" = "latest"
 # shfmt (the `sh` repo's formatter binary) formats the multi-line bash bodies of mise tasks.
 "aqua:mvdan/sh" = "latest"
-"aqua:rhysd/actionlint" = "latest"
 "aqua:rustwasm/wasm-pack" = "latest"
 # Vector ships no darwin/amd64 prebuilt, so second-tier macos/x64 builds the same pin from source below.
 # The aqua error was: `unsupported env: darwin/amd64 (supported: ["linux", "darwin/arm64", "windows/amd64"])`.
@@ -184,6 +183,13 @@ ripgrep = "latest"
 # three musl or native -- because there is no Windows or macOS x86_64 asset in the release to install. The
 # task skips where the tool cannot be installed rather than failing on a missing binary.
 "github:zhupanov/agent-lint" = { version = "4.0.7", os = ["linux", "macos/arm64"] }
+# agnix: the linter behind agnix-check, over the agent instruction files, skills, hooks and MCP configuration.
+# Upstream publishes no macOS x86_64 archive of the CLI, so that platform builds the same pin from crates.io.
+"cargo:agnix-cli" = { version = "0.66.1", os = ["macos/x64"] }
+"github:agent-sh/agnix" = { version = "0.66.1", os = ["linux", "macos/arm64", "windows"] }
+# arbitre: the GitHub Actions linter behind arbitre-check.
+# Pinned because `latest`, held back a week, resolves to a v2 release, which ships as jactionlint with another config.
+"github:jdx/arbitre" = "3.1.0"
 # goawk: the awk that tasks invoke as `goawk` in place of the host's awk.
 "github:benhoyt/goawk" = "latest"
 "github:caldempsey/parfit" = "latest"
@@ -884,16 +890,6 @@ a_rp_wasm_short = "08a1d6f"
 # Forward slashes throughout the Windows suffix: GHA's LOCALAPPDATA arrives already-forward-slashed
 # ("C:/Users/runneradmin/AppData/Local"), and a mixed-slash path trips uutils-coreutils' Windows path
 # normalizer (`cp: The system cannot find the path specified. (os error 3)`).
-# Extra actionlint flags for actionlint-check; empty everywhere except the config.windows.toml override.
-actionlint_args = ""
-# The one actionlint error actionlint-check ignores: a local action written in GitHub's self-repository syntax.
-# That syntax (`uses: $/.github/actions/<name>`) arrived in July 2026, and actionlint 1.7.12, the latest release,
-# predates it, so it reports every such ref as
-#   specifying action "$/.github/actions/install-mise" in invalid format because ref is missing.
-#   available formats are "{owner}/{repo}@{ref}" or "{owner}/{repo}/{path}@{ref}" [action]
-# The pattern matches only that message for a `$/.github/actions/` ref, so a malformed remote ref is still caught.
-# Drop it once an actionlint release understands `$/`.
-actionlint_ignore = "-ignore 'specifying action ..[/][.]github/actions/[^ ]+ in invalid format because ref is missing'"
 gh_http = "--http-url https://github.com --progress --ignore-existing"
 # Shared shfmt flags for the shfmt-mise-check / shfmt-mise-fmt pair.
 # `-ln bash` because a split-out body carries no shebang for shfmt to sniff, `-i 2` to match the indent_size
@@ -1043,8 +1039,9 @@ description = "Run all formatters: fmt:rust + any loaded guest fmt:<lang>"
 # loaded MISE_ENV configs).
 depends = [
   "action-validator-check",
-  "actionlint-check",
   "agent-lint-check",
+  "agnix-check",
+  "arbitre-check",
   "ast-grep-check",
   "ast-grep-check-rule-tests",
   "branch-up-to-date-check",
@@ -1108,8 +1105,9 @@ description = "Run all checks: check:rust + any loaded guest check:<lang>"
 # Its name keeps it out of `check`'s `check:*` glob, which every task here already reaches through check:rust.
 depends = [
   "action-validator-check",
-  "actionlint-check",
   "agent-lint-check",
+  "agnix-check",
+  "arbitre-check",
   "ast-grep-check-rule-tests",
   "branch-up-to-date-check",
   "checks-md-check",
@@ -1188,16 +1186,15 @@ agent-lint --pedantic .
 """
 shell = "{{ vars.task_shell }}"
 
-[tasks.actionlint-check]
-description = "Lint GitHub Actions workflows (actionlint): local-action input validation, expression syntax, shellcheck"
-# Lint every workflow with actionlint's native checks plus its shellcheck integration over each `run:` script.
-# shellcheck is a mise [tool], so it is on PATH here and actionlint auto-detects and invokes it (except under
-# the Windows vars.actionlint_args override). The most load-bearing native rule is `[action]`, which fails
-# when a workflow step passes a `with:` key the referenced local action does not declare (GHA itself only
-# warns). actionlint lints workflows only, so it does NOT see composite-action -> action calls; the gha_uses
-# conftest rule covers that direction. Intentional word-splitting sites carry an inline
-# `# shellcheck disable=SC2086` directive in the run script, as the mise-task bodies do.
-run = "actionlint {{ vars.actionlint_args }} {{ vars.actionlint_ignore }} .github/workflows/*.yaml"
+[tasks.agnix-check]
+description = "Lint the agent instruction files, skills, hooks and MCP configuration (agnix)"
+run = "agnix ."
+
+[tasks.arbitre-check]
+description = "Lint GitHub Actions workflows and composite actions (arbitre): syntax, expressions, security, shellcheck"
+# With no file named, it reads the workflows, the composite actions and the Dependabot configuration.
+# shellcheck is a mise [tool], so it is on PATH and checks each `run:` script too.
+run = "arbitre --no-online"
 
 [tasks.zizmor-check]
 description = "Audit GitHub Actions workflows + composite actions for security issues (zizmor)"

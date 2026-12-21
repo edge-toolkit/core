@@ -12,6 +12,9 @@ dependencies:
   code_assets: ^2.2.0
   et_app_host:
     path: ../libs/dart-app-host
+  # The hub's wire messages, generated from the hub's own types.
+  et_ws:
+    path: ../generated/dart-ws
   ffi: ^2.2.0
   flutter:
     sdk: flutter

@@ -1,0 +1,16 @@
+# The workflow linter's settings: its default profile, less the two pin policies this repository does not follow.
+profile: default
+rules:
+  # Actions are pinned by tag, not commit, as the security auditor's config also allows.
+  unpinned-uses:
+    policies:
+      "*": ref-pin
+  # The images docker-linux.yaml builds in the job and runs with --pull=never, so no registry is ever asked for them.
+  unpinned-images:
+    policies:
+      et-check: any
+      et-test: any
+ignores:
+  - file: .github/workflows/upstream-cache.yaml
+    rule: unlocked-install
+    reason: The operator maintains this workflow alone; its `cargo install dart-typegen` wants `--locked`.

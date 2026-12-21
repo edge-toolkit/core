@@ -5,7 +5,7 @@ use clap::Parser as _;
 use edge_toolkit::config::get_project_root;
 use et_int_gen::cli::{Cli, Command, Target};
 use et_int_gen::{
-    check_help, generate, generate_bindings, generate_checks, generate_core, generate_help, generate_rust,
+    bluetooth, check_help, generate, generate_bindings, generate_checks, generate_core, generate_help, generate_rust,
     generate_zig, wit::upstream,
 };
 
@@ -21,6 +21,7 @@ fn main() -> Result<(), et_int_gen::Error> {
             Target::All => generate(),
         },
         Command::FetchDeps => upstream::run(&get_project_root()),
+        Command::BluetoothCompanies => bluetooth::run(&get_project_root()),
         Command::Checks => generate_checks(),
         Command::HelpMd { check: true } => check_help(),
         Command::HelpMd { check: false } => generate_help(),

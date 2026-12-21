@@ -8,6 +8,8 @@ import 'package:universal_ble/universal_ble.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import 'ble_source.dart';
+import 'home.dart';
+import 'hub_client.dart';
 import 'shared_source.dart';
 
 /// The platform this build is running on.
@@ -39,9 +41,12 @@ Uri? settingsPage(HostPlatform platform, SourceAccess access) => switch ((
 
 /// The device's own hardware and settings, lent to the module in one tab as the agent [agentId].
 final class PlatformHost implements AppHost {
-  /// The host for the platform this build runs on, lending [ble] to the agent [agentId].
-  PlatformHost({required this.agentId, required this.ble})
+  /// The host for the platform this build runs on, lending [ble] and the hub at [hubUrl] to the agent [agentId].
+  PlatformHost({required this.agentId, required this.ble, required this.hubUrl})
     : platform = currentPlatform;
+
+  /// The websocket URL of the hub the module joins.
+  final String hubUrl;
 
   @override
   final HostPlatform platform;
@@ -55,13 +60,18 @@ final class PlatformHost implements AppHost {
   @override
   final ObservationSource ble;
 
+  /// The hub at [hubUrl]; it holds no connection until the module joins.
+  @override
+  Hub get hub => SocketHub(hubUrl, agentId);
+
   /// A host for each tab, each with its own lease on the device's one Bluetooth LE radio.
-  static AppHost Function(String agentId) forTabs() => forTabsOf(BleSource());
+  static HostFor forTabs() => forTabsOf(BleSource());
 
   /// A host for each tab, each with its own lease on [radio].
-  static AppHost Function(String agentId) forTabsOf(ObservationSource radio) {
+  static HostFor forTabsOf(ObservationSource radio) {
     final shared = SharedSource(radio);
-    return (agentId) => PlatformHost(agentId: agentId, ble: shared.lease());
+    return (agentId, hubUrl) =>
+        PlatformHost(agentId: agentId, ble: shared.lease(), hubUrl: hubUrl);
   }
 
   /// Android has no settings link url_launcher can open, so it asks again, or asks the system to switch the radio

@@ -3,8 +3,12 @@
 # "safe"). Excluded as a whole file rather than via extend-ignore-re, which would have to match any 16-hex run and
 # would blind the checker to real typos elsewhere. Nothing is lost: the file contains no prose. It cannot be
 # gitignored -- the ratchet in jscpd-check needs it tracked.
+# Exclude modules/app/airscope/lib/src/bluetooth_companies.dart too, the generated table of every company the
+# Bluetooth SIG has assigned an identifier to: its 4,000 names are the companies' own spellings ("Conexant", "Synopsys",
+# "TreLab"), which are neither ours to correct nor worth an ignore pattern each. It holds no prose of ours, and it stays
+# tracked so the app builds without the network.
 [files]
-extend-exclude = ["config/jscpd-baseline.json"]
+extend-exclude = ["config/jscpd-baseline.json", "modules/app/airscope/lib/src/bluetooth_companies.dart"]
 
 [type.checks-md]
 extend-glob = ["CHECKS.md"]
@@ -38,6 +42,8 @@ extend-ignore-re = [
 [default.extend-identifiers]
 # ZINK_ prefixes the settings of Zink, Mesa's OpenGL driver on Vulkan, not a misspelling of "zinc".
 ZINK_ = "ZINK_"
+# arbitre names a linter: it is French for arbiter.
+arbitre = "arbitre"
 # Immortalis is Arm's line of Mali GPUs, as a Galaxy Tab S10 Plus's Mali-G720-Immortalis MC12, not "Immortals".
 Immortalis = "Immortalis"
 ser2net = "ser2net"

@@ -7,6 +7,7 @@ This document contains the help content for the `et-int-gen` command-line progra
 - [`et-int-gen`](#et-int-gen)
 - [`et-int-gen generate`](#et-int-gen-generate)
 - [`et-int-gen fetch-deps`](#et-int-gen-fetch-deps)
+- [`et-int-gen bluetooth-companies`](#et-int-gen-bluetooth-companies)
 - [`et-int-gen checks`](#et-int-gen-checks)
 - [`et-int-gen help-md`](#et-int-gen-help-md)
 
@@ -21,6 +22,8 @@ Generate checked-in artifacts (generated/, CHECKS.md, HELP.md) from in-repo sour
 - `generate` -- Emit the generated artifacts for one target (default: all)
 
 - `fetch-deps` -- Fetch upstream WASI WIT packages into generated/specs/wit/ at pinned versions
+
+- `bluetooth-companies` -- Write Airscope's table of the Bluetooth SIG's company identifiers, read at a pinned commit
 
 - `checks` -- Write CHECKS.md, the catalogue of every check across every `MISE_ENV`, stamped with today's UTC date
 
@@ -55,6 +58,12 @@ Emit the generated artifacts for one target (default: all)
 Fetch upstream WASI WIT packages into generated/specs/wit/ at pinned versions
 
 **Usage:** `et-int-gen fetch-deps`
+
+## `et-int-gen bluetooth-companies`
+
+Write Airscope's table of the Bluetooth SIG's company identifiers, read at a pinned commit
+
+**Usage:** `et-int-gen bluetooth-companies`
 
 ## `et-int-gen checks`
 

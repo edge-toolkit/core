@@ -45,6 +45,8 @@ pub enum Error {
     HelpStale(String),
     #[error("{0}")]
     HelpUndocumentable(String),
+    #[error("{0}")]
+    DuplicateCompanyId(String),
     #[error("Cargo.toml malformed: {0}")]
     ManifestMalformed(&'static str),
 

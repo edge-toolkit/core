@@ -239,7 +239,7 @@ rules:
         - "/utilities/int-gen/src/checks.rs" # Writes that catalogue's header, which names its own drift check.
         - "/config/semgrep/no-*-mentions.yaml" # The mention bans, which cannot help but name what they ban.
     pattern-regex: >-
-      (?ix)(?<![\w-])( action-validator-check|actionlint-check|ast-grep-(check|fix)|branch-up-to-date-check
+      (?ix)(?<![\w-])( action-validator-check|agnix-check|arbitre-check|ast-grep-(check|fix)|branch-up-to-date-check
       |cargo-(build|check|doc-check|fmt|fmt-check)|cargo-clippy-(check|check-pkg|fix)|cargo-deny-check
       |cargo-unmaintained-check|check-all|check-ghcr-visibility|check:[a-z]+|checks-md-check|clang-format-check
       |clang-tidy-(check|fix)|conftest-check|conftest-check-(dockerfile|generated-trees|jscpd|policy-pairs)

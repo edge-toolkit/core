@@ -35,6 +35,8 @@ runs:
         if ! type -P unzip >/dev/null; then
           shim_dir="$RUNNER_TEMP/unzip-shim"
           mkdir -p "$shim_dir"
+          # The shim's own "${!#}" must reach the file unexpanded, to name the archive the shim is called with.
+          # shellcheck disable=SC2016
           printf '%s\n' '#!/usr/bin/env bash' 'exec /c/Windows/System32/tar.exe -xf "${!#}"' >"$shim_dir/unzip"
           chmod +x "$shim_dir/unzip"
           echo "$shim_dir" >> "$GITHUB_PATH"

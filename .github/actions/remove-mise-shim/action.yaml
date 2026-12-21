@@ -26,4 +26,7 @@ runs:
       run: |
         shims="$LOCALAPPDATA/mise/shims"
         rm -fv "$shims/mise.cmd" "$shims/mise"
-        ls "$shims" | grep -i '^mise' || true
+        shopt -s nullglob nocaseglob
+        for left in "$shims"/mise*; do
+          echo "${left##*/}"
+        done
