@@ -51,6 +51,7 @@ paths = [
   '''^app/android/app/src/main/(java|kotlin|res)/''',
   '''^app/build/''',
   '''^app/macos/Runner/Configs/(Debug|Release|Warnings)\.xcconfig$''',
+  '''^app/windows/''',
   '''^libs/dart-app-host/build/''',
   '''^libs/gpu-probe/signatures/writing/''',
   '''^modules/app/airscope/build/''',

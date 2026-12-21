@@ -192,6 +192,7 @@ ignore:
   - app/build
   - app/ios
   - app/macos
+  - app/windows
   - libs/dart-app-host/.dart_tool
   - libs/dart-app-host/build
   - modules/app/airscope/.dart_tool

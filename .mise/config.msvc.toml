@@ -117,7 +117,10 @@ for link, target in {"bin": vbin, "sdkbin": kits / "bin" / sdkv / "x64"}.items()
 def p(path):
     return str(path).replace("\\\\", "/")
 kinc = kits / "Include" / sdkv
-include = ";".join(p(x) for x in [tools / "include", kinc / "ucrt", kinc / "shared", kinc / "um"])
+# winrt and cppwinrt are the Windows Runtime headers, which the app's Windows plugins include.
+include = ";".join(
+    p(x) for x in [tools / "include", kinc / "ucrt", kinc / "shared", kinc / "um", kinc / "winrt", kinc / "cppwinrt"]
+)
 klib = kits / "Lib" / sdkv
 libs = ";".join(p(x) for x in [tools / "lib/x64", klib / "ucrt/x64", klib / "um/x64"])
 out = [

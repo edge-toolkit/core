@@ -68,6 +68,7 @@ members = [
   "utilities/int-gen",
   "utilities/cli",
   "utilities/gpu-probe",
+  "utilities/mise-vswhere",
   "utilities/gpu-probe/web",
   "utilities/onnx",
   "utilities/repo-check",
@@ -200,6 +201,7 @@ image = { version = "0.25", default-features = false, features = ["bmp", "gif", 
 # would then validate differently.
 jiff = { version = "0.2", default-features = false, features = ["std", "tzdb-bundle-always"] }
 js-sys = "0.3"
+junction = "1"
 # Pinned to the earliest API version the crate offers.
 # The generated manifests use only long-stable objects (Namespace, ConfigMap, PersistentVolumeClaim, Deployment,
 # Service, CronJob), so generating against the oldest supported version keeps them applicable to the widest range of k3s

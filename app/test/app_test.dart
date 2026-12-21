@@ -15,7 +15,12 @@ import 'package:material_ui/material_ui.dart';
 import 'package:universal_ble/universal_ble.dart';
 
 import '../hook/build.dart'
-    show androidEnvironment, cargoProfile, depInfoInputs, rustTarget;
+    show
+        androidEnvironment,
+        cargoProfile,
+        depInfoFileName,
+        depInfoInputs,
+        rustTarget;
 
 /// A hub no test reaches; a host only needs one named.
 const String _hubUrl = 'ws://hub.test/ws';
@@ -774,22 +779,45 @@ void main() {
     expect(rustTarget(OS.android, Architecture.arm), 'armv7-linux-androideabi');
     expect(rustTarget(OS.android, Architecture.x64), 'x86_64-linux-android');
     expect(rustTarget(OS.android, Architecture.ia32), isNull);
-    expect(rustTarget(OS.windows, Architecture.x64), isNull);
+    expect(
+      rustTarget(OS.windows, Architecture.x64),
+      'x86_64-pc-windows-gnullvm',
+    );
+    expect(rustTarget(OS.windows, Architecture.arm64), isNull);
+    expect(rustTarget(OS.linux, Architecture.x64), isNull);
+  });
+
+  test("cargo's dep-info sits beside the bridge, named after it", () {
+    expect(
+      depInfoFileName(Uri.file('/t/libet_int_app_native.dylib')),
+      'libet_int_app_native.d',
+    );
+    expect(
+      depInfoFileName(Uri.file('/t/libet_int_app_native.so')),
+      'libet_int_app_native.d',
+    );
+    expect(
+      depInfoFileName(Uri.file('/t/et_int_app_native.dll')),
+      'et_int_app_native.d',
+    );
   });
 
   test("an Android build links with the NDK's clang for its API level", () {
     final clang = Uri.file('/ndk/bin/clang');
+    // As the host writes the path, so with backslashes on Windows.
+    String bin(String name) => Uri.file('/ndk/bin/$name').toFilePath();
     expect(androidEnvironment(clang, 'aarch64-linux-android', 24), {
-      'CARGO_TARGET_AARCH64_LINUX_ANDROID_LINKER':
-          '/ndk/bin/aarch64-linux-android24-clang',
-      'CC_aarch64_linux_android': '/ndk/bin/aarch64-linux-android24-clang',
-      'AR_aarch64_linux_android': '/ndk/bin/llvm-ar',
+      'CARGO_TARGET_AARCH64_LINUX_ANDROID_LINKER': bin(
+        'aarch64-linux-android24-clang',
+      ),
+      'CC_aarch64_linux_android': bin('aarch64-linux-android24-clang'),
+      'AR_aarch64_linux_android': bin('llvm-ar'),
     });
     expect(
       androidEnvironment(clang, 'armv7-linux-androideabi', 21),
       containsPair(
         'CARGO_TARGET_ARMV7_LINUX_ANDROIDEABI_LINKER',
-        '/ndk/bin/armv7a-linux-androideabi21-clang',
+        bin('armv7a-linux-androideabi21-clang'),
       ),
     );
   });
@@ -841,6 +869,15 @@ void main() {
     );
     expect(settingsPage(HostPlatform.ios, SourceAccess.off), isNull);
     expect(settingsPage(HostPlatform.android, SourceAccess.denied), isNull);
+    expect(
+      settingsPage(HostPlatform.windows, SourceAccess.denied),
+      Uri.parse('ms-settings:privacy-radios'),
+    );
+    expect(
+      settingsPage(HostPlatform.windows, SourceAccess.off),
+      Uri.parse('ms-settings:bluetooth'),
+    );
+    expect(settingsPage(HostPlatform.windows, SourceAccess.unknown), isNull);
     for (final access in [
       SourceAccess.unknown,
       SourceAccess.granted,

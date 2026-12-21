@@ -360,6 +360,18 @@ void main() {
       accessHelp(HostPlatform.other, SourceAccess.off, app: 'X').action,
       isEmpty,
     );
+    expect(
+      accessHelp(HostPlatform.windows, SourceAccess.unknown, app: 'X').message,
+      isNot(contains('asks once')),
+    );
+    expect(
+      accessHelp(HostPlatform.windows, SourceAccess.denied, app: 'X').message,
+      contains('Radios'),
+    );
+    expect(
+      accessHelp(HostPlatform.windows, SourceAccess.off, app: 'X').action,
+      'Open Bluetooth settings',
+    );
   });
 
   testWidgets('the module scans the host radio and stops it when left', (

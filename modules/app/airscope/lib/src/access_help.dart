@@ -33,7 +33,7 @@ import 'package:et_app_host/et_app_host.dart';
         'macOS asks once.',
     action: 'Allow Bluetooth',
   ),
-  (HostPlatform.other, SourceAccess.unknown) => (
+  (HostPlatform.windows || HostPlatform.other, SourceAccess.unknown) => (
     message: 'Airscope needs Bluetooth access to listen for nearby devices.',
     action: 'Allow Bluetooth',
   ),
@@ -60,11 +60,18 @@ import 'package:et_app_host/et_app_host.dart';
         'Apps, $app, Permissions.',
     action: 'Ask again',
   ),
+  // Windows asks a desktop app nothing; it refuses every app the radios while its privacy switch is off.
+  (HostPlatform.windows, SourceAccess.denied) => (
+    message:
+        'Bluetooth access was refused. Turn on letting apps control device '
+        'radios under Privacy & security, Radios, then come back.',
+    action: 'Open Privacy settings',
+  ),
   (HostPlatform.other, SourceAccess.denied) => (
     message: 'Bluetooth access was refused.',
     action: '',
   ),
-  (HostPlatform.macos, SourceAccess.off) => (
+  (HostPlatform.macos || HostPlatform.windows, SourceAccess.off) => (
     message: 'Bluetooth is switched off.',
     action: 'Open Bluetooth settings',
   ),

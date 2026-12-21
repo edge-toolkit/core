@@ -19,12 +19,15 @@ HostPlatform get currentPlatform => Platform.isAndroid
     ? HostPlatform.ios
     : Platform.isMacOS
     ? HostPlatform.macos
+    : Platform.isWindows
+    ? HostPlatform.windows
     : HostPlatform.other;
 
 /// The settings page that can fix [access] to a radio on [platform], or `null` when no page can help.
 ///
 /// After a refusal macOS and iOS never show the permission prompt again, so their settings are the only way back.
-/// iOS offers no public link to its Bluetooth switch, only to the app's own page.
+/// iOS offers no public link to its Bluetooth switch, only to the app's own page. Windows never asks a desktop app, so
+/// a refusal there is its switch letting apps control the device's radios.
 Uri? settingsPage(HostPlatform platform, SourceAccess access) => switch ((
   platform,
   access,
@@ -36,6 +39,12 @@ Uri? settingsPage(HostPlatform platform, SourceAccess access) => switch ((
     'x-apple.systempreferences:com.apple.BluetoothSettings',
   ),
   (HostPlatform.ios, SourceAccess.denied) => Uri.parse('app-settings:'),
+  (HostPlatform.windows, SourceAccess.denied) => Uri.parse(
+    'ms-settings:privacy-radios',
+  ),
+  (HostPlatform.windows, SourceAccess.off) => Uri.parse(
+    'ms-settings:bluetooth',
+  ),
   _ => null,
 };
 

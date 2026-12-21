@@ -1,6 +1,6 @@
 # Edge Toolkit app
 
-One Flutter app for Android, iOS and macOS, with Windows to follow. It lends the device's hardware to the app modules
+One Flutter app for Android, iOS, macOS and Windows. It lends the device's hardware to the app modules
 compiled into it, and runs an Edge Toolkit hub's own modules.
 
 - **App modules** live under `modules/app/`, one Flutter package each, and are compiled into the app. A module
@@ -29,15 +29,18 @@ and neither has a stable API, so such an app pins a commit and expects to follow
 The home page lists the app modules and the hub modules screen. On the hub modules screen a module is run against a
 hub's websocket URL, on either runner, and each run shows its state and every line it produces.
 
-The WASI runner is built for macOS, iOS and Android. It carries WASI Preview 2, the `et:ws-wasi` world and Wasm 1.0
-core modules, but not `wasi:nn`, `wasi:webgpu` or the serial ports. A module's log, including its `wasi:logging` calls,
-and its standard output and error reach the app. Elsewhere the run says the runner is not built for the platform.
+The WASI runner is built for macOS, iOS, Android and Windows on x64. It carries WASI Preview 2, the `et:ws-wasi` world
+and Wasm 1.0 core modules, but not `wasi:nn`, `wasi:webgpu` or the serial ports. A module's log, including its
+`wasi:logging` calls, and its standard output and error reach the app. Elsewhere the run says the runner is not built
+for the platform.
 
 iOS lets no app map memory executable, so on iOS Wasmtime compiles a component to its Pulley bytecode and interprets
 it, which is slower than the native code it runs elsewhere. It has been run in the iOS Simulator, not yet on a device.
 
-The web runner uses the platform's WebView: WKWebView on macOS and iOS, the system WebView on Android. A module gets
-only the web APIs that browser engine has. Its `console` and its output area are shown.
+The web runner uses the platform's WebView: WKWebView on macOS and iOS, the system WebView on Android, and WebView2 on
+Windows through `webview_win_floating`. A module gets only the web APIs that browser engine has. Its `console` and its
+output area are shown. WebView2 is drawn over the app's window rather than inside it, so on Windows nothing in the app
+can cover a running web module.
 
 ## Running it
 
@@ -58,6 +61,21 @@ sender stores the canonical input and broadcasts a pointer to it; the twin picks
 `app-run-macos` starts the app through LaunchServices and attaches to it, rather than using `flutter run`: macOS would
 otherwise hold the terminal responsible for the app's Bluetooth use and kill the app when the terminal declares none.
 `app-run-ios` boots the default iOS Simulator first; the Simulator has no Bluetooth.
+
+On Windows:
+
+```sh
+mise -E app,msvc install
+mise -E app run app-build-windows
+mise -E app run app-run-windows
+```
+
+Flutter builds a Windows app only through Visual Studio, so these tasks give it a stand-in, `et-int-mise-vswhere`, made
+of the portable MSVC and Windows SDK that the `msvc` env stages and mise's CMake and Ninja. The plugins' NuGet
+packages are fetched as the app is first configured. Flutter links each plugin into the Windows project as a symlink,
+which Windows allows only an administrator or a machine in Developer Mode, so the stand-in links them as junctions
+instead; the one Flutter command after the plugins change still tries to make symlinks first, so on such a machine a
+`pub get` run outside these tasks then fails once, and the next run passes.
 
 For Android, `app-android-sdk` installs the SDK packages and emulator into the SDK's default location, accepting the
 Android SDK licence. `app-android-emulator` creates a `medium_phone` emulator on first use, fetching a system image for
@@ -91,4 +109,4 @@ modules/app/airscope/      the Airscope module
 ## Next
 
 - Airscope watch rules: a local alert when a signature or a user pattern shows up, rate-limited and mutable.
-- Windows: the runner project, the WASI bridge, and its BLE and WebView support.
+- Windows on Arm: the WASI bridge for `aarch64`, which the build hook does not build yet.

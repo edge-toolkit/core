@@ -10,6 +10,7 @@ enum HostPlatform {
   android,
   ios,
   macos,
+  windows,
 
   /// A platform the host has no permission flow for yet.
   other,

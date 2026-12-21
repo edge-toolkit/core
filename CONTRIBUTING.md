@@ -120,6 +120,14 @@ build: `MISE_ENV=msvc` uses rusty_v8's native prebuilt on `x86_64-pc-windows-msv
 that same msvc prebuilt into an `x86_64-pc-windows-gnu` binary (the CRT bridging lives in
 `services/ws-web-runner/mingw-shim/` and the crate's `build.rs`).
 
+### The app on Windows
+
+Building the Flutter app under `app/` for Windows needs nothing from scoop, no Visual Studio, and neither
+administrator rights nor Developer Mode. Its tools come from the opt-in `app` and `msvc` envs, which `mise install-all`
+leaves out, so they are installed apart from the rest. The first run of the `app-build-windows` or `app-run-windows`
+task stages a portable MSVC and the Windows SDK under `target/msvc`, about 1.3 GB downloaded from Microsoft, accepting
+the Visual Studio build tools licence on your behalf; later runs reuse it. A bare `flutter build windows` does neither.
+
 ## Install the tools
 
 Run the preinstall task for your platform -- it configures mise and installs the shared basics (cargo-binstall,

@@ -11,6 +11,16 @@
 flutter = "latest"
 # The Android Gradle plugin runs on a JDK; 21 is the newest LTS it supports.
 java = "temurin-21"
+# The generator the app's Windows build configures with, in place of Visual Studio's.
+ninja = "latest"
+
+[env]
+# The Flutter SDK's launchers, which the app's task bodies call as "$FLUTTER" and "$DART".
+# Its bin dir holds an extensionless Unix script beside each `.bat`, and busybox ash on Windows runs the script,
+# failing at once with `flutter: line 1: syntax error: bad substitution`; naming the `.bat` makes ash hand it to
+# cmd.exe instead, as the java env's MVN does for mvn.cmd.
+DART = "{% if os() == 'windows' %}dart.bat{% else %}dart{% endif %}"
+FLUTTER = "{% if os() == 'windows' %}flutter.bat{% else %}flutter{% endif %}"
 
 [vars]
 # The SDK packages an Android build and its emulator need, as the Gradle build asks for them.
@@ -21,6 +31,18 @@ app_android_packages = "platform-tools emulator cmdline-tools/latest platforms/a
 # They are every target a build of the app for that platform can ask for.
 app_rust_targets_android = "aarch64-linux-android armv7-linux-androideabi x86_64-linux-android"
 app_rust_targets_ios = "aarch64-apple-ios aarch64-apple-ios-sim x86_64-apple-ios"
+# The portable MSVC prefetch:msvc stages.
+app_msvc = "{{ vars.config_root_fwd }}/target/msvc/msvc"
+# Where the stand-in Visual Studio is laid out.
+app_vswhere_root = "{{ vars.config_root_fwd }}/target/mise-vswhere"
+# The stand-in Visual Studio's launcher, given where to lay it out, the MSVC it lends, and the app (the task's dir).
+app_vswhere = "cargo run -q -p et-int-mise-vswhere -- '{{ vars.app_vswhere_root }}' '{{ vars.app_msvc }}' ."
+# The start of a Windows task's Flutter command, which the task completes after staging the portable MSVC.
+# Flutter builds a Windows app only through Visual Studio. et-int-mise-vswhere stands in for one, made of the portable
+# MSVC that prefetch:msvc stages and mise's CMake and Ninja, so no Visual Studio is installed. The MSVC lives in the
+# msvc env, which the app's other tasks do without, so that env is loaded for the Flutter command alone. mise expands
+# `$` in a var, so the command names the Windows launcher outright rather than reading FLUTTER.
+app_windows_flutter = "mise -E app,msvc exec -- {{ vars.app_vswhere }} flutter.bat --suppress-analytics"
 # Every Flutter package of the app: the host API, the app modules compiled in, and the app itself.
 app_packages = "libs/dart-app-host modules/app/airscope app"
 
@@ -29,7 +51,7 @@ description = "Resolve each of the app's Flutter packages"
 run = """
 packages="{{ vars.app_packages }}"
 for package in $packages; do
-  (cd "$package" && flutter --suppress-analytics pub get)
+  (cd "$package" && "$FLUTTER" --suppress-analytics pub get)
 done
 """
 shell = "{{ vars.task_shell }}"
@@ -39,23 +61,27 @@ description = "Write Airscope's Bluetooth company table from the SIG's assigned 
 run = "cargo run -q -p et-int-gen --bin et-int-gen -- bluetooth-companies"
 
 [tasks.app-platforms]
-description = "Fill in the app's Android, iOS and macOS projects from Flutter's template, keeping every file present"
+description = "Fill in the app's Android, iOS, macOS and Windows projects from Flutter's template, keeping every file"
 dir = "app"
 # Only the files edited for the app are tracked, and app/.gitignore lists the rest.
 # They are written to a scratch project rather than in place, where `flutter create` would also restore its template
 # test, and copied a file at a time, skipping each one already there: `coreutils cp -rn` skips a whole directory
-# that exists rather than filling it in.
+# that exists rather than filling it in. The Windows runner titles its window with the project name, which is set in
+# its C++ source; that file is retitled in place rather than tracked, where every C++ linter would hold it.
 run = """
 scratch=build/platforms
 coreutils rm -rf "$scratch"
-set -- --no-pub --platforms=android,ios,macos --org io.github.edgetoolkit --project-name et_app
-flutter --suppress-analytics create "$@" "$scratch"
-(cd "$scratch" && find android ios macos -type f) | while read -r file; do
+set -- --no-pub --platforms=android,ios,macos,windows --org io.github.edgetoolkit --project-name et_app
+"$FLUTTER" --suppress-analytics create "$@" "$scratch"
+(cd "$scratch" && find android ios macos windows -type f) | while read -r file; do
   [ -e "$file" ] && continue
   coreutils mkdir -p "$(coreutils dirname "$file")"
   coreutils cp "$scratch/$file" "$file"
 done
 coreutils rm -rf "$scratch"
+runner=windows/runner/main.cpp
+goawk -v title='L"Edge Toolkit"' '{ sub(/L"et_app"/, title) } { print }' "$runner" >"$runner.new"
+coreutils mv "$runner.new" "$runner"
 """
 shell = "{{ vars.task_shell }}"
 
@@ -65,7 +91,7 @@ description = "Analyse and format-check the app's Flutter packages"
 run = """
 packages="{{ vars.app_packages }}"
 for package in $packages; do
-  (cd "$package" && flutter --suppress-analytics analyze && dart format --output=none --set-exit-if-changed .)
+  (cd "$package" && "$FLUTTER" --suppress-analytics analyze && "$DART" format --output=none --set-exit-if-changed .)
 done
 """
 shell = "{{ vars.task_shell }}"
@@ -73,7 +99,7 @@ shell = "{{ vars.task_shell }}"
 [tasks.app-fmt]
 depends = ["app-pub-get"]
 description = "Format the app's Dart sources"
-run = "dart format {{ vars.app_packages }}"
+run = '"$DART" format {{ vars.app_packages }}'
 shell = "{{ vars.task_shell }}"
 
 [tasks.app-test]
@@ -83,7 +109,7 @@ description = "Run the tests of the app, its host API and its modules"
 run = """
 packages="{{ vars.app_packages }}"
 for package in $packages; do
-  (cd "$package" && flutter --suppress-analytics test)
+  (cd "$package" && "$FLUTTER" --suppress-analytics test)
 done
 """
 shell = "{{ vars.task_shell }}"
@@ -92,23 +118,25 @@ shell = "{{ vars.task_shell }}"
 depends = ["app-pub-get"]
 description = "Coverage of the app's Flutter packages' tests -> target/app-cov/coverage-dart.lcov, plus JUnit results"
 # Each package's report is rewritten to name its files from the repository root, then the reports are joined.
-# Flutter names each file relative to its own package. A file no test loads is absent from the report, not missed.
+# Flutter names each file relative to its own package, with the host's separators, so on Windows each backslash
+# becomes the slash Codecov matches repository paths by. A file no test loads is absent from the report, not missed.
 # Every package runs and leaves its reports even when an earlier one fails, and the failure is raised at the end.
 run = """
 packages="{{ vars.app_packages }}"
 out="$PWD/target/app-cov"
+rebase='/^SF:/ { gsub(/\\\\/, "/"); sub(/^SF:/, "SF:" dir "/") } { print }'
 coreutils rm -rf "$out"
 coreutils mkdir -p "$out"
 status=0
 for package in $packages; do
   name="$(coreutils basename "$package")"
   set -- --coverage --coverage-path="$out/$name.lcov" --file-reporter="json:$out/$name.json"
-  (cd "$package" && flutter --suppress-analytics test "$@") || status=1
+  (cd "$package" && "$FLUTTER" --suppress-analytics test "$@") || status=1
   if [ -e "$out/$name.json" ]; then
     jaq -r -s --arg root "$PWD/" -f .mise/dart-junit.jq "$out/$name.json" >"$out/junit-$name.xml"
   fi
   if [ -e "$out/$name.lcov" ]; then
-    goawk -v dir="$package" '/^SF:/ { sub(/^SF:/, "SF:" dir "/") } { print }' "$out/$name.lcov" >>"$out/all.lcov"
+    goawk -v dir="$package" "$rebase" "$out/$name.lcov" >>"$out/all.lcov"
   fi
 done
 if [ -s "$out/all.lcov" ]; then
@@ -122,7 +150,7 @@ shell = "{{ vars.task_shell }}"
 depends = ["app-platforms", "app-pub-get"]
 description = "Build the app for macOS (macOS hosts only)"
 dir = "app"
-run = "flutter --suppress-analytics build macos --debug"
+run = '"$FLUTTER" --suppress-analytics build macos --debug'
 shell = "{{ vars.task_shell }}"
 
 [tasks.app-run-macos]
@@ -146,7 +174,29 @@ done
   echo "The app printed no VM service URL; see $log" >&2
   exit 1
 }
-flutter --suppress-analytics attach -d macos --debug-url "$url"
+"$FLUTTER" --suppress-analytics attach -d macos --debug-url "$url"
+"""
+shell = "{{ vars.task_shell }}"
+
+# No app-pub-get for the two Windows tasks: Flutter resolves the packages itself, inside the stand-in.
+# A pub get run before it would make the plugin symlinks outside the stand-in's relink and rerun.
+[tasks.app-build-windows]
+depends = ["app-platforms"]
+description = "Build the app for Windows (Windows hosts only)"
+dir = "app"
+run = """
+mise -E msvc run prefetch:msvc
+{{ vars.app_windows_flutter }} build windows --debug
+"""
+shell = "{{ vars.task_shell }}"
+
+[tasks.app-run-windows]
+depends = ["app-platforms"]
+description = "Run the app on this Windows machine, with hot reload (Windows hosts only)"
+dir = "app"
+run = """
+mise -E msvc run prefetch:msvc
+{{ vars.app_windows_flutter }} run -d windows
 """
 shell = "{{ vars.task_shell }}"
 
@@ -171,8 +221,8 @@ depends = ["app-platforms", "app-pub-get", "app-rust-targets ios"]
 description = "Run the app in the iOS Simulator, with hot reload (macOS hosts only)"
 dir = "app"
 run = """
-flutter --suppress-analytics emulators --launch apple_ios_simulator
-flutter --suppress-analytics run -d iPhone
+"$FLUTTER" --suppress-analytics emulators --launch apple_ios_simulator
+"$FLUTTER" --suppress-analytics run -d iPhone
 """
 shell = "{{ vars.task_shell }}"
 
@@ -201,5 +251,5 @@ shell = "{{ vars.task_shell }}"
 depends = ["app-platforms", "app-pub-get", "app-rust-targets android"]
 description = "Run the app in a running Android emulator, with hot reload"
 dir = "app"
-run = "flutter --suppress-analytics run -d emulator"
+run = '"$FLUTTER" --suppress-analytics run -d emulator'
 shell = "{{ vars.task_shell }}"

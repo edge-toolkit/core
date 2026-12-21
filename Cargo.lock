@@ -6175,6 +6175,19 @@ dependencies = [
 ]
 
 [[package]]
+name = "et-int-mise-vswhere"
+version = "0.1.0"
+dependencies = [
+ "command-error",
+ "fs-err",
+ "junction",
+ "pretty_assertions",
+ "serde_json",
+ "tempfile",
+ "thiserror 2.0.21",
+]
+
+[[package]]
 name = "et-int-repo-check"
 version = "0.1.0"
 dependencies = [
