@@ -577,6 +577,13 @@ vulnerabilities:
       1.84.0-dev.0.20260825144003-d5a41119e0e3, 1.85.0-dev.0.20260825072537-93e31b48545e, which none of these releases
       is built with yet.
     expired_at: 2027-01-01
+  - id: CVE-2026-92543
+    paths:
+      - "aqua-k3d-io-k3d/5.9.0/k3d{,.exe}"
+    statement: >-
+      github.com/docker/docker as compiled into each release binary; fixed in none, which none of these releases is
+      built with yet.
+    expired_at: 2027-01-01
   - id: CVE-2026-97031
     paths:
       - "aqua-gitleaks-gitleaks/8.30.1/gitleaks{,.exe}"
@@ -709,43 +716,13 @@ vulnerabilities:
 
   # The npm CLI that ships inside node.
   # No task runs npm: JavaScript dependencies install through pnpm and mise's own npm backend, so this copy is never
-  # invoked. node 24.22.2 is the newest 24.x the minimum release age admits; the next one is the earliest that can
-  # carry a newer npm, and these go with that bump.
-  - id: CVE-2026-102276
+  # invoked. promzard is reached only from `npm init`, which builds a package.json from prompts. npm 11.21.3, in
+  # node 24.24.0, is the newest npm 11 and still bundles promzard 3.0.1; only npm 12 moves to promzard 4.
+  - id: CVE-2026-127109
     paths:
-      - "node/24.22.3/**/npm/node_modules/brace-expansion/package.json"
+      - "node/24.24.0/**/npm/node_modules/promzard/package.json"
     statement: >-
-      brace-expansion 5.0.9; fixed in 5.0.10, 3.0.7, 2.1.5, 1.1.19.
-    expired_at: 2027-01-01
-  - id: CVE-2026-102278
-    paths:
-      - "node/24.22.3/**/npm/node_modules/brace-expansion/package.json"
-    statement: >-
-      brace-expansion 5.0.9; fixed in 5.0.11, 3.0.8, 2.1.6, 1.1.20.
-    expired_at: 2027-01-01
-  - id: CVE-2026-109383
-    paths:
-      - "node/24.22.3/**/npm/node_modules/undici/package.json"
-    statement: >-
-      undici 6.28.0; fixed in 6.29.1, 7.30.1, 8.12.2.
-    expired_at: 2027-01-01
-  - id: CVE-2026-109869
-    paths:
-      - "node/24.22.3/**/npm/node_modules/undici/package.json"
-    statement: >-
-      undici 6.28.0; fixed in 6.29.1, 7.30.1, 8.12.2.
-    expired_at: 2027-01-01
-  - id: CVE-2026-19534
-    paths:
-      - "node/24.22.3/**/npm/node_modules/undici/package.json"
-    statement: >-
-      undici 6.28.0; fixed in 6.28.1, 7.29.1, 8.10.2.
-    expired_at: 2027-01-01
-  - id: CVE-2026-87018
-    paths:
-      - "node/24.22.3/**/npm/node_modules/undici/package.json"
-    statement: >-
-      undici 6.28.0; fixed in 6.29.1, 7.30.1, 8.12.2.
+      promzard 3.0.1; no fixed release yet.
     expired_at: 2027-01-01
 
   # pip's vendored setuptools, listed in pip/_vendor/vendor.txt inside the python install.
@@ -858,7 +835,7 @@ vulnerabilities:
   # directly under the install directory on Windows.
   - id: CVE-2026-140118
     paths:
-      - "node/24.22.3/**/npm/node_modules/tar/package.json"
+      - "node/24.24.0/**/npm/node_modules/tar/package.json"
       - "pnpm/11.29.0/dist/node_modules/tar/package.json"
       - "npm-asyncapi-generator/3.5.2~*/**/tar/package.json"
     statement: >-
@@ -866,7 +843,7 @@ vulnerabilities:
     expired_at: 2027-01-01
   - id: CVE-2026-140119
     paths:
-      - "node/24.22.3/**/npm/node_modules/tar/package.json"
+      - "node/24.24.0/**/npm/node_modules/tar/package.json"
       - "pnpm/11.29.0/dist/node_modules/tar/package.json"
       - "npm-asyncapi-generator/3.5.2~*/**/tar/package.json"
     statement: >-
@@ -874,7 +851,7 @@ vulnerabilities:
     expired_at: 2027-01-01
   - id: CVE-2026-140229
     paths:
-      - "node/24.22.3/**/npm/node_modules/tar/package.json"
+      - "node/24.24.0/**/npm/node_modules/tar/package.json"
       - "pnpm/11.29.0/dist/node_modules/tar/package.json"
       - "npm-asyncapi-generator/3.5.2~*/**/tar/package.json"
     statement: >-
@@ -882,7 +859,7 @@ vulnerabilities:
     expired_at: 2027-01-01
   - id: CVE-2026-140230
     paths:
-      - "node/24.22.3/**/npm/node_modules/tar/package.json"
+      - "node/24.24.0/**/npm/node_modules/tar/package.json"
       - "pnpm/11.29.0/dist/node_modules/tar/package.json"
       - "npm-asyncapi-generator/3.5.2~*/**/tar/package.json"
     statement: >-
@@ -890,7 +867,7 @@ vulnerabilities:
     expired_at: 2027-01-01
   - id: CVE-2026-140231
     paths:
-      - "node/24.22.3/**/npm/node_modules/tar/package.json"
+      - "node/24.24.0/**/npm/node_modules/tar/package.json"
       - "pnpm/11.29.0/dist/node_modules/tar/package.json"
       - "npm-asyncapi-generator/3.5.2~*/**/tar/package.json"
     statement: >-
@@ -898,7 +875,7 @@ vulnerabilities:
     expired_at: 2027-01-01
   - id: CVE-2026-140234
     paths:
-      - "node/24.22.3/**/npm/node_modules/tar/package.json"
+      - "node/24.24.0/**/npm/node_modules/tar/package.json"
       - "pnpm/11.29.0/dist/node_modules/tar/package.json"
       - "npm-asyncapi-generator/3.5.2~*/**/tar/package.json"
     statement: >-
@@ -906,7 +883,7 @@ vulnerabilities:
     expired_at: 2027-01-01
   - id: CVE-2026-140235
     paths:
-      - "node/24.22.3/**/npm/node_modules/tar/package.json"
+      - "node/24.24.0/**/npm/node_modules/tar/package.json"
       - "pnpm/11.29.0/dist/node_modules/tar/package.json"
       - "npm-asyncapi-generator/3.5.2~*/**/tar/package.json"
     statement: >-
@@ -914,7 +891,7 @@ vulnerabilities:
     expired_at: 2027-01-01
   - id: CVE-2026-140236
     paths:
-      - "node/24.22.3/**/npm/node_modules/tar/package.json"
+      - "node/24.24.0/**/npm/node_modules/tar/package.json"
       - "pnpm/11.29.0/dist/node_modules/tar/package.json"
       - "npm-asyncapi-generator/3.5.2~*/**/tar/package.json"
     statement: >-
@@ -922,7 +899,7 @@ vulnerabilities:
     expired_at: 2027-01-01
   - id: CVE-2026-140238
     paths:
-      - "node/24.22.3/**/npm/node_modules/tar/package.json"
+      - "node/24.24.0/**/npm/node_modules/tar/package.json"
       - "pnpm/11.29.0/dist/node_modules/tar/package.json"
       - "npm-asyncapi-generator/3.5.2~*/**/tar/package.json"
     statement: >-
@@ -930,7 +907,7 @@ vulnerabilities:
     expired_at: 2027-01-01
   - id: CVE-2026-140239
     paths:
-      - "node/24.22.3/**/npm/node_modules/tar/package.json"
+      - "node/24.24.0/**/npm/node_modules/tar/package.json"
       - "pnpm/11.29.0/dist/node_modules/tar/package.json"
       - "npm-asyncapi-generator/3.5.2~*/**/tar/package.json"
     statement: >-
@@ -938,7 +915,7 @@ vulnerabilities:
     expired_at: 2027-01-01
   - id: CVE-2026-140240
     paths:
-      - "node/24.22.3/**/npm/node_modules/tar/package.json"
+      - "node/24.24.0/**/npm/node_modules/tar/package.json"
       - "pnpm/11.29.0/dist/node_modules/tar/package.json"
       - "npm-asyncapi-generator/3.5.2~*/**/tar/package.json"
     statement: >-
@@ -946,7 +923,7 @@ vulnerabilities:
     expired_at: 2027-01-01
   - id: CVE-2026-140241
     paths:
-      - "node/24.22.3/**/npm/node_modules/tar/package.json"
+      - "node/24.24.0/**/npm/node_modules/tar/package.json"
       - "pnpm/11.29.0/dist/node_modules/tar/package.json"
       - "npm-asyncapi-generator/3.5.2~*/**/tar/package.json"
     statement: >-
@@ -954,7 +931,7 @@ vulnerabilities:
     expired_at: 2027-01-01
   - id: CVE-2026-140242
     paths:
-      - "node/24.22.3/**/npm/node_modules/tar/package.json"
+      - "node/24.24.0/**/npm/node_modules/tar/package.json"
       - "pnpm/11.29.0/dist/node_modules/tar/package.json"
       - "npm-asyncapi-generator/3.5.2~*/**/tar/package.json"
     statement: >-
@@ -962,7 +939,7 @@ vulnerabilities:
     expired_at: 2027-01-01
   - id: CVE-2026-140244
     paths:
-      - "node/24.22.3/**/npm/node_modules/tar/package.json"
+      - "node/24.24.0/**/npm/node_modules/tar/package.json"
       - "pnpm/11.29.0/dist/node_modules/tar/package.json"
       - "npm-asyncapi-generator/3.5.2~*/**/tar/package.json"
     statement: >-
@@ -970,7 +947,7 @@ vulnerabilities:
     expired_at: 2027-01-01
   - id: CVE-2026-140245
     paths:
-      - "node/24.22.3/**/npm/node_modules/tar/package.json"
+      - "node/24.24.0/**/npm/node_modules/tar/package.json"
       - "pnpm/11.29.0/dist/node_modules/tar/package.json"
       - "npm-asyncapi-generator/3.5.2~*/**/tar/package.json"
     statement: >-
@@ -978,7 +955,7 @@ vulnerabilities:
     expired_at: 2027-01-01
   - id: CVE-2026-140246
     paths:
-      - "node/24.22.3/**/npm/node_modules/tar/package.json"
+      - "node/24.24.0/**/npm/node_modules/tar/package.json"
       - "pnpm/11.29.0/dist/node_modules/tar/package.json"
       - "npm-asyncapi-generator/3.5.2~*/**/tar/package.json"
     statement: >-
@@ -986,7 +963,7 @@ vulnerabilities:
     expired_at: 2027-01-01
   - id: CVE-2026-140247
     paths:
-      - "node/24.22.3/**/npm/node_modules/tar/package.json"
+      - "node/24.24.0/**/npm/node_modules/tar/package.json"
       - "pnpm/11.29.0/dist/node_modules/tar/package.json"
       - "npm-asyncapi-generator/3.5.2~*/**/tar/package.json"
     statement: >-
@@ -994,7 +971,7 @@ vulnerabilities:
     expired_at: 2027-01-01
   - id: CVE-2026-140248
     paths:
-      - "node/24.22.3/**/npm/node_modules/tar/package.json"
+      - "node/24.24.0/**/npm/node_modules/tar/package.json"
       - "pnpm/11.29.0/dist/node_modules/tar/package.json"
       - "npm-asyncapi-generator/3.5.2~*/**/tar/package.json"
     statement: >-
@@ -1002,7 +979,7 @@ vulnerabilities:
     expired_at: 2027-01-01
   - id: CVE-2026-140249
     paths:
-      - "node/24.22.3/**/npm/node_modules/tar/package.json"
+      - "node/24.24.0/**/npm/node_modules/tar/package.json"
       - "pnpm/11.29.0/dist/node_modules/tar/package.json"
       - "npm-asyncapi-generator/3.5.2~*/**/tar/package.json"
     statement: >-
@@ -1010,7 +987,7 @@ vulnerabilities:
     expired_at: 2027-01-01
   - id: CVE-2026-140250
     paths:
-      - "node/24.22.3/**/npm/node_modules/tar/package.json"
+      - "node/24.24.0/**/npm/node_modules/tar/package.json"
       - "pnpm/11.29.0/dist/node_modules/tar/package.json"
       - "npm-asyncapi-generator/3.5.2~*/**/tar/package.json"
     statement: >-
@@ -1018,7 +995,7 @@ vulnerabilities:
     expired_at: 2027-01-01
   - id: CVE-2026-140251
     paths:
-      - "node/24.22.3/**/npm/node_modules/tar/package.json"
+      - "node/24.24.0/**/npm/node_modules/tar/package.json"
       - "pnpm/11.29.0/dist/node_modules/tar/package.json"
       - "npm-asyncapi-generator/3.5.2~*/**/tar/package.json"
     statement: >-
@@ -1026,7 +1003,7 @@ vulnerabilities:
     expired_at: 2027-01-01
   - id: CVE-2026-140252
     paths:
-      - "node/24.22.3/**/npm/node_modules/tar/package.json"
+      - "node/24.24.0/**/npm/node_modules/tar/package.json"
       - "pnpm/11.29.0/dist/node_modules/tar/package.json"
       - "npm-asyncapi-generator/3.5.2~*/**/tar/package.json"
     statement: >-
@@ -1041,7 +1018,7 @@ vulnerabilities:
   # directory on Windows, and the generator's two picomatch versions sitting at different depths in its install.
   - id: CVE-2026-112366
     paths:
-      - "node/24.22.3/**/npm/node_modules/tinyglobby/node_modules/picomatch/package.json"
+      - "node/24.24.0/**/npm/node_modules/tinyglobby/node_modules/picomatch/package.json"
       - "pnpm/11.29.0/dist/node_modules/picomatch/package.json"
       - "npm-asyncapi-generator/3.5.2~*/**/picomatch/package.json"
       - "npm-asyncapi-markdown-template/2.0.0~*/**/picomatch/package.json"

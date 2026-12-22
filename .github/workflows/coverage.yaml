@@ -52,7 +52,22 @@ jobs:
           - os: windows-latest
             os_flag: windows
             timeout: 150
+    # The instrumented build, the wasm guests and the browser runs fill the Linux runner's disk.
+    # The runner then cannot write its own diagnostics log, and the job dies during the browser module merge with
+    #
+    #   System.IO.IOException: No space left on device :
+    #   '/home/runner/actions-runner/extracted/_diag/Worker_20261221-031429-utc.log'
+    #
+    # on commit https://github.com/edge-toolkit/core/commit/f55c01a233afc38b4c057ee1628640284f1c2be8 at
+    # https://github.com/edge-toolkit/core/actions/runs/50716271600/job/156498088251, and again with the
+    # free-disk-space step below in place on commit
+    # https://github.com/edge-toolkit/core/commit/64ab3f5f88fd6380948c311e2163317d77e6d14a at
+    # https://github.com/edge-toolkit/core/actions/runs/50814054496/job/156819332497.
+    # Incremental caches are never reused by a one-shot build, and line tables are all the debug info a coverage run
+    # needs, since llvm-cov reads the coverage map and not DWARF. Dropping both is what shrinks every target dir here.
     env:
+      CARGO_INCREMENTAL: "0"
+      CARGO_PROFILE_DEV_DEBUG: line-tables-only
       MISE_ENV: dart,dotnet,java,js,kotlin,python,r,rust,zig,coverage
       ET_TEST_COVERAGE: "true"
     # Windows steps run under busybox-w32 ash, the shell the Windows mise tasks themselves run on.
@@ -77,14 +92,6 @@ jobs:
           persist-credentials: false
 
       # Reclaims the Linux runner's disk before the instrumented build, the wasm guests and the browser runs fill it.
-      # They outgrew it once: the runner could no longer write its own diagnostics log, and the job died during the
-      # browser module merge with
-      #
-      #   System.IO.IOException: No space left on device :
-      #   '/home/runner/actions-runner/extracted/_diag/Worker_20261221-031429-utc.log'
-      #
-      # on commit https://github.com/edge-toolkit/core/commit/f55c01a233afc38b4c057ee1628640284f1c2be8 at
-      # https://github.com/edge-toolkit/core/actions/runs/50716271600/job/156498088251.
       # The image toolchains removed here are unused, since every tool comes from mise. `large-packages` stays: it
       # uninstalls google-chrome-stable and libgl1-mesa-dri, the Chrome and Mesa the browser merges below run on.
       # Swap stays too, as in the free-disk-space composite.
