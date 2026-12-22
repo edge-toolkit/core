@@ -28,7 +28,7 @@ const String _hub = String.fromEnvironment(
   defaultValue: 'ws://127.0.0.1:8080/ws',
 );
 
-/// Pumps until [finder] matches, or fails after [timeout].
+/// Pumps until [finder] matches, or fails after [timeout] with everything the shown tab reads.
 Future<void> _waitFor(
   WidgetTester tester,
   Finder finder, {
@@ -36,7 +36,10 @@ Future<void> _waitFor(
 }) async {
   final deadline = DateTime.now().add(timeout);
   while (finder.evaluate().isEmpty) {
-    expect(DateTime.now().isBefore(deadline), isTrue, reason: '$finder');
+    if (DateTime.now().isAfter(deadline)) {
+      final shown = tester.widgetList<Text>(find.byType(Text));
+      fail('$finder; shown:\n${shown.map((text) => text.data).join('\n')}');
+    }
     await tester.pump(const Duration(milliseconds: 250));
   }
 }

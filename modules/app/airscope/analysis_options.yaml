@@ -1,4 +1,4 @@
 analyzer:
   exclude:
     - build/**
-include: package:flutter_lints/flutter.yaml
+include: ../../../config/flutter-analysis-options.yaml

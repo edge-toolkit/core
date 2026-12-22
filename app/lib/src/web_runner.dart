@@ -7,15 +7,20 @@ library;
 
 import 'dart:async';
 import 'dart:convert';
+import 'dart:io';
 
 import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:webview_flutter/webview_flutter.dart';
+import 'package:webview_win_floating/webview_win_floating.dart';
 
 import 'runs.dart';
 
 /// The name of the JavaScript channel the page reports through.
 const String _channel = 'EtRun';
+
+/// How many times the hub's health page is loaded for the channel to be in it, where one reload has been enough.
+const int _maxLoads = 10;
 
 /// The localStorage key under which the hub's browser client, `et-ws-wasm-agent`, keeps the agent id it was given.
 const String retainedAgentIdKey = 'ws_wasm_agent.agent_id';
@@ -140,6 +145,22 @@ String writeDocumentScript(String page, Uri at) =>
 /// instead, which gives it the hub's origin.
 bool get honoursBaseUrl => defaultTargetPlatform != TargetPlatform.windows;
 
+/// What the platform's WebView is made with, given the process's [environment].
+///
+/// WebView2 keeps its profile beside the executable unless told otherwise, where an installed app may not write, so on
+/// Windows it is kept with the person's own application data.
+PlatformWebViewControllerCreationParams webViewParams(
+  Map<String, String> environment,
+) {
+  if (defaultTargetPlatform != TargetPlatform.windows) {
+    return const PlatformWebViewControllerCreationParams();
+  }
+  final data = environment['LOCALAPPDATA'] ?? Directory.systemTemp.path;
+  return WindowsWebViewControllerCreationParams(
+    userDataFolder: '$data\\Edge Toolkit\\WebView2',
+  );
+}
+
 /// Applies one report of the page to [run]: an outcome counts only when it carries the page's [token].
 ///
 /// A message not in the page's shape, which only the module could have sent, is logged as it is.
@@ -197,7 +218,9 @@ class _WebRunViewState extends State<WebRunView> {
   void initState() {
     super.initState();
     final run = widget.run;
-    _controller = WebViewController();
+    _controller = WebViewController.fromPlatformCreationParams(
+      webViewParams(Platform.environment),
+    );
     final Uri base;
     try {
       base = httpBase(run.hubUrl);
@@ -249,6 +272,27 @@ class _WebRunViewState extends State<WebRunView> {
         run.end(why);
       }
 
+      // WebView2 is still registering the channel when the plugin says it is there, and a document it opens before then
+      // never gets one, so the runner would have nothing to report through. Such a document is loaded again.
+      var loads = 1;
+      Future<void> write() async {
+        final ready = await _controller.runJavaScriptReturningResult(
+          'typeof $_channel !== "undefined"',
+        );
+        if (written || _stopped) {
+          return;
+        }
+        if ('$ready' == 'true') {
+          written = true;
+          await _controller.runJavaScript(writeDocumentScript(page, health));
+        } else if (loads < _maxLoads) {
+          loads++;
+          await _controller.loadRequest(health);
+        } else {
+          fail('the WebView gave the page no channel in $loads loads');
+        }
+      }
+
       await _controller.setNavigationDelegate(
         NavigationDelegate(
           onPageFinished: (url) {
@@ -259,12 +303,7 @@ class _WebRunViewState extends State<WebRunView> {
               fail('the hub health page finished at $url, not at $health');
               return;
             }
-            written = true;
-            unawaited(
-              _controller
-                  .runJavaScript(writeDocumentScript(page, health))
-                  .catchError((Object e) => run.end('$e')),
-            );
+            unawaited(write().catchError((Object e) => run.end('$e')));
           },
           onHttpError: (error) {
             if (error.request?.uri == health) {
@@ -299,7 +338,23 @@ class _WebRunViewState extends State<WebRunView> {
     }
   }
 
+  /// Windows draws the WebView over the app's window whichever tab is shown, so in a hidden tab it is moved out of the
+  /// window. It stays in the tree and keeps its size, since WebView2 suspends one taken out and slows the timers of one
+  /// with no size. The hidden one is a pixel shorter, as the plugin moves a WebView only when its size changes.
   @override
-  Widget build(BuildContext context) =>
-      SizedBox(height: 120, child: WebViewWidget(controller: _controller));
+  Widget build(BuildContext context) {
+    final away =
+        defaultTargetPlatform == TargetPlatform.windows &&
+        !Visibility.of(context);
+    return SizedBox(
+      height: 120,
+      child: Transform.translate(
+        offset: away ? const Offset(-10000, 0) : Offset.zero,
+        child: Padding(
+          padding: EdgeInsets.only(bottom: away ? 1 : 0),
+          child: WebViewWidget(controller: _controller),
+        ),
+      ),
+    );
+  }
 }

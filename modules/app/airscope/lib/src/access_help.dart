@@ -49,7 +49,7 @@ import 'package:et_app_host/et_app_host.dart';
   ),
   (HostPlatform.ios, SourceAccess.denied) => (
     message:
-        'Bluetooth access was refused. Turn on Bluetooth in $app\'s '
+        "Bluetooth access was refused. Turn on Bluetooth in $app's "
         'settings, then come back.',
     action: 'Open Settings',
   ),

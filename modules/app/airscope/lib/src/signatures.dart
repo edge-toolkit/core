@@ -188,13 +188,6 @@ final class SignatureSet {
   /// Recognise devices by [signatures].
   const SignatureSet(this.signatures);
 
-  /// The asset Airscope's own signatures ship in, as the app bundles it.
-  static const String asset = 'packages/airscope/assets/signatures.yaml';
-
-  /// Read Airscope's own signatures from [bundle].
-  static Future<SignatureSet> load(AssetBundle bundle) async =>
-      SignatureSet.parse(await bundle.loadString(asset));
-
   /// Read a set from its YAML text, throwing [FormatException] when [text] is not one or two signatures share an id.
   factory SignatureSet.parse(String text) {
     if (loadYaml(text) case {'signatures': final List<Object?> list}) {
@@ -209,6 +202,13 @@ final class SignatureSet {
     }
     throw FormatException('not a signature set', text);
   }
+
+  /// The asset Airscope's own signatures ship in, as the app bundles it.
+  static const String asset = 'packages/airscope/assets/signatures.yaml';
+
+  /// Read Airscope's own signatures from [bundle].
+  static Future<SignatureSet> load(AssetBundle bundle) async =>
+      SignatureSet.parse(await bundle.loadString(asset));
 
   /// The signatures, in the order they are listed.
   final List<Signature> signatures;

@@ -256,16 +256,16 @@ class _PeerTile extends StatelessWidget {
   Widget build(BuildContext context) {
     final strongest = peer.devices.firstOrNull;
     final count = peer.devices.length;
+    final devices = '$count ${count == 1 ? 'device' : 'devices'}';
     return ListTile(
       leading: const Icon(Icons.hub),
       title: Text(peer.agentId),
       subtitle: Text(
-        [
-          '$count ${count == 1 ? 'device' : 'devices'}',
-          if (strongest != null)
-            'strongest ${_label(strongest.name, strongest.companyIds)} '
-                'at ${strongest.rssi} dBm',
-        ].join(', '),
+        strongest == null
+            ? devices
+            : '$devices, strongest '
+                  '${_label(strongest.name, strongest.companyIds)} '
+                  'at ${strongest.rssi} dBm',
       ),
     );
   }

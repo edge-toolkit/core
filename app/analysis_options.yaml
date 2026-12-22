@@ -6,4 +6,4 @@ analyzer:
     - ios/**
     - macos/**
     - windows/**
-include: package:flutter_lints/flutter.yaml
+include: ../config/flutter-analysis-options.yaml

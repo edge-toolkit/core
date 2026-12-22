@@ -1,13 +1,17 @@
 // How the web runner loads its page into the platform's WebView, through a WebView that only records what it is asked.
 import 'dart:async';
 import 'dart:convert';
+import 'dart:io';
 
 import 'package:et_app/src/runs.dart';
 import 'package:et_app/src/web_runner.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:webview_flutter/webview_flutter.dart' show WebViewWidget;
 import 'package:webview_flutter_platform_interface/webview_flutter_platform_interface.dart';
+import 'package:webview_win_floating/webview_win_floating.dart'
+    show WindowsWebViewControllerCreationParams;
 
 /// A controller that keeps what it is asked to do.
 final class _Controller extends PlatformWebViewController {
@@ -60,6 +64,15 @@ final class _Controller extends PlatformWebViewController {
     await delegateGate;
   }
 
+  /// How many documents open before the page's channel is in one.
+  int withoutChannel = 0;
+
+  @override
+  Future<Object> runJavaScriptReturningResult(String javaScript) async {
+    expect(javaScript, 'typeof EtRun !== "undefined"');
+    return withoutChannel-- <= 0;
+  }
+
   @override
   Future<void> runJavaScript(String javaScript) async {
     scripts.add(javaScript);
@@ -110,7 +123,7 @@ final class _SslError extends PlatformSslAuthError {
   _SslError() : super(certificate: null, description: 'expired');
 
   /// Whether the load was cancelled.
-  var cancelled = false;
+  bool cancelled = false;
 
   @override
   Future<void> cancel() async => cancelled = true;
@@ -119,12 +132,12 @@ final class _SslError extends PlatformSslAuthError {
   Future<void> proceed() async {}
 }
 
-/// A WebView that draws nothing.
+/// A WebView that draws nothing, filling its space as a real one does.
 final class _Widget extends PlatformWebViewWidget {
   _Widget(super.params) : super.implementation();
 
   @override
-  Widget build(BuildContext context) => const SizedBox();
+  Widget build(BuildContext context) => const SizedBox.expand();
 }
 
 /// The platform, keeping every controller it makes.
@@ -214,6 +227,69 @@ void main() {
     expect(jsonDecode(quoted), '<p>"it\'s"</p>\n</script>');
   });
 
+  test("only Windows is told where to keep the WebView's data", () {
+    expect(
+      webViewParams({}),
+      isNot(isA<WindowsWebViewControllerCreationParams>()),
+    );
+    debugDefaultTargetPlatformOverride = TargetPlatform.windows;
+    String? folder(Map<String, String> environment) => (webViewParams(
+      environment,
+    ) as WindowsWebViewControllerCreationParams).userDataFolder;
+    expect(
+      folder({'LOCALAPPDATA': r'C:\Users\me\AppData\Local'}),
+      r'C:\Users\me\AppData\Local\Edge Toolkit\WebView2',
+    );
+    expect(folder({}), startsWith(Directory.systemTemp.path));
+    debugDefaultTargetPlatformOverride = null;
+  });
+
+  testWidgets('a hidden tab moves its WebView away on Windows alone', (
+    tester,
+  ) async {
+    // Where the WebView is laid out while its tab is shown, hidden and shown again.
+    Future<List<Rect>> places() async {
+      final platform = _Platform();
+      WebViewPlatform.instance = platform;
+      final run = ModuleRun(
+        kind: RunnerKind.web,
+        module: 'my-module',
+        hubUrl: 'ws://hub:8080/ws',
+      );
+      final laidOut = <Rect>[];
+      for (final shown in [0, 1, 0]) {
+        await tester.pumpWidget(
+          MaterialApp(
+            home: Scaffold(
+              body: IndexedStack(
+                index: shown,
+                children: [
+                  WebRunView(key: ValueKey(run), run: run),
+                  const Text('another tab'),
+                ],
+              ),
+            ),
+          ),
+        );
+        final view = find.byType(WebViewWidget, skipOffstage: false);
+        laidOut.add(tester.getRect(view));
+      }
+      // One controller throughout, so the page was never dropped.
+      expect(platform.controllers, hasLength(1));
+      return laidOut;
+    }
+
+    const full = Rect.fromLTWH(0, 0, 800, 120);
+    expect(await places(), [full, full, full]);
+    debugDefaultTargetPlatformOverride = TargetPlatform.windows;
+    final [shown, hidden, shownAgain] = await places();
+    expect([shown, shownAgain], [full, full]);
+    expect(hidden.right, lessThan(0));
+    // The plugin moves the WebView only when its size changes.
+    expect(hidden.size, isNot(full.size));
+    debugDefaultTargetPlatformOverride = null;
+  });
+
   testWidgets('the page is loaded at the hub, and its reports reach the run', (
     tester,
   ) async {
@@ -249,6 +325,56 @@ void main() {
     expect(controller.scripts, hasLength(1));
     debugDefaultTargetPlatformOverride = null;
   });
+
+  testWidgets('on Windows a health page without the channel is loaded again', (
+    tester,
+  ) async {
+    debugDefaultTargetPlatformOverride = TargetPlatform.windows;
+    final (run, controller) = await _show(tester);
+    controller.withoutChannel = 1;
+    controller.delegate!.onPageFinished!('http://hub:8080/health');
+    await tester.pumpAndSettle();
+    expect(controller.scripts, isEmpty);
+    expect(controller.loads, hasLength(2));
+    expect(controller.loads.last, 'request http://hub:8080/health');
+
+    controller.delegate!.onPageFinished!('http://hub:8080/health');
+    await tester.pumpAndSettle();
+    expect(controller.scripts.single, contains('my-module'));
+    expect(run.state, RunState.running);
+    debugDefaultTargetPlatformOverride = null;
+  });
+
+  testWidgets('on Windows a channel that never comes ends the run', (
+    tester,
+  ) async {
+    debugDefaultTargetPlatformOverride = TargetPlatform.windows;
+    final (run, controller) = await _show(tester);
+    controller.withoutChannel = 1000;
+    for (var load = 0; load < 10; load++) {
+      expect(run.state, RunState.running);
+      controller.delegate!.onPageFinished!('http://hub:8080/health');
+      await tester.pumpAndSettle();
+    }
+    expect(run.state, RunState.failed);
+    expect(run.error, contains('no channel'));
+    expect(controller.loads, hasLength(10));
+    expect(controller.scripts, isEmpty);
+    debugDefaultTargetPlatformOverride = null;
+  });
+
+  testWidgets(
+    'on Windows a run stopped while its channel is looked for writes no page',
+    (tester) async {
+      debugDefaultTargetPlatformOverride = TargetPlatform.windows;
+      final (run, controller) = await _show(tester);
+      run.stop();
+      controller.delegate!.onPageFinished!('http://hub:8080/health');
+      await tester.pumpAndSettle();
+      expect(controller.scripts, isEmpty);
+      debugDefaultTargetPlatformOverride = null;
+    },
+  );
 
   testWidgets(
     'on Windows a health page finished away from the hub ends the run',

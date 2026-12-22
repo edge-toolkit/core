@@ -13,10 +13,18 @@ import 'package:universal_ble/universal_ble.dart';
 /// `hasPermissions` until access is granted, [accessChanges] starts watching only once access is granted or asked
 /// for, and only [requestAccess] or [start] can show the prompt.
 final class BleSource implements ObservationSource {
+  /// The platform's radio, whose state a read waits up to [settleWithin] for.
+  BleSource({this.settleWithin = const Duration(seconds: 5)});
+
+  /// How long a read of the access waits for a radio the platform has not found yet.
+  final Duration settleWithin;
+
   final StreamController<Observation> _controller =
       StreamController.broadcast();
   final StreamController<SourceAccess> _access = StreamController.broadcast();
   StreamSubscription<BleDevice>? _scan;
+  // The app has one of these sources, which follows the radio for as long as the app runs.
+  // ignore: cancel_subscriptions
   StreamSubscription<AvailabilityState>? _availability;
 
   @override
@@ -35,7 +43,7 @@ final class BleSource implements ObservationSource {
       return SourceAccess.unknown;
     }
     _watch();
-    return _accessWith(await UniversalBle.getBluetoothAvailabilityState());
+    return _accessWith(await _radioState());
   }
 
   @override
@@ -47,9 +55,7 @@ final class BleSource implements ObservationSource {
     }
     _answered = true;
     _watch();
-    final access = await _accessWith(
-      await UniversalBle.getBluetoothAvailabilityState(),
-    );
+    final access = await _accessWith(await _radioState());
     // A permission answer leaves the radio's state as it was, so the availability stream says nothing of it: every tab
     // hears it here, including one whose host asked on its behalf.
     _access.add(access);
@@ -66,6 +72,27 @@ final class BleSource implements ObservationSource {
       return SourceAccess.denied;
     }
     return accessOf(state);
+  }
+
+  /// The radio's state, once the platform knows it, or unknown if it still does not after [settleWithin].
+  ///
+  /// Apple platforms answer only once they know. Windows looks the radio up as the app starts and answers unknown until
+  /// it has found it, which would turn a scan started early into one that silently never runs.
+  Future<AvailabilityState> _radioState() async {
+    final settled = Completer<AvailabilityState>();
+    final heard = UniversalBle.availabilityStream.listen((state) {
+      if (state != AvailabilityState.unknown && !settled.isCompleted) {
+        settled.complete(state);
+      }
+    });
+    try {
+      final state = await UniversalBle.getBluetoothAvailabilityState();
+      return state == AvailabilityState.unknown
+          ? await settled.future.timeout(settleWithin, onTimeout: () => state)
+          : state;
+    } finally {
+      await heard.cancel();
+    }
   }
 
   /// Follow the radio's availability, from the first moment doing so can no longer prompt before the person asks.

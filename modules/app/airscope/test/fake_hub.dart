@@ -24,6 +24,8 @@ final class FakeHub implements Hub {
   Future<HubSession> join() async {
     final error = joinError;
     if (error != null) {
+      // Each test gives an exception or an error, whose nearest shared type is Object.
+      // ignore: only_throw_errors
       throw error;
     }
     final session = FakeSession('agent-${sessions.length + 1}');
@@ -85,6 +87,8 @@ final class FakeSession implements HubSession {
   Future<void> store(String filename, List<int> bytes) async {
     final error = storeError;
     if (error != null) {
+      // Each test gives an exception or an error, whose nearest shared type is Object.
+      // ignore: only_throw_errors
       throw error;
     }
     files[filename] = List.of(bytes);

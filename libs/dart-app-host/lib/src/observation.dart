@@ -31,33 +31,6 @@ final class Observation {
     this.serviceData = const {},
   });
 
-  /// The device's identity as the platform reports it: a MAC address, or on Apple platforms a per-app UUID.
-  final String id;
-
-  /// The radio the broadcast was heard on.
-  final RadioKind radio;
-
-  /// Received signal strength, in dBm.
-  final int rssi;
-
-  /// When the broadcast was heard.
-  final DateTime seenAt;
-
-  /// The Bluetooth SIG company identifiers of the advertisement's manufacturer data.
-  final List<int> companyIds;
-
-  /// The advertised name, empty when the device sent none.
-  final String name;
-
-  /// The advertised service UUIDs, as full 128-bit lowercase strings.
-  final List<String> services;
-
-  /// The payload of each manufacturer data entry, after its company identifier, by that identifier.
-  final Map<int, List<int>> manufacturerData;
-
-  /// The payload of each service data entry, by its service UUID as a full 128-bit lowercase string.
-  final Map<String, List<int>> serviceData;
-
   /// Read an observation recorded with [toJson], throwing [FormatException] when [json] is not one.
   factory Observation.fromJson(Object? json) {
     if (json
@@ -94,6 +67,33 @@ final class Observation {
     }
     throw FormatException('not an observation', json);
   }
+
+  /// The device's identity as the platform reports it: a MAC address, or on Apple platforms a per-app UUID.
+  final String id;
+
+  /// The radio the broadcast was heard on.
+  final RadioKind radio;
+
+  /// Received signal strength, in dBm.
+  final int rssi;
+
+  /// When the broadcast was heard.
+  final DateTime seenAt;
+
+  /// The Bluetooth SIG company identifiers of the advertisement's manufacturer data.
+  final List<int> companyIds;
+
+  /// The advertised name, empty when the device sent none.
+  final String name;
+
+  /// The advertised service UUIDs, as full 128-bit lowercase strings.
+  final List<String> services;
+
+  /// The payload of each manufacturer data entry, after its company identifier, by that identifier.
+  final Map<int, List<int>> manufacturerData;
+
+  /// The payload of each service data entry, by its service UUID as a full 128-bit lowercase string.
+  final Map<String, List<int>> serviceData;
 
   /// The JSON form a recording keeps it in, with [seenAt] in UTC and each payload in lowercase hex.
   Map<String, Object?> toJson() => {

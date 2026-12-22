@@ -62,7 +62,7 @@ void main() {
         ...good,
         'services': [1],
       },
-      {...good, 'manufacturerData': []},
+      {...good, 'manufacturerData': <Object>[]},
       {
         ...good,
         'manufacturerData': {'apple': '12'},

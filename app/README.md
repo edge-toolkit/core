@@ -39,8 +39,8 @@ it, which is slower than the native code it runs elsewhere. It has been run in t
 
 The web runner uses the platform's WebView: WKWebView on macOS and iOS, the system WebView on Android, and WebView2 on
 Windows through `webview_win_floating`. A module gets only the web APIs that browser engine has. Its `console` and its
-output area are shown. WebView2 is drawn over the app's window rather than inside it, so on Windows nothing in the app
-can cover a running web module.
+output area are shown. WebView2 is drawn over the app's window rather than inside it, so on Windows nothing in the
+module's own tab can cover its output area; in a hidden tab the area is moved out of the window, and the module runs on.
 
 ## Running it
 
@@ -79,8 +79,9 @@ instead; the one Flutter command after the plugins change still tries to make sy
 
 For Android, `app-android-sdk` installs the SDK packages and emulator into the SDK's default location, accepting the
 Android SDK licence. `app-android-emulator` creates a `medium_phone` emulator on first use, fetching a system image for
-the host's architecture, then starts it, and `app-run-android` runs the app on it. From the emulator the host's hub is
-at `ws://10.0.2.2:8080/ws`.
+the host's architecture, then starts it, and `app-run-android` runs the app on it. `app-build-android` and
+`app-build-ios` build the app without running it, the iOS one unsigned. From the emulator the host's hub is at
+`ws://10.0.2.2:8080/ws`.
 
 On Android 12 and later the app asks for Bluetooth scan and connect, not location, and promises not to derive location
 from scanning, so Android leaves out some beacons from what Airscope hears. Hearing those too needs the location
