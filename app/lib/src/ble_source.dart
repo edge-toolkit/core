@@ -43,7 +43,7 @@ final class BleSource implements ObservationSource {
       return SourceAccess.unknown;
     }
     _watch();
-    return _accessWith(await _radioState());
+    return _currentAccess();
   }
 
   @override
@@ -55,7 +55,7 @@ final class BleSource implements ObservationSource {
     }
     _answered = true;
     _watch();
-    final access = await _accessWith(await _radioState());
+    final access = await _currentAccess();
     // A permission answer leaves the radio's state as it was, so the availability stream says nothing of it: every tab
     // hears it here, including one whose host asked on its behalf.
     _access.add(access);
@@ -74,22 +74,40 @@ final class BleSource implements ObservationSource {
     return accessOf(state);
   }
 
-  /// The radio's state, once the platform knows it, or unknown if it still does not after [settleWithin].
+  /// The access the radio gives once the platform knows its state, or unknown if it does not within [settleWithin].
   ///
   /// Apple platforms answer only once they know. Windows looks the radio up as the app starts and answers unknown until
-  /// it has found it, which would turn a scan started early into one that silently never runs.
-  Future<AvailabilityState> _radioState() async {
-    final settled = Completer<AvailabilityState>();
+  /// it has found it, which would turn a scan started early into one that silently never runs. A resetting radio is
+  /// waited for in the same way.
+  Future<SourceAccess> _currentAccess() async {
+    var settled = Completer<void>();
+    AvailabilityState? latest;
     final heard = UniversalBle.availabilityStream.listen((state) {
-      if (state != AvailabilityState.unknown && !settled.isCompleted) {
-        settled.complete(state);
+      latest = state;
+      if (accessOf(state) != SourceAccess.unknown && !settled.isCompleted) {
+        settled.complete();
       }
     });
     try {
-      final state = await UniversalBle.getBluetoothAvailabilityState();
-      return state == AvailabilityState.unknown
-          ? await settled.future.timeout(settleWithin, onTimeout: () => state)
-          : state;
+      var state = await UniversalBle.getBluetoothAvailabilityState();
+      // An event heard while the query ran cannot be ordered against its reply, so the query is asked again until none
+      // is. Events heard after it are newer than its reply, and the reads below take them over it.
+      while (latest != null) {
+        latest = null;
+        settled = Completer<void>();
+        state = await UniversalBle.getBluetoothAvailabilityState();
+      }
+      if (accessOf(state) == SourceAccess.unknown) {
+        await settled.future.timeout(settleWithin, onTimeout: () {});
+      }
+      // The radio can change again while the permission is read, which would leave the answer already out of date.
+      while (true) {
+        state = latest ?? state;
+        final access = await _accessWith(state);
+        if (latest == null || latest == state) {
+          return access;
+        }
+      }
     } finally {
       await heard.cancel();
     }

@@ -84,7 +84,7 @@ info=macos/Runner/Configs/AppInfo.xcconfig
 name=$(goawk -F ' = ' '$1 == "PRODUCT_NAME" { print $2 }' "$info")
 copyright=$(goawk -F ' = ' '$1 == "PRODUCT_COPYRIGHT" { print $2 }' "$info")
 runner=windows/runner/main.cpp
-goawk -v title="L\\"$name\\"" '{ sub(/L"et_app"/, title) } { print }' "$runner" >"$runner.new"
+goawk -v title="L\\"$name\\"" '/window[.]Create[(]/ { sub(/L"[^"]*"/, title) } { print }' "$runner" >"$runner.new"
 coreutils mv "$runner.new" "$runner"
 details=windows/runner/Runner.rc
 rewrite=../.mise/app-platforms-details.awk

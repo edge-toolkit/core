@@ -5,7 +5,10 @@ name: app
 "on":
   # Only what goes into the app itself: its packages, the tasks that build it, and the Visual Studio stand-in.
   # The packages' tests are taken in because they are linted too. The repository's crates that the app's Rust bridge
-  # links are left out, as other workflows already build them.
+  # links are left out, as other workflows already build them, but the workspace manifest and lock are taken in: they
+  # pick the versions the bridge compiles for the mobile targets, which no other workflow builds. So are the platform
+  # mise configs the builds load and the shell every task body runs in. The default mise config is not, since nearly
+  # every change touches it.
   pull_request:
     paths:
       - .github/actions/add-swap/**
@@ -16,6 +19,16 @@ name: app
       - .github/workflows/app.yaml
       - .mise/app-platforms-details.awk
       - .mise/config.app.toml
+      - .mise/config.macos.toml
+      - .mise/config.msvc.toml
+      - .mise/config.windows.toml
+      - .mise/mise.app.lock
+      - .mise/mise.macos.lock
+      - .mise/mise.msvc.lock
+      - .mise/mise.windows.lock
+      - .mise/task-shell.sh
+      - Cargo.lock
+      - Cargo.toml
       - app/**
       - "!app/**/*.md"
       - "!app/native/tests/**"

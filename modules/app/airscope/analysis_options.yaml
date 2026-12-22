@@ -1,4 +1,0 @@
-analyzer:
-  exclude:
-    - build/**
-include: ../../../config/flutter-analysis-options.yaml

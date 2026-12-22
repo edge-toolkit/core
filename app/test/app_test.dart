@@ -70,6 +70,34 @@ final class _UnfoundRadio extends UniversalBlePlatform {
       throw UnimplementedError('${invocation.memberName}');
 }
 
+/// A powered-on radio that reports itself resetting while the first query of its state is still running.
+final class _ResettingRadio extends UniversalBlePlatform {
+  int _queries = 0;
+
+  @override
+  Future<AvailabilityState> getBluetoothAvailabilityState() async {
+    _queries += 1;
+    if (_queries == 1) {
+      updateAvailability(AvailabilityState.resetting);
+      await pumpEventQueue();
+    }
+    return AvailabilityState.poweredOn;
+  }
+
+  @override
+  Future<bool> hasPermissions({bool withAndroidFineLocation = false}) async =>
+      true;
+
+  @override
+  Future<void> requestPermissions({
+    bool withAndroidFineLocation = false,
+  }) async {}
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) =>
+      throw UnimplementedError('${invocation.memberName}');
+}
+
 /// A host lending a recording that never plays, as the agent it was made for.
 final class _Host implements AppHost {
   _Host(this.agentId, String hubUrl) : hub = SocketHub(hubUrl, agentId);
@@ -646,14 +674,27 @@ void main() {
     await pumpEventQueue();
     radio
       ..updateAvailability(AvailabilityState.unknown)
+      ..updateAvailability(AvailabilityState.resetting);
+    await pumpEventQueue();
+    radio.updateAvailability(AvailabilityState.poweredOn);
+    expect(await asked, SourceAccess.granted);
+
+    final askedAgain = source.requestAccess();
+    await pumpEventQueue();
+    radio
       ..updateAvailability(AvailabilityState.poweredOn)
       ..updateAvailability(AvailabilityState.poweredOff);
-    expect(await asked, SourceAccess.granted);
+    expect(await askedAgain, SourceAccess.off);
 
     final checked = source.checkAccess();
     await pumpEventQueue();
     radio.updateAvailability(AvailabilityState.unsupported);
     expect(await checked, SourceAccess.unsupported);
+  });
+
+  test('an event heard during the query does not override it', () async {
+    UniversalBle.setInstance(_ResettingRadio());
+    expect(await BleSource().requestAccess(), SourceAccess.granted);
   });
 
   test('access is unknown when the radio is never found', () async {
