@@ -50,12 +50,8 @@ final class _Radio extends UniversalBlePlatform {
       throw UnimplementedError('${invocation.memberName}');
 }
 
-/// A radio that needs no permission and is not found yet, as Windows has it while the app starts.
-final class _UnfoundRadio extends UniversalBlePlatform {
-  @override
-  Future<AvailabilityState> getBluetoothAvailabilityState() async =>
-      AvailabilityState.unknown;
-
+/// A radio that needs no permission, whose state each subclass reports; nothing else is asked of it.
+abstract base class _PermittedRadio extends UniversalBlePlatform {
   @override
   Future<bool> hasPermissions({bool withAndroidFineLocation = false}) async =>
       true;
@@ -70,32 +66,27 @@ final class _UnfoundRadio extends UniversalBlePlatform {
       throw UnimplementedError('${invocation.memberName}');
 }
 
-/// A powered-on radio that reports itself resetting while the first query of its state is still running.
-final class _ResettingRadio extends UniversalBlePlatform {
-  int _queries = 0;
+/// A radio that is not found yet, as Windows has it while the app starts.
+final class _UnfoundRadio extends _PermittedRadio {
+  @override
+  Future<AvailabilityState> getBluetoothAvailabilityState() async =>
+      AvailabilityState.unknown;
+}
+
+/// A powered-on radio that can report itself resetting while a query of its state is still running.
+final class _ResettingRadio extends _PermittedRadio {
+  /// Whether the next query reports the radio resetting before it answers.
+  bool resetDuringNextQuery = false;
 
   @override
   Future<AvailabilityState> getBluetoothAvailabilityState() async {
-    _queries += 1;
-    if (_queries == 1) {
+    if (resetDuringNextQuery) {
+      resetDuringNextQuery = false;
       updateAvailability(AvailabilityState.resetting);
       await pumpEventQueue();
     }
     return AvailabilityState.poweredOn;
   }
-
-  @override
-  Future<bool> hasPermissions({bool withAndroidFineLocation = false}) async =>
-      true;
-
-  @override
-  Future<void> requestPermissions({
-    bool withAndroidFineLocation = false,
-  }) async {}
-
-  @override
-  dynamic noSuchMethod(Invocation invocation) =>
-      throw UnimplementedError('${invocation.memberName}');
 }
 
 /// A host lending a recording that never plays, as the agent it was made for.
@@ -693,8 +684,16 @@ void main() {
   });
 
   test('an event heard during the query does not override it', () async {
-    UniversalBle.setInstance(_ResettingRadio());
+    final radio = _ResettingRadio();
+    UniversalBle.setInstance(radio);
+    // The stream queries the radio itself when its first listener arrives. That query finishes here, so the event
+    // below fires during the one the access read makes, which is already listening.
+    final listening = UniversalBle.availabilityStream.listen((_) {});
+    await pumpEventQueue();
+    radio.resetDuringNextQuery = true;
+
     expect(await BleSource().requestAccess(), SourceAccess.granted);
+    await listening.cancel();
   });
 
   test('access is unknown when the radio is never found', () async {
