@@ -1,0 +1,18 @@
+id: dart-no-timer-sleep
+language: dart
+severity: error
+# Check-only: the fix also removes the completer, which is declared in another statement.
+message: |
+  A `Timer` nobody keeps, whose only work is to complete a completer, is `Future<void>.delayed(...)` written out by
+  hand. Use that instead, and drop the completer.
+rule:
+  any:
+    - kind: call_expression
+    - kind: new_expression
+  all:
+    - regex: '^(new\s+)?Timer\s*\('
+    # The callback is the completer's own method, or a function that only calls it.
+    - regex: ',\s*(\w+\.complete|\(\)\s*(=>\s*\w+\.complete\(\)|\{\s*\w+\.complete\(\);\s*\})),?\s*\)$'
+  # A timer that is kept can be cancelled, which a delayed future cannot.
+  inside:
+    kind: expression_statement

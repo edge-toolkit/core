@@ -1,0 +1,30 @@
+id: dart-no-mutable-global
+valid:
+  - |
+    const int limit = 10;
+  - |
+    final Random random = Random.secure();
+  - |
+    late final int limit = readLimit();
+  - |
+    late /* read once */ final int limit;
+  # A variable of a function's own.
+  - |
+    void run() {
+      var count = 0;
+      count += 1;
+    }
+  # A field.
+  - |
+    class Counter {
+      int count = 0;
+    }
+invalid:
+  - |
+    int count = 0;
+  - |
+    var count = 0;
+  - |
+    late int count = 0;
+  - |
+    ({String bucket, String filename})? pointer;

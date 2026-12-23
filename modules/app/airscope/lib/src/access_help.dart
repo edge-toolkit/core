@@ -3,11 +3,10 @@ library;
 
 import 'package:et_app_host/et_app_host.dart';
 
-/// What the access card says about [access] on [platform] for the app named [app], and the label of the button that
-/// asks the host to help.
+/// What the access card says about [access] on [platform] for the app named [app], and its button's label.
 ///
-/// The action is empty where nothing in the app can help. Permissions belong to the app, not to Airscope, so the
-/// system's settings list them under [app].
+/// The button asks the host to help. The action is empty where nothing in the app can help. Permissions belong to the
+/// app, not to Airscope, so the system's settings list them under [app].
 ({String message, String action}) accessHelp(
   HostPlatform platform,
   SourceAccess access, {

@@ -1,0 +1,40 @@
+id: dart-regexp-at-top
+language: dart
+severity: error
+# Check-only: the pattern needs a name, which only its author can give.
+message: |
+  A fixed regular expression built inside a function is compiled again on every call, and says nothing of what it
+  matches. Declare it as a named `final` at the top of the file, after the imports, or as a `static final` field.
+rule:
+  all:
+    - any:
+        - kind: call_expression
+          has:
+            field: function
+            regex: ^RegExp$
+        - kind: new_expression
+          has:
+            field: type
+            regex: ^RegExp$
+    - has:
+        kind: arguments
+        has:
+          kind: string_literal
+          # A pattern that holds a value has to be built where that value is known.
+          not:
+            has:
+              stopBy: end
+              kind: template_substitution
+        # So does one with an option, such as `caseSensitive`, set from a value.
+        not:
+          has:
+            kind: named_argument
+            not:
+              regex: ':\s*(true|false)$'
+  inside:
+    stopBy: end
+    kind: function_body
+ignores:
+  # A test reads best with the pattern beside what it is matched against.
+  - "**/integration_test/**"
+  - "**/test/**"

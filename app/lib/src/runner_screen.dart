@@ -5,8 +5,9 @@ import 'package:material_ui/material_ui.dart';
 
 import 'runs.dart';
 
-/// Runs a WASI module as an agent, reporting each line, until it is over or the last argument completes, and
-/// completes once it is over.
+/// Runs a WASI module as an agent, reporting each line, and completes once it is over.
+///
+/// The module runs until it ends by itself or the last argument completes.
 typedef WasiRunner = Future<void> Function(
   String hubUrl,
   String module,

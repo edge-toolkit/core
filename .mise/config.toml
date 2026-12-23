@@ -1921,7 +1921,7 @@ fi
 shell = "{{ vars.task_shell }}"
 
 [tasks.conftest-check-ast-grep-rules]
-description = "Check every ast-grep rule declares severity error (conftest)"
+description = "Check every ast-grep rule declares severity error and has no misleading name in a pattern (conftest)"
 run = "conftest test --combine --namespace ast_grep_rules -p config/conftest/policy config/ast-grep/rules"
 
 [tasks.ci-job-log]

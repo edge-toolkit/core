@@ -22,8 +22,10 @@ const Duration storeTimeout = Duration(seconds: 30);
 
 /// The hub at the websocket URL [url], which a module joins as the agent [agentId].
 final class SocketHub implements Hub {
-  /// The hub at [url], joined as [agentId], telling it every [alive] that the agent is still there, and giving up on
-  /// a store the hub has not answered within [storeWithin].
+  /// The hub at [url], joined as [agentId].
+  ///
+  /// The session tells the hub every [alive] that the agent is still there, and gives up on a store the hub has not
+  /// answered within [storeWithin].
   SocketHub(
     this.url,
     this.agentId, {
@@ -105,9 +107,11 @@ final class _SocketSession implements HubSession {
     }
     final WsServerMessage message;
     try {
-      message = WsServerMessage.fromJson(
-        jsonDecode(frame) as Map<String, dynamic>,
-      );
+      final Object? json = jsonDecode(frame);
+      if (json is! Map<String, dynamic>) {
+        throw const FormatException('not a JSON object');
+      }
+      message = WsServerMessage.fromJson(json);
     } on Object catch (e) {
       _messages.addError(
         FormatException('the hub sent what is not a message: $e', frame),

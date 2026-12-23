@@ -15,8 +15,9 @@ import 'vendors.dart';
 
 /// Shows Bluetooth access, the scan controls, and every device heard, strongest first.
 class LiveScreen extends StatefulWidget {
-  /// Show what [controller] hears, with the access wording for [platform] and [appName], fixing access through
-  /// [fixAccess], and, given a [link], share it through the hub.
+  /// Show what [controller] hears and, given a [link], share it through the hub.
+  ///
+  /// The access wording is for [platform] and [appName], and access is fixed through [fixAccess].
   const LiveScreen({
     required this.controller,
     required this.platform,

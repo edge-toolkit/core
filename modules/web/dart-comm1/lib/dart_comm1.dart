@@ -15,12 +15,9 @@ extension type WsClient._(JSObject _) implements JSObject {
   external factory WsClient(WsClientConfig config);
   external void connect();
   external void disconnect();
-  // ignore: non_constant_identifier_names
   external String get_state();
-  // ignore: non_constant_identifier_names
   external String get_agent_id();
   external void send(String message);
-  // ignore: non_constant_identifier_names
   external void set_on_message(JSFunction callback);
 }
 
@@ -57,18 +54,14 @@ String get wsUrl {
   return '$proto//$locationHost/ws';
 }
 
-Future<void> sleep(int ms) {
-  final c = Completer<void>();
-  Timer(Duration(milliseconds: ms), c.complete);
-  return c.future;
-}
+Future<void> sleep(int ms) => Future<void>.delayed(Duration(milliseconds: ms));
 
 Future<void> waitForConnected(WsClient client) async {
   for (var i = 0; i < 100; i++) {
     if (client.get_state() == 'connected') return;
     await sleep(100);
   }
-  throw Exception('Timeout waiting for WebSocket connection');
+  throw TimeoutException('Timeout waiting for WebSocket connection');
 }
 
 Future<String> waitForAgentId(WsClient client) async {
@@ -77,7 +70,7 @@ Future<String> waitForAgentId(WsClient client) async {
     if (id.isNotEmpty) return id;
     await sleep(100);
   }
-  throw Exception('Timeout waiting for agent_id');
+  throw TimeoutException('Timeout waiting for agent_id');
 }
 
 void send(WsClient client, WsClientMessage message) {
@@ -96,9 +89,11 @@ Future<void> run() async {
     ((JSString raw) {
       final data = raw.toDart;
       try {
-        final message = WsServerMessage.fromJson(
-          jsonDecode(data) as Map<String, dynamic>,
-        );
+        final Object? json = jsonDecode(data);
+        if (json is! Map<String, dynamic>) {
+          throw const FormatException('not a JSON object');
+        }
+        final message = WsServerMessage.fromJson(json);
         switch (message) {
           case WsListAgentsResponse(:final agents):
             for (final summary in agents) {

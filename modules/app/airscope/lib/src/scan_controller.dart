@@ -202,8 +202,9 @@ final class ScanController extends ChangeNotifier {
     _changed();
   }
 
-  /// Drop the subscription and the expiry without waiting for the cancel, which nothing here depends on, and finish
-  /// the session being recorded.
+  /// Drop the subscription and the expiry, and finish the session being recorded.
+  ///
+  /// It does not wait for the cancel, which nothing here depends on.
   void _unsubscribe() {
     unawaited(_subscription?.cancel());
     _subscription = null;

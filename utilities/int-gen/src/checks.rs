@@ -80,8 +80,8 @@ const PREFIXES: &[&str] = &[
 
 /// What a quoted or escaped part of a `case` pattern word is recorded as.
 ///
-/// It starts the word, so a `#` later in it is not a comment, and it keeps the word from spelling `esac`, which
-/// quoting stops the shell reading as the reserved word.
+/// It starts the word, so a `#` later in it is not a comment, and it keeps the word from spelling `esac`, which quoting
+/// stops the shell reading as the reserved word.
 const QUOTED: char = '\0';
 
 /// The section of the repo's own multi-check binary, whose rules are its check modules rather than any config.
@@ -89,6 +89,12 @@ const REPO_CHECK: &str = "et-int-repo-check";
 
 /// Where that binary's `main` and check modules live.
 const REPO_CHECK_SRC: &str = "utilities/repo-check/src";
+
+/// Where the trees a generator owns are declared.
+const GENERATED_TREES: &str = "config/generated-trees.toml";
+
+/// Where the schemas are matched to the files each one checks.
+pub const SCHEMA_CONFIG: &str = "config/taplo.toml";
 
 /// Configs a tool finds by itself, from the repo root or an `[env]` variable, rather than through its command line.
 const IMPLICIT_CONFIGS: &[(&str, &[&str])] = &[
@@ -150,6 +156,10 @@ struct Rule {
     description: String,
     /// The rule's documentation page, or empty for a rule whose description is all there is.
     link: String,
+    /// The links [`file_links`] gives the rule, or empty for a rule with no file of its own.
+    files: String,
+    /// What the rule's path filters leave out, or empty for a rule that cannot carry any.
+    exceptions: String,
     /// Whether the rule is a meta rule, one that checks the lint configuration rather than the code.
     meta: bool,
 }
@@ -364,6 +374,13 @@ fn header(counts: &Counts, generated: jiff::civil::Date, links: &[String]) -> Re
     ];
     out.push('\n');
     out.push_str(&wrap("", "", &meta.join(" ")));
+    let files = [
+        "A rule this repository writes links to its file, and to the tests of that file where it has any. One whose",
+        "config filters paths ends by saying whether it checks only the paths it names, whether it skips generated",
+        "files, being any of the trees `config/generated-trees.toml` declares, and whether it skips any others.",
+    ];
+    out.push('\n');
+    out.push_str(&wrap("", "", &files.join(" ")));
     Ok(out)
 }
 
@@ -507,8 +524,112 @@ fn rust_check_rule(root: &Path, path: &Path) -> Result<Rule, Error> {
         name: stem.replace('_', "-"),
         description: rust_check_summary(&relative_path(root, path), &fs::read_to_string(path)?)?,
         link: String::default(),
+        files: file_links(root, path, stem)?,
+        exceptions: String::default(),
         meta: false,
     })
+}
+
+/// The trees a generator owns, as [`GENERATED_TREES`] declares them, each with the configs required to skip it.
+fn generated_trees(root: &Path) -> Result<BTreeMap<String, Vec<String>>, Error> {
+    let declared: toml::Table = toml::from_str(&fs::read_to_string(root.join(GENERATED_TREES))?)?;
+    let trees = declared.get("tree").and_then(toml::Value::as_table);
+    Ok(trees.map_or_default(|named| {
+        let required_in = |tree: &toml::Value| tree.get("required_in").map_or_default(strings);
+        named
+            .iter()
+            .map(|(name, tree)| (name.clone(), required_in(tree)))
+            .collect()
+    }))
+}
+
+/// Say whether a rule skipping the `excluded` paths skips generated files, and whether it skips anything else.
+///
+/// A rule that is `limited` to paths it names says so first, since it passes over every other file as well.
+///
+/// A path is matched to one of the generated `trees` with or without the leading slash some tools anchor it by. Each
+/// tree lists the configs required to skip it, the rest having no files of theirs in it, so the rules of `config` skip
+/// generated files when they skip a whole tree and every one required of them, and some generated files when they
+/// skip less.
+#[must_use]
+pub fn exceptions_note(
+    config: &str,
+    limited: bool,
+    excluded: &[String],
+    trees: &BTreeMap<String, Vec<String>>,
+) -> String {
+    let mut whole = BTreeSet::new();
+    let mut part = false;
+    let mut other = false;
+    for path in excluded.iter().map(|path| path.trim_start_matches('/')) {
+        let found = trees.keys().find_map(|tree| {
+            let inside = path.strip_prefix(tree.as_str())?;
+            (inside.is_empty() || inside.starts_with('/')).then_some((tree, inside))
+        });
+        match found {
+            Some((tree, "" | "/**")) => whole.extend([tree]),
+            Some(_) => part = true,
+            None => other = true,
+        }
+    }
+    let every_required = trees
+        .iter()
+        .filter(|(_, required_in)| required_in.iter().any(|required| required == config))
+        .all(|(tree, _)| whole.contains(tree));
+    let generated = if !whole.is_empty() && every_required {
+        "generated files"
+    } else {
+        "some generated files"
+    };
+    let skipped = match (part || !whole.is_empty(), other) {
+        (true, true) => format!("{generated} and other files"),
+        (true, false) => format!("{generated} only"),
+        (false, true) => "some files".to_owned(),
+        (false, false) => "no files".to_owned(),
+    };
+    if !limited {
+        format!("Skips {skipped}.")
+    } else if excluded.is_empty() {
+        "Checks only the paths it names.".to_owned()
+    } else {
+        format!("Checks only the paths it names, skipping {skipped}.")
+    }
+}
+
+/// The links an entry gives to the rule file at `path` and to each file of cases the rule is tried against.
+fn file_links(root: &Path, path: &Path, rule: &str) -> Result<String, Error> {
+    let mut links = vec![format!("[rule]({})", relative_path(root, path))];
+    for tests in test_files(path, rule)? {
+        links.push(format!("[tests]({})", relative_path(root, &tests)));
+    }
+    Ok(format!("({})", links.join(", ")))
+}
+
+/// The files of cases that `rule`, which the rule file at `path` defines, is tried against.
+///
+/// Each kind of rule keeps them in one place: a policy's `<stem>_test.rego` beside it, a `tests` directory beside the
+/// rules' own holding `<rule>.yaml`, or a `<rules>-tests` directory holding `<stem>.<language>.yaml`.
+fn test_files(path: &Path, rule: &str) -> Result<Vec<PathBuf>, Error> {
+    let dir = path.parent().unwrap_or(path);
+    let stem = path.file_stem().and_then(|found| found.to_str()).unwrap_or_default();
+    let mut found = vec![
+        dir.join(format!("{stem}_test.rego")),
+        dir.with_file_name("tests").join(format!("{rule}.yaml")),
+    ];
+    found.retain(|candidate| candidate.is_file());
+    let mut cases = dir.as_os_str().to_owned();
+    cases.push("-tests");
+    if Path::new(&cases).is_dir() {
+        let prefix = format!("{stem}.");
+        for entry in fs::read_dir(&cases)? {
+            let case = entry?;
+            if case.file_name().to_string_lossy().starts_with(&prefix) {
+                found.push(case.path());
+            }
+        }
+    }
+    found.sort();
+    Ok(found)
 }
 
 /// Fail unless a rule's description field is present and non-empty.
@@ -534,9 +655,12 @@ pub fn wrap(first: &str, rest: &str, text: &str) -> String {
         let needed = line.len().saturating_add(1).saturating_add(word.len());
         if !empty && needed > WIDTH {
             // A continuation line must not open with a Markdown block marker, or it starts a new list item, quote or
-            // heading; the word before it moves down too so the marker is never first.
+            // heading; the word before it moves down too so the marker is never first. The word before also moves down
+            // when the two are the whole of one code span, so a search for a two-word name finds it on one line.
             let carried = match line.rsplit_once(' ') {
-                Some((head, last)) if starts_block(word) && head.len() > prefix_len => {
+                Some((head, last))
+                    if (starts_block(word) || (half_span(last) && half_span(word))) && head.len() > prefix_len =>
+                {
                     let last = last.to_owned();
                     line.truncate(head.len());
                     last
@@ -559,6 +683,11 @@ pub fn wrap(first: &str, rest: &str, text: &str) -> String {
     out.push_str(line.trim_end());
     out.push('\n');
     out
+}
+
+/// Whether a word opens or closes a code span without doing both, going by its odd number of backticks.
+fn half_span(word: &str) -> bool {
+    !word.matches('`').count().is_multiple_of(2)
 }
 
 /// Whether a word would open a Markdown block -- a list item, quote or heading -- if it began a line.
@@ -736,10 +865,10 @@ fn reachable(tasks: &[Task], root: &str) -> Result<(BTreeSet<String>, Parents), 
 
 /// Split a shell body into its commands, each a list of words with the shell's quoting removed.
 ///
-/// Commands end at an unquoted newline, `;`, `|`, `||` or `&&`. A `$(...)` substitution stays one word, operators and
-/// all, so it can be searched as a command of its own, and a `#` that starts a word comments out the rest of the line.
-/// The pattern of each `case` arm, which follows the `case ... in` header or the `;;` ending the arm before, is
-/// dropped.
+/// Commands end at an unquoted newline, `;`, `|`, `||` or `&&`. A `$(...)` substitution stays one word, operators
+/// and all, so it can be searched as a command of its own, and a `#` that starts a word comments out the rest of the
+/// line. The pattern of each `case` arm, which follows the `case ... in` header or the `;;` ending the arm before,
+/// is dropped.
 fn commands(body: &str) -> Vec<Vec<String>> {
     let mut commands = Vec::new();
     let mut words = Vec::new();
@@ -828,8 +957,8 @@ fn separate(
 
 /// Whether the words so far are a `case ... in` header, with `case` in command position.
 ///
-/// Only the shell words that introduce a command, or `time`, may precede `case`; after any other word, such as
-/// `echo case x in`, it is an ordinary argument.
+/// Only the shell words that introduce a command, or `time`, may precede `case`; after any other word, such as `echo
+/// case x in`, it is an ordinary argument.
 #[expect(
     clippy::single_call_fn,
     reason = "distinct step of `separate`; kept separate to hold its complexity down"
@@ -1166,7 +1295,7 @@ fn policy(root: &Path, file: &Path, stem: &str) -> Result<(String, usize, usize)
     let meta = rego_is_meta(&source)?;
     let meta_rules = if meta { summaries.len() } else { 0 };
     Ok((
-        render_policy(root, file, stem, &summaries, meta),
+        render_policy(stem, &file_links(root, file, stem)?, &summaries, meta),
         summaries.len(),
         meta_rules,
     ))
@@ -1180,6 +1309,11 @@ fn policy(root: &Path, file: &Path, stem: &str) -> Result<(String, usize, usize)
 /// recursively. A section with none renders nothing.
 fn section_rules(root: &Path, entries: &[Check<'_>]) -> Result<SectionRules, Error> {
     let files = section_rule_files(root, entries)?;
+    let trees = if files.is_empty() {
+        BTreeMap::new()
+    } else {
+        generated_trees(root)?
+    };
     let mut listed = Vec::new();
     let mut policies = String::default();
     let mut policy_rules = 0_usize;
@@ -1192,13 +1326,13 @@ fn section_rules(root: &Path, entries: &[Check<'_>]) -> Result<SectionRules, Err
             policy_rules = policy_rules.saturating_add(rules);
             meta_policy_rules = meta_policy_rules.saturating_add(meta_rules);
         } else if let Some(stem) = name.strip_suffix(".schema.json") {
-            listed.push(schema_rule(file, stem)?);
+            listed.push(schema_rule(root, file, stem, &trees)?);
         } else if has_extension(file, "toml") {
             listed.extend(lint_rules(file)?);
         } else if has_extension(file, "rs") {
             listed.push(rust_check_rule(root, file)?);
         } else {
-            listed.extend(yaml_rules(file)?);
+            listed.extend(yaml_rules(root, file, &trees)?);
         }
     }
     listed.sort_by(|left, right| left.name.cmp(&right.name));
@@ -1350,6 +1484,8 @@ fn lint_rules(path: &Path) -> Result<Vec<Rule>, Error> {
                 name,
                 description,
                 link,
+                files: String::default(),
+                exceptions: String::default(),
                 meta: false,
             });
         }
@@ -1381,8 +1517,26 @@ fn yaml_documents(path: &Path) -> Result<Vec<serde_yaml::Value>, Error> {
     Ok(documents)
 }
 
+/// Whether a YAML rule names the paths it is limited to, and the paths it leaves out.
+///
+/// One kind of rule lists them under its own `files` and `ignores`, the other under `paths.include` and
+/// `paths.exclude`.
+fn path_filters(rule: &serde_yaml::Value) -> (bool, Vec<String>) {
+    let nested = |key: &str| rule.get("paths")?.get(key);
+    let limited = rule.get("files").or_else(|| nested("include")).is_some();
+    let excluded = [rule.get("ignores"), nested("exclude")]
+        .into_iter()
+        .flatten()
+        .filter_map(serde_yaml::Value::as_sequence)
+        .flatten()
+        .filter_map(serde_yaml::Value::as_str)
+        .map(str::to_owned)
+        .collect();
+    (limited, excluded)
+}
+
 /// The rules one YAML rule file defines: each document that is a rule, or each entry of a `rules:` list.
-fn yaml_rules(path: &Path) -> Result<Vec<Rule>, Error> {
+fn yaml_rules(root: &Path, path: &Path, trees: &BTreeMap<String, Vec<String>>) -> Result<Vec<Rule>, Error> {
     let mut rules = Vec::new();
     for document in yaml_documents(path)? {
         let entries = document
@@ -1404,10 +1558,13 @@ fn yaml_rules(path: &Path) -> Result<Vec<Rule>, Error> {
                 .and_then(|metadata| metadata.get("meta"))
                 .and_then(serde_yaml::Value::as_bool)
                 .unwrap_or_default();
+            let (limited, excluded) = path_filters(entry);
             let rule = Rule {
                 name: field("id"),
                 description: field("message"),
                 link: String::default(),
+                files: file_links(root, path, &field("id"))?,
+                exceptions: exceptions_note(&relative_path(root, path), limited, &excluded, trees),
                 meta,
             };
             described(path, &rule.name, "message", &rule.description)?;
@@ -1417,8 +1574,35 @@ fn yaml_rules(path: &Path) -> Result<Vec<Rule>, Error> {
     Ok(rules)
 }
 
+/// What the `[[rule]]`s of [`SCHEMA_CONFIG`] applying the schema at `path` leave out.
+///
+/// It is empty for a schema none of them applies, since the task running that one picks its files.
+fn schema_exceptions(root: &Path, path: &Path, trees: &BTreeMap<String, Vec<String>>) -> Result<String, Error> {
+    let config: toml::Table = toml::from_str(&fs::read_to_string(root.join(SCHEMA_CONFIG))?)?;
+    let schema = relative_path(root, path);
+    let rules = config.get("rule").and_then(toml::Value::as_array);
+    let applying: Vec<&toml::Value> = rules
+        .into_iter()
+        .flatten()
+        .filter(|rule| {
+            let applied = rule.get("schema").and_then(|applied| applied.get("path"));
+            applied.and_then(toml::Value::as_str) == Some(schema.as_str())
+        })
+        .collect();
+    if applying.is_empty() {
+        return Ok(String::default());
+    }
+    let limited = applying.iter().all(|rule| rule.get("include").is_some());
+    let excluded: Vec<String> = applying
+        .iter()
+        .filter_map(|rule| rule.get("exclude"))
+        .flat_map(strings)
+        .collect();
+    Ok(exceptions_note(&schema, limited, &excluded, trees))
+}
+
 /// One schema rule: the schema's file stem, with its `title` and `description`.
-fn schema_rule(path: &Path, stem: &str) -> Result<Rule, Error> {
+fn schema_rule(root: &Path, path: &Path, stem: &str, trees: &BTreeMap<String, Vec<String>>) -> Result<Rule, Error> {
     let schema: serde_json::Value = serde_json::from_str(&fs::read_to_string(path)?)?;
     let field = |key: &str| {
         schema
@@ -1433,18 +1617,19 @@ fn schema_rule(path: &Path, stem: &str) -> Result<Rule, Error> {
         name: stem.to_owned(),
         description: format!("{}: {}", field("title"), field("description")),
         link: String::default(),
+        files: file_links(root, path, stem)?,
+        exceptions: schema_exceptions(root, path, trees)?,
         meta: false,
     })
 }
 
 /// One policy file, followed by the summary of each of its rules; nothing for a file with no rules.
-fn render_policy(root: &Path, path: &Path, stem: &str, summaries: &[String], meta: bool) -> String {
+fn render_policy(stem: &str, files: &str, summaries: &[String], meta: bool) -> String {
     if summaries.is_empty() {
         return String::default();
     }
-    let relative = relative_path(root, path);
     let marker = if meta { " (meta)" } else { "" };
-    let mut out = wrap("- ", "  ", &format!("`{stem}`{marker} (`{relative}`):"));
+    let mut out = wrap("- ", "  ", &format!("`{stem}`{marker} {files}:"));
     for summary in summaries {
         out.push_str(&wrap("  - ", "    ", summary));
     }
@@ -1478,6 +1663,8 @@ fn relative_path(root: &Path, path: &Path) -> String {
 
 /// Render a rule list, one bullet per rule, its description flattened onto wrapped lines.
 ///
+/// The rule's `files` links come before the description, and what the rule leaves out after it.
+///
 /// A rule with a documentation page links to it through a reference labelled by [`link_label`], its URL defined after
 /// the list, so a long lint name and its URL never have to share one line.
 fn render_rules(rules: &[Rule]) -> Result<String, Error> {
@@ -1500,7 +1687,18 @@ fn render_rules(rules: &[Rule]) -> Result<String, Error> {
         if rule.meta {
             shown.push_str(" (meta)");
         }
-        out.push_str(&wrap("- ", "  ", &format!("{shown} -- {}", rule.description)));
+        if !rule.files.is_empty() {
+            write!(shown, " {}", rule.files)?;
+        }
+        let description = rule.description.trim_end();
+        write!(shown, " -- {description}")?;
+        if !rule.exceptions.is_empty() {
+            if !description.ends_with(['.', '!', '?']) {
+                shown.push('.');
+            }
+            write!(shown, " {}", rule.exceptions)?;
+        }
+        out.push_str(&wrap("- ", "  ", &shown));
     }
     if !references.is_empty() {
         out.push('\n');

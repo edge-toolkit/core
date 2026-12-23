@@ -17,9 +17,7 @@ extension type WsClient._(JSObject _) implements JSObject {
   external factory WsClient(WsClientConfig config);
   external void connect();
   external void disconnect();
-  // ignore: non_constant_identifier_names
   external String get_state();
-  // ignore: non_constant_identifier_names
   external String get_agent_id();
 }
 
@@ -56,18 +54,14 @@ String get wsUrl {
   return '$proto//$locationHost/ws';
 }
 
-Future<void> sleep(int ms) {
-  final c = Completer<void>();
-  Timer(Duration(milliseconds: ms), c.complete);
-  return c.future;
-}
+Future<void> sleep(int ms) => Future<void>.delayed(Duration(milliseconds: ms));
 
 Future<void> waitForConnected(WsClient client) async {
   for (var i = 0; i < 100; i++) {
     if (client.get_state() == 'connected') return;
     await sleep(100);
   }
-  throw Exception('Timeout waiting for WebSocket connection');
+  throw TimeoutException('Timeout waiting for WebSocket connection');
 }
 
 Future<String> waitForAgentId(WsClient client) async {
@@ -76,7 +70,7 @@ Future<String> waitForAgentId(WsClient client) async {
     if (id.isNotEmpty) return id;
     await sleep(100);
   }
-  throw Exception('Timeout waiting for agent_id');
+  throw TimeoutException('Timeout waiting for agent_id');
 }
 
 Future<void> run() async {
@@ -94,7 +88,7 @@ Future<void> run() async {
 
   const filename = 'test_data.txt';
   final content =
-      'Hello from dart-data1 at ${DateTime.now().toIso8601String()}!';
+      'Hello from dart-data1 at ${DateTime.now().toUtc().toIso8601String()}!';
 
   log('storing data to /storage/$agentId/$filename');
   await rest.storage.putFile(
@@ -116,7 +110,7 @@ Future<void> run() async {
     log(
       'VERIFICATION FAILURE - data mismatch!\nSent: $content\nGot: $retrievedContent',
     );
-    throw Exception('Data mismatch');
+    throw StateError('Data mismatch');
   }
 
   await sleep(2000);

@@ -1,0 +1,167 @@
+id: dart-process-exit-code-checked
+valid:
+  - |
+    Future<String> sdk() async {
+      final found = await Process.run('xcrun', ['--show-sdk-path']);
+      if (found.exitCode != 0) {
+        throw ProcessException('xcrun', const [], '${found.stderr}', found.exitCode);
+      }
+      return found.stdout as String;
+    }
+  # Read straight off the call.
+  - |
+    Future<bool> installed() async => (await Process.run('xcrun', ['--find', 'clang'])).exitCode == 0;
+  # Assigned to a variable declared earlier.
+  - |
+    Future<void> build() async {
+      late ProcessResult built;
+      built = await Process.run('cargo', ['build']);
+      if (built.exitCode != 0) {
+        throw ProcessException('cargo', ['build'], '${built.stderr}', built.exitCode);
+      }
+    }
+  # Assigned to a field.
+  - |
+    class Tool {
+      void run() {
+        this.result = Process.runSync('tool', []);
+        if (this.result.exitCode != 0) stop();
+      }
+    }
+  # Assigned to another object's field, however deep.
+  - |
+    void run() {
+      state.result = Process.runSync('tool', []);
+      if (state.result.exitCode != 0) stop();
+    }
+  - |
+    void run() {
+      app.state.result = Process.runSync('tool', []);
+      if (app.state.result.exitCode != 0) stop();
+    }
+  # Through an import prefix.
+  - |
+    bool run() => io.Process.runSync('tool', []).exitCode == 0;
+  # A result that may be null, read with an assertion or a null-aware access.
+  - |
+    void run() {
+      ProcessResult? result;
+      result = Process.runSync('tool', []);
+      if (result!.exitCode != 0) stop();
+    }
+  - |
+    void run() {
+      result = Process.runSync('tool', []);
+      if (result?.exitCode != 0) stop();
+    }
+  - |
+    void run() {
+      this.result = Process.runSync('tool', []);
+      if (this.result!.exitCode != 0) stop();
+    }
+  - |
+    void run() {
+      this.result = Process.runSync('tool', []);
+      if (this.result?.exitCode != 0) stop();
+    }
+  - |
+    void run() {
+      state.result = Process.runSync('tool', []);
+      if (state.result!.exitCode != 0) stop();
+    }
+  - |
+    void run() {
+      state.result = Process.runSync('tool', []);
+      if (state.result?.exitCode != 0) stop();
+    }
+  # The result comes back through another call.
+  - |
+    Future<void> build() async {
+      final built = await Process.run('cargo', ['build']).timeout(limit);
+      if (built.exitCode != 0) stop();
+    }
+  - |
+    Future<void> build() async {
+      final built = await retry(() => Process.run('cargo', ['build']));
+      if (built.exitCode != 0) stop();
+    }
+  # One program's checked output is an argument of the next.
+  - |
+    void run() {
+      final inner = Process.runSync('inner', []);
+      if (inner.exitCode != 0) stop();
+      print(Process.runSync('outer', [inner.stdout as String]).exitCode);
+    }
+  # Another class's method of the same name.
+  - |
+    Future<void> work() async {
+      await Runner.run('job');
+    }
+invalid:
+  - |
+    Future<String> sdk() async {
+      final found = await Process.run('xcrun', ['--show-sdk-path']);
+      return found.stdout as String;
+    }
+  - |
+    String sdk() => Process.runSync('xcrun', ['--show-sdk-path']).stdout as String;
+  # Only the other program's exit code is read.
+  - |
+    Future<void> build() async {
+      final built = await Process.run('cargo', ['build']);
+      final copied = await Process.run('cp', ['a', 'b']);
+      print('${built.exitCode} ${copied.stdout}');
+    }
+  # Assigned to a field whose exit code is never read, though another field's is.
+  - |
+    class Tool {
+      void run() {
+        this.result = Process.runSync('tool', []);
+        print('${this.result.stdout} ${this.last.exitCode}');
+      }
+    }
+  # The exit code read is that of a field the variable shadows.
+  - |
+    class Tool {
+      void run() {
+        final result = Process.runSync('tool', []);
+        print('${result.stdout} ${this.result.exitCode}');
+      }
+    }
+  # Another object's field of the same name.
+  - |
+    void run() {
+      state.result = Process.runSync('tool', []);
+      print(last.result.exitCode);
+    }
+  # Through an import prefix.
+  - |
+    String run() => io.Process.runSync('tool', []).stdout as String;
+  # Only the exit code of the program it is an argument of is read, straight off or from a variable.
+  - |
+    void run() {
+      print(Process.runSync('outer', [Process.runSync('inner', []).stdout as String]).exitCode);
+    }
+  - |
+    void run() {
+      final outer = Process.runSync('outer', [Process.runSync('inner', []).stdout as String]);
+      if (outer.exitCode != 0) stop();
+    }
+  # A result that may be null, whose output alone is read.
+  - |
+    void run() {
+      this.result = Process.runSync('tool', []);
+      print('${this.result!.stdout} ${this.last?.exitCode}');
+    }
+  - |
+    void run() {
+      state.result = Process.runSync('tool', []);
+      print('${state.result?.stdout} ${last.result!.exitCode}');
+    }
+  # The result is dropped beside one that is checked.
+  - |
+    Future<void> build() async {
+      await Process.run('cp', ['a', 'b']);
+      final built = await Process.run('cargo', ['build']);
+      print(built.exitCode);
+    }

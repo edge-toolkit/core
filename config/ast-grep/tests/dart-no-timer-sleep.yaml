@@ -1,0 +1,51 @@
+id: dart-no-timer-sleep
+valid:
+  - |
+    Future<void> sleep(int ms) => Future<void>.delayed(Duration(milliseconds: ms));
+  # A timer that is kept, to be cancelled.
+  - |
+    void wait() {
+      final expiry = Timer(limit, done.complete);
+      stop.then((_) => expiry.cancel());
+    }
+  # A timer that does other work.
+  - |
+    void later() {
+      Timer(limit, refresh);
+    }
+  - |
+    void later() {
+      Timer(limit, () {
+        refresh();
+        done.complete();
+      });
+    }
+invalid:
+  # A callback with a body.
+  - |
+    Future<void> sleep(Duration time) {
+      final done = Completer<void>();
+      Timer(time, () {
+        done.complete();
+      });
+      return done.future;
+    }
+  # With an explicit `new`.
+  - |
+    Future<void> sleep(Duration time) {
+      final done = Completer<void>();
+      new Timer(time, done.complete);
+      return done.future;
+    }
+  - |
+    Future<void> sleep(int ms) {
+      final done = Completer<void>();
+      Timer(Duration(milliseconds: ms), done.complete);
+      return done.future;
+    }
+  - |
+    Future<void> sleep(Duration time) {
+      final done = Completer<void>();
+      Timer(time, () => done.complete());
+      return done.future;
+    }

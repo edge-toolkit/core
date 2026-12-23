@@ -1,0 +1,18 @@
+id: dart-ignore-for-file
+language: dart
+severity: error
+# Check-only: the fix is a comment on each line that needs one, which the file-wide comment does not name.
+message: |
+  An `ignore_for_file` comment silences a lint for the whole file, including code added to it later, so in hand-written
+  Dart only tests may carry one. Fix the finding, or put `// ignore: <lint>` with its reason on the one line that needs
+  it.
+rule:
+  kind: comment
+  regex: '^//[ \t]*ignore_for_file[ \t]*:'
+ignores:
+  # Test directories, the helpers beside the tests included.
+  - "**/integration_test/**"
+  - "**/test/**"
+  # Generated clients whose generators write the comment into the files they emit.
+  - generated/dart-rest/lib/**
+  - generated/dart-ws/lib/ws_messages.dart

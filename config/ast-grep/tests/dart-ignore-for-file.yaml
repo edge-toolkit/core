@@ -1,0 +1,27 @@
+id: dart-ignore-for-file
+valid:
+  # The one-line form.
+  - |
+    // ignore: avoid_print
+    void main() => print('one line');
+  # The comment's text inside a string.
+  - |
+    const prose = '// ignore_for_file: named in text';
+  # Prose that names the comment.
+  - |
+    // Explains what an ignore_for_file: comment does.
+    void main() {}
+invalid:
+  - |
+    // ignore_for_file: avoid_print
+    void main() {}
+  # No space after the slashes, and several lints.
+  - |
+    //ignore_for_file: avoid_print, unused_import
+    void main() {}
+  # Below the top of the file.
+  - |
+    import 'dart:io';
+
+    // ignore_for_file: avoid_print
+    void main() {}

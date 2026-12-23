@@ -10,6 +10,9 @@ import 'dart:io';
 import 'package:code_assets/code_assets.dart';
 import 'package:hooks/hooks.dart';
 
+/// A space between two paths in cargo's dep-info, rather than one escaped as part of a path.
+final RegExp _pathSeparator = RegExp(r'(?<!\\) ');
+
 /// The Rust target triple for the platform the app is being built for, or `null` where the bridge is not built yet.
 ///
 /// [iosSdk] is the SDK an iOS build is for, telling a device from the Simulator; other platforms leave it out.
@@ -49,8 +52,9 @@ Map<String, String> androidEnvironment(Uri compiler, String target, int api) {
   };
 }
 
-/// The manifests that decide how the bridge is built, relative to the repository root; cargo's dep-info names every
-/// source file, but not these.
+/// The manifests that decide how the bridge is built, relative to the repository root.
+///
+/// Cargo's dep-info names every source file, but not these.
 const List<String> _manifests = [
   'Cargo.toml',
   'Cargo.lock',
@@ -88,7 +92,7 @@ List<Uri> depInfoInputs(String depInfo) {
   final firstRule = depInfo.split('\n').first;
   final inputs = firstRule.substring(firstRule.indexOf(': ') + 2);
   return inputs
-      .split(RegExp(r'(?<!\\) '))
+      .split(_pathSeparator)
       .where((path) => path.isNotEmpty)
       .map((path) => Uri.file(path.replaceAll(r'\ ', ' ')))
       .toList();
@@ -103,7 +107,16 @@ Future<Map<String, String>> _appleEnvironment(
   String deploymentVariable,
   AppleVersion version,
 ) async {
-  final path = await Process.run('xcrun', ['--sdk', sdk, '--show-sdk-path']);
+  final arguments = ['--sdk', sdk, '--show-sdk-path'];
+  final path = await Process.run('xcrun', arguments);
+  if (path.exitCode != 0) {
+    throw ProcessException(
+      'xcrun',
+      arguments,
+      'finding the $sdk SDK failed:\n${path.stderr}',
+      path.exitCode,
+    );
+  }
   return {
     'SDKROOT': (path.stdout as String).trim(),
     deploymentVariable: '${version.major}.${version.minor}',
@@ -151,23 +164,27 @@ void main(List<String> args) async {
     final (:profile, :directory) = cargoProfile(
       input.userDefines['cargo_profile'],
     );
+    final arguments = [
+      'build',
+      '--package',
+      'et-int-app-native',
+      '--target',
+      target,
+      '--profile',
+      profile,
+    ];
     final cargo = await Process.run(
       'cargo',
-      [
-        'build',
-        '--package',
-        'et-int-app-native',
-        '--target',
-        target,
-        '--profile',
-        profile,
-      ],
+      arguments,
       workingDirectory: root.toFilePath(),
       environment: await _cargoEnvironment(code, target),
     );
     if (cargo.exitCode != 0) {
-      throw Exception(
+      throw ProcessException(
+        'cargo',
+        arguments,
         'cargo build of et-int-app-native failed:\n${cargo.stdout}\n${cargo.stderr}',
+        cargo.exitCode,
       );
     }
     final built = root.resolve('target/$target/$directory/');

@@ -1,0 +1,43 @@
+id: dart-no-bare-exception
+valid:
+  - |
+    void connect() {
+      throw TimeoutException('waiting for the hub');
+    }
+  # A type of the package's own.
+  - |
+    void connect() => throw HubException('refused');
+  # Catching one is not throwing one.
+  - |
+    void connect() {
+      try {
+        open();
+      } on Exception {
+        close();
+      }
+    }
+  # The thrown value is made from one.
+  - |
+    void connect() => throw (Exception('no hub')) == found;
+  - |
+    void connect() => throw HubException(Exception('no hub'));
+invalid:
+  - |
+    void connect() {
+      throw Exception('waiting for the hub');
+    }
+  # In parentheses.
+  - |
+    void connect() => throw (Exception('no hub'));
+  - |
+    void connect() => throw ((new Exception('no hub')));
+  # As a constant.
+  - |
+    void connect() => throw const Exception('no hub');
+  - |
+    void connect() => throw (const Exception('no hub'));
+  # As an expression.
+  - |
+    final hub = found ?? (throw Exception('no hub'));
+  - |
+    void connect() => throw Exception('no hub');

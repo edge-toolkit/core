@@ -83,8 +83,10 @@ final class PlatformHost implements AppHost {
         PlatformHost(agentId: agentId, ble: shared.lease(), hubUrl: hubUrl);
   }
 
-  /// Android has no settings link url_launcher can open, so it asks again, or asks the system to switch the radio
-  /// on; elsewhere the settings page that can help is opened.
+  /// Opens the settings page that can help, except on Android.
+  ///
+  /// Android has no settings link url_launcher can open, so there it asks again, or asks the system to switch the radio
+  /// on.
   @override
   Future<void> fixAccess(RadioKind radio, SourceAccess access) async {
     if (platform == HostPlatform.android) {

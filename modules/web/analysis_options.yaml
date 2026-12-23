@@ -1,0 +1,3 @@
+# The lints for every Dart module under this directory.
+# The analyzer finds this file by searching upwards from each module, so a new module needs no options file.
+include: ../../config/dart-analysis-options.yaml

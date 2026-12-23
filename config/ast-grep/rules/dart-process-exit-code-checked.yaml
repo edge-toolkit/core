@@ -1,0 +1,119 @@
+id: dart-process-exit-code-checked
+language: dart
+severity: error
+# Check-only: what to do about a failure depends on the caller.
+message: |
+  `Process.run` completes normally when the program fails, so a caller that never reads `exitCode` carries on with
+  whatever the program printed before it failed. Check it, and throw a `ProcessException` holding `stderr` when it is
+  not zero.
+utils:
+  runs-process:
+    kind: call_expression
+    has:
+      field: function
+      regex: '^(\w+\.)?Process\.run(Sync)?$'
+  # Where to stop looking for what becomes of a call's result.
+  # Beyond another process's arguments, the result in hand is that process's.
+  result-ends:
+    any:
+      - kind: function_body
+      - kind: arguments
+        inside:
+          matches: runs-process
+rule:
+  matches: runs-process
+  not:
+    any:
+      # Read straight off the call.
+      - inside:
+          stopBy:
+            matches: result-ends
+          any:
+            - kind: member_expression
+            - kind: null_aware_member_expression
+          has:
+            field: property
+            regex: ^exitCode$
+      # Read back from where this call's result was put, named in full the same way both times.
+      # Another program's exit code says nothing about this one, nor does a field's about a variable of its name.
+      - all:
+          - inside:
+              stopBy:
+                matches: result-ends
+              any:
+                - kind: initialized_variable_declaration
+                  has:
+                    field: name
+                    kind: identifier
+                    pattern: $RESULT
+                - kind: assignment_expression
+                  has:
+                    field: left
+                    pattern:
+                      context: "$NAME() { $RESULT = 0; }"
+                      selector: assignable_expression
+          - inside:
+              stopBy: end
+              kind: function_body
+              has:
+                stopBy: end
+                any:
+                  - pattern:
+                      context: $NAME() => $RESULT.exitCode;
+                      selector: member_expression
+                  - pattern:
+                      context: $NAME() => $RESULT!.exitCode;
+                      selector: member_expression
+                  - pattern:
+                      context: $NAME() => $RESULT?.exitCode;
+                      selector: null_aware_member_expression
+      - all:
+          - inside:
+              stopBy:
+                matches: result-ends
+              kind: assignment_expression
+              has:
+                field: left
+                pattern:
+                  context: "$NAME() { this.$RESULT = 0; }"
+                  selector: assignable_expression
+          - inside:
+              stopBy: end
+              kind: function_body
+              has:
+                stopBy: end
+                any:
+                  - pattern:
+                      context: $NAME() => this.$RESULT.exitCode;
+                      selector: member_expression
+                  - pattern:
+                      context: $NAME() => this.$RESULT!.exitCode;
+                      selector: member_expression
+                  - pattern:
+                      context: $NAME() => this.$RESULT?.exitCode;
+                      selector: null_aware_member_expression
+      - all:
+          - inside:
+              stopBy:
+                matches: result-ends
+              kind: assignment_expression
+              has:
+                field: left
+                pattern:
+                  context: "$NAME() { $OWNER.$RESULT = 0; }"
+                  selector: assignable_expression
+          - inside:
+              stopBy: end
+              kind: function_body
+              has:
+                stopBy: end
+                any:
+                  - pattern:
+                      context: $NAME() => $OWNER.$RESULT.exitCode;
+                      selector: member_expression
+                  - pattern:
+                      context: $NAME() => $OWNER.$RESULT!.exitCode;
+                      selector: member_expression
+                  - pattern:
+                      context: $NAME() => $OWNER.$RESULT?.exitCode;
+                      selector: null_aware_member_expression

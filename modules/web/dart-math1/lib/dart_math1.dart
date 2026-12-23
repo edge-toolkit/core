@@ -17,11 +17,8 @@ extension type WsClient._(JSObject _) implements JSObject {
   external factory WsClient(WsClientConfig config);
   external void connect();
   external void disconnect();
-  // ignore: non_constant_identifier_names
   external String get_state();
-  // ignore: non_constant_identifier_names
   external String get_agent_id();
-  // ignore: non_constant_identifier_names
   external void set_on_message(JSFunction callback);
 }
 
@@ -58,11 +55,7 @@ String get wsUrl {
   return '$proto//$locationHost/ws';
 }
 
-Future<void> sleep(int ms) {
-  final c = Completer<void>();
-  Timer(Duration(milliseconds: ms), c.complete);
-  return c.future;
-}
+Future<void> sleep(int ms) => Future<void>.delayed(Duration(milliseconds: ms));
 
 Future<T> waitFor<T>(String what, T? Function() ready) async {
   for (var i = 0; i < 100; i++) {
@@ -70,11 +63,8 @@ Future<T> waitFor<T>(String what, T? Function() ready) async {
     if (value != null) return value;
     await sleep(100);
   }
-  throw Exception('Timeout waiting for $what');
+  throw TimeoutException('Timeout waiting for $what');
 }
-
-/// The broadcast pointer naming the storage bucket + filename of the input JSON.
-({String bucket, String filename})? inputPointer;
 
 /// One path segment of a storage URL, with no separator or traversal syntax.
 ///
@@ -83,7 +73,8 @@ Future<T> waitFor<T>(String what, T? Function() ready) async {
 /// to the same shape, so every math1 twin shares one trust model.
 final _safeSegment = RegExp(r'^[A-Za-z0-9][A-Za-z0-9._-]*$');
 
-void captureInputPointer(String frame) {
+/// The storage bucket and filename of the input JSON that [frame] names, or `null` when it is some other relayed frame.
+({String bucket, String filename})? inputPointerIn(String frame) {
   try {
     final msg = jsonDecode(frame);
     if (msg is Map<String, dynamic> &&
@@ -92,14 +83,15 @@ void captureInputPointer(String frame) {
         msg['filename'] is String &&
         _safeSegment.hasMatch(msg['bucket'] as String) &&
         _safeSegment.hasMatch(msg['filename'] as String)) {
-      inputPointer = (
+      return (
         bucket: msg['bucket'] as String,
         filename: msg['filename'] as String,
       );
     }
   } on FormatException {
-    // Not JSON -- some other relayed frame; ignore.
+    // Not JSON, so not a pointer.
   }
+  return null;
 }
 
 /// Runs the FedAvg simulation on the fetched input and returns the final global [weight, bias].
@@ -157,11 +149,12 @@ List<double> fedAvg(Map<String, dynamic> input) {
 Future<void> run() async {
   log('entered run()');
 
+  ({String bucket, String filename})? inputPointer;
   final client = WsClient(WsClientConfig(wsUrl));
   client.set_on_message(
     ((JSAny? frame) {
       final text = frame.dartify();
-      if (text is String) captureInputPointer(text);
+      if (text is String) inputPointer = inputPointerIn(text) ?? inputPointer;
     }).toJS,
   );
   client.connect();
@@ -187,7 +180,10 @@ Future<void> run() async {
     agentId: pointer.bucket,
     filename: pointer.filename,
   );
-  final input = jsonDecode(utf8.decode(inputBytes)) as Map<String, dynamic>;
+  final Object? input = jsonDecode(utf8.decode(inputBytes));
+  if (input is! Map<String, dynamic>) {
+    throw const FormatException('the math1 input is not a JSON object');
+  }
 
   final clientCount = (input['clients'] as List).length;
   log(

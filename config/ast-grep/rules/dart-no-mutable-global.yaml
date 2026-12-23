@@ -1,0 +1,16 @@
+id: dart-no-mutable-global
+language: dart
+severity: error
+# Check-only: where the state belongs depends on who uses it.
+message: |
+  A top-level variable that can be reassigned is shared by every caller and outlives each of them, so one run or test
+  sees what the last one left behind. Make it `final` or `const`, or move it into the function or class that uses it.
+rule:
+  kind: top_level_variable_declaration
+  # A `final` or `const` declaration holds its names in a list of another kind.
+  has:
+    kind: initialized_identifier_list
+  # Except a `late final` one, which can be set only once.
+  not:
+    has:
+      regex: ^final$

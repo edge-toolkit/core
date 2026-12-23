@@ -1,0 +1,31 @@
+id: dart-no-json-cast
+language: dart
+severity: error
+# Check-only: what to do with JSON of another shape depends on the caller.
+message: |
+  Casting decoded JSON throws a `TypeError` when the text is valid JSON of another shape, and neither
+  `on FormatException` nor `on Exception` catches one. Test the shape with `is` or a pattern instead, and throw a
+  `FormatException` when it does not fit.
+utils:
+  # The decoded value or an element of it, in parentheses or not, but nothing computed from it.
+  decoded-json:
+    any:
+      - kind: call_expression
+        has:
+          field: function
+          regex: '^(jsonDecode|json\.decode)$'
+      - kind: parenthesized_expression
+        has:
+          matches: decoded-json
+      - kind: index_expression
+        has:
+          field: object
+          matches: decoded-json
+rule:
+  kind: type_cast_expression
+  has:
+    matches: decoded-json
+ignores:
+  # A test that decodes what it did not expect should fail, and the cast fails it.
+  - "**/integration_test/**"
+  - "**/test/**"

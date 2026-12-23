@@ -33,8 +33,9 @@ final class BleSource implements ObservationSource {
   @override
   Stream<SourceAccess> get accessChanges => _access.stream;
 
-  /// Whether the person has answered the permission prompt in this run of the app, so a missing permission is a
-  /// refusal rather than a question not yet asked.
+  /// Whether the person has answered the permission prompt in this run of the app.
+  ///
+  /// Once they have, a missing permission is a refusal rather than a question not yet asked.
   bool _answered = false;
 
   @override
