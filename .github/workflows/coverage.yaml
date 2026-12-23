@@ -52,7 +52,22 @@ jobs:
           - os: windows-latest
             os_flag: windows
             timeout: 150
+    # The instrumented build, the wasm guests and the browser runs fill the Linux runner's disk.
+    # The runner then cannot write its own diagnostics log, and the job dies during the browser module merge with
+    #
+    #   System.IO.IOException: No space left on device :
+    #   '/home/runner/actions-runner/extracted/_diag/Worker_20261221-031429-utc.log'
+    #
+    # on commit https://github.com/edge-toolkit/core/commit/f55c01a233afc38b4c057ee1628640284f1c2be8 at
+    # https://github.com/edge-toolkit/core/actions/runs/50716271600/job/156498088251, and again with the
+    # free-disk-space step below in place on commit
+    # https://github.com/edge-toolkit/core/commit/64ab3f5f88fd6380948c311e2163317d77e6d14a at
+    # https://github.com/edge-toolkit/core/actions/runs/50814054496/job/156819332497.
+    # Incremental caches are never reused by a one-shot build, and line tables are all the debug info a coverage run
+    # needs, since llvm-cov reads the coverage map and not DWARF. Dropping both is what shrinks every target dir here.
     env:
+      CARGO_INCREMENTAL: "0"
+      CARGO_PROFILE_DEV_DEBUG: line-tables-only
       MISE_ENV: dart,dotnet,java,js,kotlin,python,r,rust,zig,coverage
       ET_TEST_COVERAGE: "true"
     # Windows steps run under busybox-w32 ash, the shell the Windows mise tasks themselves run on.
@@ -77,14 +92,6 @@ jobs:
           persist-credentials: false
 
       # Reclaims the Linux runner's disk before the instrumented build, the wasm guests and the browser runs fill it.
-      # They outgrew it once: the runner could no longer write its own diagnostics log, and the job died during the
-      # browser module merge with
-      #
-      #   System.IO.IOException: No space left on device :
-      #   '/home/runner/actions-runner/extracted/_diag/Worker_20261221-031429-utc.log'
-      #
-      # on commit https://github.com/edge-toolkit/core/commit/f55c01a233afc38b4c057ee1628640284f1c2be8 at
-      # https://github.com/edge-toolkit/core/actions/runs/50716271600/job/156498088251.
       # The image toolchains removed here are unused, since every tool comes from mise. `large-packages` stays: it
       # uninstalls google-chrome-stable and libgl1-mesa-dri, the Chrome and Mesa the browser merges below run on.
       # Swap stays too, as in the free-disk-space composite.
@@ -473,8 +480,8 @@ jobs:
 
   # The app's Flutter packages, which load the opt-in `app` env and none of the language envs the job above needs.
   # `js` is loaded for the flakiness.io uploader alone. The tests run on Flutter's headless tester, faking the native
-  # bridge, which is not built for a Linux host. The Windows lane runs them too, under its own `os_flag`, and then
-  # builds the app itself, bridge included, which no test does. DeepSource's coverage analyzer takes no Dart report.
+  # bridge. Flutter still builds that bridge first on a Windows host, though not on a Linux one, so the Windows lane
+  # takes longer. DeepSource's coverage analyzer takes no Dart report.
   dart:
     runs-on: ${{ matrix.os }}
     timeout-minutes: ${{ matrix.timeout }}
@@ -488,16 +495,12 @@ jobs:
         include:
           - os: ubuntu-latest
             os_flag: linux
-            mise_env: app,js
             timeout: 45
-          # The Windows build compiles with the portable MSVC, whose `msvc` env is loaded from the first install.
-          # That env adds the msvc Rust target, and mise never adds a target to a toolchain already installed.
           - os: windows-latest
             os_flag: windows
-            mise_env: app,js,msvc
-            timeout: 90
+            timeout: 60
     env:
-      MISE_ENV: ${{ matrix.mise_env }}
+      MISE_ENV: app,js
     # Windows steps run under busybox-w32 ash, the shell the Windows mise tasks themselves run on, as in the job above.
     defaults:
       run:
@@ -556,20 +559,6 @@ jobs:
         env:
           LANE: coverage-${{ matrix.os_flag }}
         run: mise run flakiness-upload dart "$LANE" target/app-cov
-
-      # The portable MSVC + Windows SDK the build compiles with, keyed and cached as test.yaml's msvc lane does.
-      - name: Cache portable MSVC
-        if: ${{ !cancelled() && runner.os == 'Windows' }}
-        uses: actions/cache@v6
-        with:
-          path: target/msvc/msvc
-          key: portable-msvc-${{ hashFiles('.mise/config.msvc.toml') }}
-
-      # After the uploads, so a failed build still leaves the coverage reported.
-      - name: Build the app for Windows
-        if: ${{ !cancelled() && runner.os == 'Windows' }}
-        timeout-minutes: 40
-        run: mise run app-build-windows
 
   # Separate from the coverage job so only this one holds the Pages write permissions.
   # `needs` waits on every matrix lane, and the artifact exists only when the Linux lane got through the steps above.

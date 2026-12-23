@@ -76,7 +76,7 @@ pub fn render_company_ids(yaml: &str) -> Result<String, Error> {
         writeln!(out, "{line}")?;
     }
     for (value, name) in &companies {
-        let literal = format!("'{}',", dart_string_body(name)?);
+        let literal = format!("{},", dart_string(name)?);
         let entry = format!("  0x{value:04X}: {literal}");
         let wrapped = format!("      {literal}");
         if entry.len() > DART_PAGE_WIDTH && wrapped.len() <= DART_PAGE_WIDTH {
@@ -89,22 +89,35 @@ pub fn render_company_ids(yaml: &str) -> Result<String, Error> {
     Ok(out)
 }
 
-/// The body of a single-quoted Dart string literal holding `text`, in ASCII.
+/// The Dart string literal holding `text`, in ASCII.
+///
+/// It is single-quoted, or double-quoted where that saves escaping an apostrophe, as the app's lints ask.
 #[expect(
     clippy::single_call_fn,
     reason = "the escaping rules of a Dart string, kept apart from the table's layout"
 )]
-fn dart_string_body(text: &str) -> Result<String, Error> {
-    let mut body = String::with_capacity(text.len());
+fn dart_string(text: &str) -> Result<String, Error> {
+    let quote = if text.contains('\'') && !text.contains('"') {
+        '"'
+    } else {
+        '\''
+    };
+    let mut literal = String::with_capacity(text.len());
+    literal.push(quote);
     for character in text.chars() {
         match character {
-            '\\' | '\'' | '$' => {
-                body.push('\\');
-                body.push(character);
+            '\\' | '$' => {
+                literal.push('\\');
+                literal.push(character);
             }
-            ' '..='~' => body.push(character),
-            _ => write!(body, "\\u{{{:X}}}", u32::from(character))?,
+            _ if character == quote => {
+                literal.push('\\');
+                literal.push(character);
+            }
+            ' '..='~' => literal.push(character),
+            _ => write!(literal, "\\u{{{:X}}}", u32::from(character))?,
         }
     }
-    Ok(body)
+    literal.push(quote);
+    Ok(literal)
 }

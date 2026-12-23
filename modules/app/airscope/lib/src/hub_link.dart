@@ -132,6 +132,8 @@ final class HubLink extends ChangeNotifier {
 
   final Map<String, PeerReport> _peers = {};
   HubSession? _session;
+  // `_drop` cancels it through a local, once the session is closed.
+  // ignore: cancel_subscriptions
   StreamSubscription<HubMessage>? _heard;
   StreamSubscription<ScanSession>? _sessions;
   Timer? _ticker;
@@ -234,6 +236,8 @@ final class HubLink extends ChangeNotifier {
       session.broadcast(
         cloudEvent('airscope', 'airscope', 'devices', {'devices': devices}),
       );
+      // A session throws this once it is closed, which the hub can do at any moment.
+      // ignore: avoid_catching_errors
     } on StateError catch (e) {
       error = '$e';
     }

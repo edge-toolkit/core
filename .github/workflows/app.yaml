@@ -1,0 +1,151 @@
+---
+name: app
+
+# Lints the Edge Toolkit app and builds it for each platform it supports; nothing here runs it.
+"on":
+  # Only what goes into the app itself: its packages, the tasks that build it, and the Visual Studio stand-in.
+  # The packages' tests are taken in because they are linted too. The repository's crates that the app's Rust bridge
+  # links are left out, as other workflows already build them, but the workspace manifest and lock are taken in: they
+  # pick the versions the bridge compiles for the mobile targets, which no other workflow builds. So are the platform
+  # mise configs the builds load and the shell every task body runs in. The default mise config is not, since nearly
+  # every change touches it.
+  pull_request:
+    paths:
+      - .github/actions/add-swap/**
+      - .github/actions/free-disk-space*/**
+      - .github/actions/install-mise/**
+      - .github/actions/install-mise-tools/**
+      - .github/actions/remove-mise-shim/**
+      - .github/workflows/app.yaml
+      - .mise/app-platforms-details.awk
+      - .mise/config.app.toml
+      - .mise/config.macos.toml
+      - .mise/config.msvc.toml
+      - .mise/config.windows.toml
+      - .mise/mise.app.lock
+      - .mise/mise.macos.lock
+      - .mise/mise.msvc.lock
+      - .mise/mise.windows.lock
+      - .mise/task-shell.sh
+      - Cargo.lock
+      - Cargo.toml
+      - app/**
+      - "!app/**/*.md"
+      - "!app/native/tests/**"
+      - config/flutter-analysis-options.yaml
+      - libs/dart-app-host/**
+      - "!libs/dart-app-host/**/*.md"
+      - modules/app/**
+      - "!modules/app/**/*.md"
+      - utilities/mise-vswhere/Cargo.toml
+      - utilities/mise-vswhere/src/**
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: "${{ github.workflow }}-${{ github.ref }}"
+  cancel-in-progress: ${{ startsWith(github.ref, 'refs/pull/') }}
+
+defaults:
+  run:
+    shell: bash --noprofile --norc -euo pipefail {0}
+
+env:
+  MISE_ENV: dart,dotnet,java,js,kotlin,python,r,rust,zig
+
+jobs:
+  # One platform is enough: the analyzer reads the same Dart sources whichever it runs on.
+  lint:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    env:
+      MISE_ENV: app
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+        with:
+          fetch-depth: 1
+          persist-credentials: false
+
+      - name: Install mise tools
+        uses: $/.github/actions/install-mise-tools
+        timeout-minutes: 30
+
+      - name: Lint the Flutter packages
+        run: mise run app-check
+
+  build:
+    name: build (${{ matrix.platform }})
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: ${{ matrix.timeout }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          # Longer than the rest, since an APK holds the Rust bridge built for three architectures.
+          - platform: android
+            os: ubuntu-latest
+            mise_env: app
+            timeout: 120
+          - platform: ios
+            os: macos-latest
+            mise_env: app
+            timeout: 75
+          - platform: macos
+            os: macos-latest
+            mise_env: app
+            timeout: 75
+          # `msvc` holds the portable MSVC the Windows build compiles with, and is loaded from the first install.
+          # It adds the msvc Rust target, and mise never adds a target to a toolchain already installed.
+          - platform: windows
+            os: windows-latest
+            mise_env: app,msvc
+            timeout: 75
+    env:
+      MISE_ENV: ${{ matrix.mise_env }}
+    # Windows steps run under busybox-w32 ash, the shell the Windows mise tasks themselves run on.
+    # A job's `shell` default is resolved before any step runs, so it spells out the `C:\i` root install-mise exports.
+    defaults:
+      run:
+        shell: >-
+          ${{ startsWith(matrix.os, 'windows') &&
+              'C:\i\http-busybox\1.37.0\ash.exe -euo pipefail {0}'
+              || 'bash --noprofile --norc -euo pipefail {0}' }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+        with:
+          fetch-depth: 1
+          persist-credentials: false
+
+      - name: Install mise tools
+        uses: $/.github/actions/install-mise-tools
+        timeout-minutes: 30
+
+      # The runner image points these at its own SDK, which the step above deletes to free the disk.
+      # Gradle refuses the two naming different places, so both move to where this installs one.
+      - name: Install the Android SDK
+        if: matrix.platform == 'android'
+        timeout-minutes: 15
+        run: |
+          export ANDROID_HOME="$RUNNER_TEMP/android-sdk"
+          export ANDROID_SDK_ROOT="$ANDROID_HOME"
+          echo "ANDROID_HOME=$ANDROID_HOME" >> "$GITHUB_ENV"
+          echo "ANDROID_SDK_ROOT=$ANDROID_SDK_ROOT" >> "$GITHUB_ENV"
+          mise run app-android-sdk
+
+      # The portable MSVC and Windows SDK, keyed and cached as test.yaml's msvc lane does.
+      - name: Cache portable MSVC
+        if: matrix.platform == 'windows'
+        uses: actions/cache@v6
+        with:
+          path: target/msvc/msvc
+          key: portable-msvc-${{ hashFiles('.mise/config.msvc.toml') }}
+
+      - name: Build the app
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          PLATFORM: ${{ matrix.platform }}
+        run: mise run "app-build-$PLATFORM"

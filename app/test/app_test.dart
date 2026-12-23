@@ -50,6 +50,45 @@ final class _Radio extends UniversalBlePlatform {
       throw UnimplementedError('${invocation.memberName}');
 }
 
+/// A radio that needs no permission, whose state each subclass reports; nothing else is asked of it.
+abstract base class _PermittedRadio extends UniversalBlePlatform {
+  @override
+  Future<bool> hasPermissions({bool withAndroidFineLocation = false}) async =>
+      true;
+
+  @override
+  Future<void> requestPermissions({
+    bool withAndroidFineLocation = false,
+  }) async {}
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) =>
+      throw UnimplementedError('${invocation.memberName}');
+}
+
+/// A radio that is not found yet, as Windows has it while the app starts.
+final class _UnfoundRadio extends _PermittedRadio {
+  @override
+  Future<AvailabilityState> getBluetoothAvailabilityState() async =>
+      AvailabilityState.unknown;
+}
+
+/// A powered-on radio that can report itself resetting while a query of its state is still running.
+final class _ResettingRadio extends _PermittedRadio {
+  /// Whether the next query reports the radio resetting before it answers.
+  bool resetDuringNextQuery = false;
+
+  @override
+  Future<AvailabilityState> getBluetoothAvailabilityState() async {
+    if (resetDuringNextQuery) {
+      resetDuringNextQuery = false;
+      updateAvailability(AvailabilityState.resetting);
+      await pumpEventQueue();
+    }
+    return AvailabilityState.poweredOn;
+  }
+}
+
 /// A host lending a recording that never plays, as the agent it was made for.
 final class _Host implements AppHost {
   _Host(this.agentId, String hubUrl) : hub = SocketHub(hubUrl, agentId);
@@ -617,6 +656,52 @@ void main() {
     );
   });
 
+  test('access waits for a radio the platform is still looking up', () async {
+    final radio = _UnfoundRadio();
+    UniversalBle.setInstance(radio);
+    final source = BleSource();
+
+    final asked = source.requestAccess();
+    await pumpEventQueue();
+    radio
+      ..updateAvailability(AvailabilityState.unknown)
+      ..updateAvailability(AvailabilityState.resetting);
+    await pumpEventQueue();
+    radio.updateAvailability(AvailabilityState.poweredOn);
+    expect(await asked, SourceAccess.granted);
+
+    final askedAgain = source.requestAccess();
+    await pumpEventQueue();
+    radio
+      ..updateAvailability(AvailabilityState.poweredOn)
+      ..updateAvailability(AvailabilityState.poweredOff);
+    expect(await askedAgain, SourceAccess.off);
+
+    final checked = source.checkAccess();
+    await pumpEventQueue();
+    radio.updateAvailability(AvailabilityState.unsupported);
+    expect(await checked, SourceAccess.unsupported);
+  });
+
+  test('an event heard during the query does not override it', () async {
+    final radio = _ResettingRadio();
+    UniversalBle.setInstance(radio);
+    // The stream queries the radio itself when its first listener arrives. That query finishes here, so the event
+    // below fires during the one the access read makes, which is already listening.
+    final listening = UniversalBle.availabilityStream.listen((_) {});
+    await pumpEventQueue();
+    radio.resetDuringNextQuery = true;
+
+    expect(await BleSource().requestAccess(), SourceAccess.granted);
+    await listening.cancel();
+  });
+
+  test('access is unknown when the radio is never found', () async {
+    UniversalBle.setInstance(_UnfoundRadio());
+    final source = BleSource(settleWithin: const Duration(milliseconds: 10));
+    expect(await source.requestAccess(), SourceAccess.unknown);
+  });
+
   test('a tab whose stop fails can stop the radio again', () async {
     final radio = _CountingSource(failStops: 1);
     final lease = PlatformHost.forTabsOf(radio)('agent-1', _hubUrl).ble;
@@ -670,7 +755,7 @@ void main() {
     expect(radio.steps, ['start', 'stop', 'stopped']);
   });
 
-  test('a second start of one tab shares the first one\'s failure', () async {
+  test("a second start of one tab shares the first one's failure", () async {
     final radio = _CountingSource(failStarts: 1);
     final lease = PlatformHost.forTabsOf(radio)('agent-1', _hubUrl).ble;
 
@@ -721,7 +806,7 @@ void main() {
     );
   });
 
-  test('a module name cannot end the web page\'s script', () {
+  test("a module name cannot end the web page's script", () {
     final page = webRunnerPage('ws://hub:8080/ws', '</script><b>', 'secret');
 
     expect('</script>'.allMatches(page), hasLength(1));

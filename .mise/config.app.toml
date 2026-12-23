@@ -66,8 +66,9 @@ dir = "app"
 # Only the files edited for the app are tracked, and app/.gitignore lists the rest.
 # They are written to a scratch project rather than in place, where `flutter create` would also restore its template
 # test, and copied a file at a time, skipping each one already there: `coreutils cp -rn` skips a whole directory
-# that exists rather than filling it in. The Windows runner titles its window with the project name, which is set in
-# its C++ source; that file is retitled in place rather than tracked, where every C++ linter would hold it.
+# that exists rather than filling it in. The Windows runner names its window and its executable's version details
+# after the project, in its C++ and resource sources; those are given the name and copyright the macOS app has in place,
+# rather than tracked, where every C++ linter would hold them.
 run = """
 scratch=build/platforms
 coreutils rm -rf "$scratch"
@@ -79,9 +80,16 @@ set -- --no-pub --platforms=android,ios,macos,windows --org io.github.edgetoolki
   coreutils cp "$scratch/$file" "$file"
 done
 coreutils rm -rf "$scratch"
+info=macos/Runner/Configs/AppInfo.xcconfig
+name=$(goawk -F ' = ' '$1 == "PRODUCT_NAME" { print $2 }' "$info")
+copyright=$(goawk -F ' = ' '$1 == "PRODUCT_COPYRIGHT" { print $2 }' "$info")
 runner=windows/runner/main.cpp
-goawk -v title='L"Edge Toolkit"' '{ sub(/L"et_app"/, title) } { print }' "$runner" >"$runner.new"
+goawk -v title="L\\"$name\\"" '/window[.]Create[(]/ { sub(/L"[^"]*"/, title) } { print }' "$runner" >"$runner.new"
 coreutils mv "$runner.new" "$runner"
+details=windows/runner/Runner.rc
+rewrite=../.mise/app-platforms-details.awk
+goawk -v name="$name" -v copyright="$copyright" -f "$rewrite" "$details" >"$details.new"
+coreutils mv "$details.new" "$details"
 """
 shell = "{{ vars.task_shell }}"
 
@@ -92,6 +100,17 @@ run = """
 packages="{{ vars.app_packages }}"
 for package in $packages; do
   (cd "$package" && "$FLUTTER" --suppress-analytics analyze && "$DART" format --output=none --set-exit-if-changed .)
+done
+"""
+shell = "{{ vars.task_shell }}"
+
+[tasks.app-fix]
+depends = ["app-pub-get"]
+description = "Apply the automatic fixes of the lints the app's Flutter packages are held to"
+run = """
+packages="{{ vars.app_packages }}"
+for package in $packages; do
+  (cd "$package" && "$DART" fix --apply)
 done
 """
 shell = "{{ vars.task_shell }}"
@@ -216,6 +235,13 @@ rustup target add $targets
 shell = "{{ vars.task_shell }}"
 usage = 'arg "<platform>" help="android or ios"'
 
+[tasks.app-build-ios]
+depends = ["app-platforms", "app-pub-get", "app-rust-targets ios"]
+description = "Build the app for an iOS device, unsigned (macOS hosts only)"
+dir = "app"
+run = '"$FLUTTER" --suppress-analytics build ios --debug --no-codesign'
+shell = "{{ vars.task_shell }}"
+
 [tasks.app-run-ios]
 depends = ["app-platforms", "app-pub-get", "app-rust-targets ios"]
 description = "Run the app in the iOS Simulator, with hot reload (macOS hosts only)"
@@ -245,6 +271,13 @@ if ! android --no-metrics emulator list | rg -qx medium_phone; then
 fi
 android --no-metrics emulator start medium_phone
 """
+shell = "{{ vars.task_shell }}"
+
+[tasks.app-build-android]
+depends = ["app-platforms", "app-pub-get", "app-rust-targets android"]
+description = "Build the app's Android APK, for every architecture it supports"
+dir = "app"
+run = '"$FLUTTER" --suppress-analytics build apk --debug'
 shell = "{{ vars.task_shell }}"
 
 [tasks.app-run-android]

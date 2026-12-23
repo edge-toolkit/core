@@ -1,0 +1,6 @@
+# The lints for every app module under this directory, each a Flutter package of its own.
+# The analyzer finds this file by searching upwards from each module, so a new module needs no options file.
+analyzer:
+  exclude:
+    - "*/build/**"
+include: ../../config/flutter-analysis-options.yaml

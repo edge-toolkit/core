@@ -83,6 +83,8 @@ final class ScanController extends ChangeNotifier {
   List<TrackedDevice> get devices => _tracker.devices;
 
   /// The signatures each observation from now on is matched against.
+  // Nothing reads them back, so there is no getter to pair it with.
+  // ignore: avoid_setters_without_getters
   set signatures(SignatureSet signatures) => _tracker.signatures = signatures;
 
   /// Read access without prompting, as the app opens or returns to the foreground.

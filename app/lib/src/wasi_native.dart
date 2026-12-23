@@ -96,6 +96,8 @@ Future<void> runWasiModule(
         }
       }),
     );
+    // Dart reports a native library it cannot find only as this error.
+    // ignore: avoid_catching_errors
   } on ArgumentError {
     lines.close();
     outcome.close();

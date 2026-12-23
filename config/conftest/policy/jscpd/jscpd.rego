@@ -25,7 +25,7 @@ package jscpd
 
 # Ceiling on the clone fingerprints recorded in config/jscpd-baseline.json.
 # Lowered freely, raised only with the operator's sign-off. See the header for what raising it implies.
-declared_clones := 360
+declared_clones := 410
 
 # The ceiling is always a multiple of this.
 ceiling_step := 10

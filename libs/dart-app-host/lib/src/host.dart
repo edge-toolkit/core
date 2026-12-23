@@ -7,9 +7,16 @@ import 'source.dart';
 
 /// The platforms whose permission flows differ.
 enum HostPlatform {
+  /// Android, on a phone or tablet.
   android,
+
+  /// iOS and iPadOS.
   ios,
+
+  /// macOS.
   macos,
+
+  /// Windows.
   windows,
 
   /// A platform the host has no permission flow for yet.

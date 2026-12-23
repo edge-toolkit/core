@@ -13,15 +13,17 @@ owns the screens.
 
 Airscope scans for Bluetooth LE advertisements and lists every device it hears, strongest first, with its advertised
 name, its manufacturer from the Bluetooth SIG company identifier, its signal strength and how often it has been heard.
-A device not heard for two minutes drops off the list. Wi-Fi is not scanned yet. The app runs on macOS, iOS and
-Android; scanning has been seen working on macOS, while the iOS Simulator has no Bluetooth at all, so iOS scanning
+A device not heard for two minutes drops off the list. Wi-Fi is not scanned yet. The app runs on macOS, iOS, Android
+and Windows; scanning has been seen working on macOS, while the iOS Simulator has no Bluetooth at all, so iOS scanning
 needs a real iPhone. The Android emulator's virtual Bluetooth advertises nothing by default, so a scan there runs but
-lists no devices.
+lists no devices. On Windows the app has been seen to find the radio and report it switched off, and a scan has yet to
+be tried with it on.
 
 Nothing is asked of the system until Allow Bluetooth or Start scanning is pressed. A card then says where access
-stands and offers the one thing the app can do about it on that platform: on macOS the Privacy & Security or
-Bluetooth settings page, on iOS the app's own settings page, and on Android asking again or asking the system to switch
-Bluetooth on. Permissions belong to the app, so the card names the app, not Airscope, as the one to allow.
+stands and offers the one thing the app can do about it on that platform: on macOS and Windows the privacy or Bluetooth
+settings page, on iOS the app's own settings page, and on Android asking again or asking the system to switch Bluetooth
+on. Permissions belong to the app, so the card names the app, not Airscope, as the one to allow. Windows has no
+permission of the app's own to ask for, so there Allow Bluetooth goes straight to the radio.
 
 `mise -E app run app-test` runs its tests with the app's; the app's README says how to run the app.
 
@@ -58,12 +60,12 @@ through `ReplaySource` and fakes, with no radio.
 
 ## What each platform can observe
 
-| Capability              | Android            | iOS          | macOS               | Windows   |
-| ----------------------- | ------------------ | ------------ | ------------------- | --------- |
-| BLE advertisements      | yes, real MAC      | yes, UUID    | yes, UUID           | real MAC  |
-| Manufacturer data, UUID | yes                | yes          | yes                 | yes       |
-| Nearby Wi-Fi            | yes, throttled     | no API       | yes, needs Location | yes       |
-| Background scanning     | foreground service | very limited | while running       | yes, tray |
+| Capability              | Android            | iOS          | macOS               | Windows       |
+| ----------------------- | ------------------ | ------------ | ------------------- | ------------- |
+| BLE advertisements      | yes, real MAC      | yes, UUID    | yes, UUID           | yes, real MAC |
+| Manufacturer data, UUID | yes                | yes          | yes                 | yes           |
+| Nearby Wi-Fi            | yes, throttled     | no API       | yes, needs Location | yes           |
+| Background scanning     | foreground service | very limited | while running       | yes, tray     |
 
 On iOS and macOS CoreBluetooth hides the real MAC address behind a UUID that is stable only for one app on one device,
 so identities cannot be compared across machines. iOS has no public API for nearby Wi-Fi at all, so the iOS app is
@@ -131,8 +133,8 @@ not stored.
 
 0. **Scaffold** -- the `app` mise env with Flutter, the module in the Edge Toolkit app, the macOS runner and the
    tasks. Done.
-1. **BLE everywhere** -- the live list and its permission flow on macOS, iOS and Android (done), then Windows. Android
-   12 and later scan with `BLUETOOTH_SCAN` marked `neverForLocation`; Android 11 and earlier also need Location.
+1. **BLE everywhere** -- the live list and its permission flow on macOS, iOS, Android and Windows (done). Android 12
+   and later scan with `BLUETOOTH_SCAN` marked `neverForLocation`; Android 11 and earlier also need Location.
 2. **Wi-Fi** -- Android, Windows and macOS sources, with capability flags so the UI hides Wi-Fi on iOS.
 3. **Persistence and sessions** -- recording each scan in the replay format (done), drift storage, and the exports.
 4. **Signatures and rules** -- the generated Bluetooth vendor table, and BLE Remote ID and tracker signatures (done),
@@ -148,8 +150,9 @@ not stored.
   elsewhere.
 - Store review: describe the app as wireless awareness, never as detecting police or surveillance, and keep it strictly
   passive -- no active probing, no deauthentication, no connections.
-- CI: iOS and macOS builds need a macOS runner and signing secrets, Windows needs the Visual Studio C++ tools, and the
-  Flutter SDK is 2 GB. The `app` env keeps all of it out of the existing lanes until a lane of its own is added.
+- CI runs the Dart tests on Linux and Windows, and lints the app and builds it for Android, iOS, macOS and Windows when
+  a change touches it, but never runs the app. The iOS build is unsigned; one a device can install needs signing
+  secrets. The Flutter SDK is 2 GB, so the `app` env stays out of every other lane.
 - The scanner adapters need real radios. Logic stays in this module, tested through `ReplaySource`; the adapters
   stay thin and are checked on devices.
 - CoreWLAN scans take seconds and pause while the Mac is busy on Wi-Fi, so the macOS scan interval cannot match

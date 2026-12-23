@@ -39,7 +39,16 @@ fn a_name_is_written_as_an_ascii_dart_literal() {
     let rendered = render_company_ids(yaml).unwrap();
 
     assert!(rendered.is_ascii());
-    assert_eq!(entries(&rendered), ["  0x1160: '\\u{100}MUA\\'s \\$5 C:\\\\X',", "};"]);
+    assert_eq!(entries(&rendered), ["  0x1160: \"\\u{100}MUA's \\$5 C:\\\\X\",", "};"]);
+}
+
+#[test]
+fn a_name_holding_both_quotes_escapes_only_the_apostrophe() {
+    let yaml = "company_identifiers:\n  - value: 0x0001\n    name: \"Joe's \\\"Lab\\\"\"\n";
+
+    let rendered = render_company_ids(yaml).unwrap();
+
+    assert_eq!(entries(&rendered), ["  0x0001: 'Joe\\'s \"Lab\"',", "};"]);
 }
 
 #[test]

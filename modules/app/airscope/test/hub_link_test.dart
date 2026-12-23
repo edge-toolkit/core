@@ -1,3 +1,6 @@
+// A fakeAsync body cannot await: each future it starts is run on by flushing the fake clock.
+// ignore_for_file: discarded_futures
+
 import 'dart:async';
 import 'dart:convert';
 
@@ -181,7 +184,7 @@ void main() {
   });
 
   test(
-    'other agents\' devices are kept, strongest first, until they go stale',
+    "other agents' devices are kept, strongest first, until they go stale",
     () {
       fakeAsync((async) {
         final hub = FakeHub();

@@ -1349,8 +1349,9 @@ shell = "{{ vars.task_shell }}"
 # -- is still compared. Delete this the day a checkout can be shared, and expect the clone count to rise by the
 # handful of pairs it is currently hiding.
 #
-# Skipped on Windows, with the operator's sign-off; the Linux and macOS lanes still enforce it. Under mise
-# 2026.10.15, jscpd (5.1.1 and 5.4.2 alike) dies on its first write of the report to stdout there:
+# Windows prints a one-line total in place of the new clones, which the Linux and macOS lanes list. There jscpd
+# (5.4.4 included) dies when stdout is a non-blocking pipe its reader has let fill up, since Windows then accepts a
+# write and takes none of it:
 #
 #     thread 'main' panicked at /rustc/.../library\std\src\io\stdio.rs:1166:9:
 #     failed printing to stdout: failed to write the buffered data
@@ -1359,17 +1360,16 @@ shell = "{{ vars.task_shell }}"
 #     Error 0xc0000409
 #
 # on commit https://github.com/edge-toolkit/core/commit/c91d332c72d0c94f9fd4aa915c1d485fee251fd0 at
-# https://github.com/edge-toolkit/core/actions/runs/39857810525/job/120100470709 (check windows-latest lane). The
-# same jscpd 5.1.1 printed its report there under mise 2026.9.17, so the pipe mise now hands a task's stdout on
-# Windows is the suspect. Lift the skip once a Windows run gets through.
+# https://github.com/edge-toolkit/core/actions/runs/39857810525/job/120100470709 (check windows-latest lane). With
+# `MISE_JOBS=1`, as that lane has it, a task writes to the runner's own pipe, which every program of the job shares;
+# a pipe mise makes for a task is a blocking one. Which program left the shared pipe non-blocking is not known. The
+# whole report overfills such a pipe, and so does the summary table `--new-only` still prints when nothing is new.
 [tasks.jscpd-check]
 description = "Detect copy/pasted code across every language (jscpd)"
 run = """
-{% if os() == "windows" -%}
-echo "jscpd-check: skipped on Windows, where jscpd crashes writing its report; Linux and macOS enforce it"
-{%- else -%}
-jscpd . --config config/jscpd.json --baseline config/jscpd-baseline.json --fail-on-new-clones
-{%- endif -%}
+set -- --config config/jscpd.json --baseline config/jscpd-baseline.json --fail-on-new-clones --new-only
+{% if os() == "windows" %}set -- "$@" --reporters silent{% endif %}
+jscpd . "$@"
 """
 shell = "{{ vars.task_shell }}"
 
