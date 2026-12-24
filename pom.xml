@@ -16,6 +16,21 @@
     <teavm.version>0.16.0</teavm.version>
   </properties>
 
+  <!-- Google's mirror of Maven Central, which the Gradle builds resolve from too: Central throttles CI runners by
+    address. Each takes the id `central`, so it replaces Central rather than being asked after it. -->
+  <repositories>
+    <repository>
+      <id>central</id>
+      <url>https://maven-central.storage-download.googleapis.com/maven2/</url>
+    </repository>
+  </repositories>
+  <pluginRepositories>
+    <pluginRepository>
+      <id>central</id>
+      <url>https://maven-central.storage-download.googleapis.com/maven2/</url>
+    </pluginRepository>
+  </pluginRepositories>
+
   <dependencies>
     <dependency>
       <groupId>org.teavm</groupId>

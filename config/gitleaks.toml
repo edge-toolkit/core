@@ -50,6 +50,7 @@ paths = [
   '''^app/android/app/src/(debug|profile)/''',
   '''^app/android/app/src/main/(java|kotlin|res)/''',
   '''^app/build/''',
+  '''^app/linux/''',
   '''^app/macos/Runner/Configs/(Debug|Release|Warnings)\.xcconfig$''',
   '''^app/windows/''',
   '''^libs/dart-app-host/build/''',

@@ -41,7 +41,8 @@ rule:
     - any:
         - kind: call_expression
         - kind: const_object_expression
-      regex: '^(const\s+)?(\w+\.)?Skip\s*\('
+        - kind: new_expression
+      regex: '^((const|new)\s+)?(\w+\.)?Skip\s*\('
       inside:
         stopBy: end
         any:

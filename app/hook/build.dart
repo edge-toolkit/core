@@ -28,6 +28,8 @@ String? rustTarget(OS os, Architecture architecture, {IOSSdk? iosSdk}) =>
       (OS.android, Architecture.arm) => 'armv7-linux-androideabi',
       (OS.android, Architecture.x64) => 'x86_64-linux-android',
       (OS.windows, Architecture.x64) => 'x86_64-pc-windows-gnullvm',
+      (OS.linux, Architecture.x64) => 'x86_64-unknown-linux-gnu',
+      (OS.linux, Architecture.arm64) => 'aarch64-unknown-linux-gnu',
       _ => null,
     };
 

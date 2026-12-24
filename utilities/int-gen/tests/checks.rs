@@ -329,6 +329,16 @@ fn wrap_keeps_a_two_word_code_span_on_one_line() {
 }
 
 #[test]
+fn wrap_splits_a_two_word_code_span_only_when_one_line_cannot_hold_it() {
+    let longest_line = |half: usize| {
+        let text = format!("word `{} {}`", "a".repeat(half), "b".repeat(58));
+        wrap("- ", "  ", &text).lines().map(str::len).collect::<Vec<usize>>()
+    };
+    assert_eq!(longest_line(57), [6, 120]);
+    assert_eq!(longest_line(58), [66, 61]);
+}
+
+#[test]
 fn wrap_fills_lines_to_the_width_with_a_continuation_prefix() {
     let text = "word ".repeat(40);
     let wrapped = wrap("- ", "  ", &text);

@@ -4,7 +4,7 @@ publish_to: none
 version: 0.1.0+1
 
 environment:
-  sdk: ^3.14.2
+  sdk: ^3.14.3
 
 dependencies:
   airscope:
@@ -23,6 +23,8 @@ dependencies:
   universal_ble: ^3.5.1
   url_launcher: ^6.3.2
   webview_flutter: ^4.14.1
+  # The web runner's WebView on Linux, on WebKitGTK embedded under the Flutter view.
+  webview_plus: ^1.0.8
   # webview_flutter's implementation for Windows, on WebView2.
   webview_win_floating: ^3.0.4
 

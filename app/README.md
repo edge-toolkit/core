@@ -1,6 +1,6 @@
 # Edge Toolkit app
 
-One Flutter app for Android, iOS, macOS and Windows. It lends the device's hardware to the app modules
+One Flutter app for Android, iOS, macOS, Windows and Linux. It lends the device's hardware to the app modules
 compiled into it, and runs an Edge Toolkit hub's own modules.
 
 - **App modules** live under `modules/app/`, one Flutter package each, and are compiled into the app. A module
@@ -29,18 +29,27 @@ and neither has a stable API, so such an app pins a commit and expects to follow
 The home page lists the app modules and the hub modules screen. On the hub modules screen a module is run against a
 hub's websocket URL, on either runner, and each run shows its state and every line it produces.
 
-The WASI runner is built for macOS, iOS, Android and Windows on x64. It carries WASI Preview 2, the `et:ws-wasi` world
-and Wasm 1.0 core modules, but not `wasi:nn`, `wasi:webgpu` or the serial ports. A module's log, including its
-`wasi:logging` calls, and its standard output and error reach the app. Elsewhere the run says the runner is not built
-for the platform.
+The WASI runner is built for macOS, iOS, Android, Linux on x64 and arm64, and Windows on x64. It carries WASI Preview
+2, the `et:ws-wasi` world and Wasm 1.0 core modules, but not `wasi:nn`, `wasi:webgpu` or the serial ports. A module's
+log, including its `wasi:logging` calls, and its standard output and error reach the app. Elsewhere the run says the
+runner is not built for the platform.
 
 iOS lets no app map memory executable, so on iOS Wasmtime compiles a component to its Pulley bytecode and interprets
 it, which is slower than the native code it runs elsewhere. It has been run in the iOS Simulator, not yet on a device.
 
-The web runner uses the platform's WebView: WKWebView on macOS and iOS, the system WebView on Android, and WebView2 on
-Windows through `webview_win_floating`. A module gets only the web APIs that browser engine has. Its `console` and its
-output area are shown. WebView2 is drawn over the app's window rather than inside it, so on Windows nothing in the
-module's own tab can cover its output area; in a hidden tab the area is moved out of the window, and the module runs on.
+The web runner uses the platform's WebView: WKWebView on macOS and iOS, the system WebView on Android, WebView2 on
+Windows through `webview_win_floating`, and WebKitGTK on Linux through `webview_plus`. A module gets only the web APIs
+that browser engine has. Its `console` and its output area are shown. On Windows the WebView is drawn over the app's
+window rather than inside it, so nothing in the module's own tab can cover its output area; in a hidden tab the area
+is moved out of the window, and the module runs on. On Linux it sits under the app's view, which leaves a hole where
+it shows, and in a hidden tab it is hidden while the module runs on.
+
+The module picker lists what the hub offers each runner: every workflow module the hub lists whose `package.json`
+names a `.wasm` main for the WASI runner, or a `.js` one for the web runner. A name the hub does not list can still be
+typed in.
+
+On Linux, Airscope listens through BlueZ, which asks an app for no permission. When the adapter is off, the app
+switches it on when asked, unless the radio is blocked, which only the desktop's own Bluetooth settings can lift.
 
 ## Running it
 
@@ -76,6 +85,24 @@ packages are fetched as the app is first configured. Flutter links each plugin i
 which Windows allows only an administrator or a machine in Developer Mode, so the stand-in links them as junctions
 instead; the one Flutter command after the plugins change still tries to make symlinks first, so on such a machine a
 `pub get` run outside these tasks then fails once, and the next run passes.
+
+On Linux, the GTK 3 and WebKitGTK 4.1 development packages come from the system's package manager, apt or dnf,
+through the app env's bootstrap packages, which may ask for `sudo`:
+
+```sh
+mise -E app install
+mise -E app bootstrap packages apply --yes
+mise -E app run app-build-linux
+mise -E app run app-run-linux
+```
+
+The app can start hub modules as it launches, each in a tab of its own: `--hub` names the hub, and each `--wasi` or
+`--web` a module to start on that runner, in order. The Linux and Windows apps take them on their command line, and
+`flutter run --dart-entrypoint-args` passes them on every platform:
+
+```sh
+app/build/linux/x64/debug/bundle/et_app --wasi @edge-toolkit/et-ws-wasi-math1 --web @edge-toolkit/et-ws-math1-sender
+```
 
 For Android, `app-android-sdk` installs the SDK packages and emulator into the SDK's default location, accepting the
 Android SDK licence. `app-android-emulator` creates a `medium_phone` emulator on first use, fetching a system image for

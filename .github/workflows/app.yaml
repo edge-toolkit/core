@@ -17,12 +17,16 @@ name: app
       - .github/actions/install-mise-tools/**
       - .github/actions/remove-mise-shim/**
       - .github/workflows/app.yaml
+      - .mise/app-linux-path.awk
+      - .mise/app-linux-runner.awk
       - .mise/app-platforms-details.awk
       - .mise/config.app.toml
+      - .mise/config.linux.toml
       - .mise/config.macos.toml
       - .mise/config.msvc.toml
       - .mise/config.windows.toml
       - .mise/mise.app.lock
+      - .mise/mise.linux.lock
       - .mise/mise.macos.lock
       - .mise/mise.msvc.lock
       - .mise/mise.windows.lock
@@ -32,6 +36,7 @@ name: app
       - app/**
       - "!app/**/*.md"
       - "!app/native/tests/**"
+      - config/central-mirror.init.gradle.kts
       - config/flutter-analysis-options.yaml
       - libs/dart-app-host/**
       - "!libs/dart-app-host/**/*.md"
@@ -59,7 +64,7 @@ jobs:
   # One platform is enough: the analyzer reads the same Dart sources whichever it runs on.
   lint:
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    timeout-minutes: 20
     env:
       MISE_ENV: app
     steps:
@@ -88,21 +93,25 @@ jobs:
           - platform: android
             os: ubuntu-latest
             mise_env: app
-            timeout: 120
+            timeout: 45
           - platform: ios
             os: macos-latest
             mise_env: app
-            timeout: 75
+            timeout: 30
+          - platform: linux
+            os: ubuntu-latest
+            mise_env: app
+            timeout: 30
           - platform: macos
             os: macos-latest
             mise_env: app
-            timeout: 75
+            timeout: 30
           # `msvc` holds the portable MSVC the Windows build compiles with, and is loaded from the first install.
           # It adds the msvc Rust target, and mise never adds a target to a toolchain already installed.
           - platform: windows
             os: windows-latest
             mise_env: app,msvc
-            timeout: 75
+            timeout: 30
     env:
       MISE_ENV: ${{ matrix.mise_env }}
     # Windows steps run under busybox-w32 ash, the shell the Windows mise tasks themselves run on.
@@ -135,6 +144,13 @@ jobs:
           echo "ANDROID_HOME=$ANDROID_HOME" >> "$GITHUB_ENV"
           echo "ANDROID_SDK_ROOT=$ANDROID_SDK_ROOT" >> "$GITHUB_ENV"
           mise run app-android-sdk
+
+      # The GTK and WebKitGTK headers the app env's bootstrap packages name, which no mise tool supplies.
+      # The runner image's apt index is older than the mirrors, which no longer carry some of the versions it names.
+      - name: Install the Linux build libraries
+        if: matrix.platform == 'linux'
+        timeout-minutes: 15
+        run: mise bootstrap packages apply --yes --update
 
       # The portable MSVC and Windows SDK, keyed and cached as test.yaml's msvc lane does.
       - name: Cache portable MSVC

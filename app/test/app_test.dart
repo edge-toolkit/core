@@ -1,12 +1,16 @@
 import 'dart:async';
+import 'dart:io';
 import 'dart:math';
 import 'dart:typed_data';
 
 import 'package:code_assets/code_assets.dart';
 import 'package:et_app/src/ble_source.dart';
 import 'package:et_app/src/home.dart';
+import 'package:et_app/src/hub_catalog.dart';
 import 'package:et_app/src/hub_client.dart';
+import 'package:et_app/src/launch_args.dart';
 import 'package:et_app/src/platform_host.dart';
+import 'package:et_app/src/runner_screen.dart';
 import 'package:et_app/src/runs.dart';
 import 'package:et_app/src/web_runner.dart';
 import 'package:et_app_host/et_app_host.dart';
@@ -72,6 +76,21 @@ final class _UnfoundRadio extends _PermittedRadio {
   @override
   Future<AvailabilityState> getBluetoothAvailabilityState() async =>
       AvailabilityState.unknown;
+}
+
+/// A radio that is off and counts the times it is asked to switch on.
+final class _OffRadio extends _PermittedRadio {
+  int switchedOn = 0;
+
+  @override
+  Future<AvailabilityState> getBluetoothAvailabilityState() async =>
+      AvailabilityState.poweredOff;
+
+  @override
+  Future<bool> enableBluetooth() async {
+    switchedOn += 1;
+    return true;
+  }
 }
 
 /// A powered-on radio that can report itself resetting while a query of its state is still running.
@@ -212,7 +231,24 @@ String Function() _counting() {
   return () => 'agent-${next += 1}';
 }
 
-Future<List<ModuleRun>> _pump(WidgetTester tester, _Wasi wasi) async {
+/// The modules a test hub offers: the suggested one of each runner, and one more.
+const ModuleCatalog _offered = {
+  RunnerKind.wasi: [
+    '@edge-toolkit/et-ws-wasi-math1-sender',
+    '@edge-toolkit/et-ws-wasi-data1',
+  ],
+  RunnerKind.web: ['@edge-toolkit/et-ws-math1', '@edge-toolkit/et-ws-js-data1'],
+};
+
+Future<ModuleCatalog> _offering(String _) async => _offered;
+
+Future<List<ModuleRun>> _pump(
+  WidgetTester tester,
+  _Wasi wasi, {
+  CatalogLoader loadModules = _offering,
+  String hubUrl = defaultHubUrl,
+  List<AutoStart> autoStart = const [],
+}) async {
   final webRuns = <ModuleRun>[];
   await tester.pumpWidget(
     MaterialApp(
@@ -226,10 +262,21 @@ Future<List<ModuleRun>> _pump(WidgetTester tester, _Wasi wasi) async {
           return const Text('web view');
         },
         agentIds: _counting(),
+        loadModules: loadModules,
+        hubUrl: hubUrl,
+        autoStart: autoStart,
       ),
     ),
   );
+  await tester.pump();
   return webRuns;
+}
+
+/// Switches the Home tab's form to the web runner, which offers its suggested module.
+Future<void> _showWebSuggested(WidgetTester tester) async {
+  await tester.tap(find.text('Web'));
+  await tester.pump();
+  expect(find.text('@edge-toolkit/et-ws-math1'), findsOneWidget);
 }
 
 /// The app with one WASI run started on [wasi] from the Home tab, whose tab is then shown.
@@ -267,6 +314,38 @@ void main() {
     expect(find.byType(InputChip), findsNothing);
     expect(find.text('Hub modules'), findsOneWidget);
   });
+
+  testWidgets(
+    'modules named at launch start in tabs of their own, on the hub named',
+    (tester) async {
+      final wasi = _Wasi();
+      final hubs = <String>[];
+      final webRuns = await _pump(
+        tester,
+        wasi,
+        hubUrl: 'ws://hub:9/ws',
+        loadModules: (hub) async {
+          hubs.add(hub);
+          return _offered;
+        },
+        autoStart: const [
+          (kind: RunnerKind.web, module: 'web-one'),
+          (kind: RunnerKind.wasi, module: 'wasi-one'),
+        ],
+      );
+
+      expect(wasi.asked, ['ws://hub:9/ws wasi-one agent-1']);
+      expect(webRuns.single.module, 'web-one');
+      expect(webRuns.single.hubUrl, 'ws://hub:9/ws');
+      expect(find.byType(InputChip), findsNWidgets(2));
+      // The last one started is the tab shown.
+      expect(find.text('WASI: wasi-one'), findsOneWidget);
+      await tester.tap(find.text('Home'));
+      await tester.pump();
+      expect(find.text('ws://hub:9/ws'), findsOneWidget);
+      expect(hubs, ['ws://hub:9/ws']);
+    },
+  );
 
   testWidgets('WASI runs run side by side, each as its own agent', (
     tester,
@@ -423,9 +502,7 @@ void main() {
     final wasi = _Wasi();
     final webRuns = await _pump(tester, wasi);
 
-    await tester.tap(find.text('Web'));
-    await tester.pump();
-    expect(find.text('@edge-toolkit/et-ws-math1'), findsOneWidget);
+    await _showWebSuggested(tester);
     await tester.enterText(find.byType(TextField).last, 'my-module');
     await tester.tap(find.text('WASI'));
     await tester.pump();
@@ -448,6 +525,191 @@ void main() {
     expect(find.text('connected'), findsOneWidget);
     expect(find.text('oops'), findsOneWidget);
     expect(find.text('Finished'), findsOneWidget);
+  });
+
+  testWidgets("the module is picked from the hub's list for the runner", (
+    tester,
+  ) async {
+    final wasi = _Wasi();
+    await _pump(tester, wasi);
+    expect(
+      find.text('The hub offers 2 WASI and 2 Web modules.'),
+      findsOneWidget,
+    );
+
+    await tester.tap(find.byType(DropdownMenu<String>));
+    await tester.pumpAndSettle();
+    expect(
+      find.widgetWithText(MenuItemButton, '@edge-toolkit/et-ws-js-data1'),
+      findsNothing,
+    );
+    await tester.tap(
+      find.widgetWithText(MenuItemButton, '@edge-toolkit/et-ws-wasi-data1'),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Run'));
+    await tester.pump();
+    expect(wasi.asked.single, contains(' @edge-toolkit/et-ws-wasi-data1 '));
+
+    await tester.tap(find.text('Home'));
+    await tester.pump();
+    await tester.tap(find.text('Web'));
+    await tester.pumpAndSettle();
+    // A module the hub offers only the WASI runner gives way to the Web runner's default.
+    expect(find.text('@edge-toolkit/et-ws-wasi-data1'), findsNothing);
+    expect(find.text('@edge-toolkit/et-ws-math1'), findsOneWidget);
+    await tester.tap(find.byType(DropdownMenu<String>));
+    await tester.pumpAndSettle();
+    expect(
+      find.widgetWithText(MenuItemButton, '@edge-toolkit/et-ws-js-data1'),
+      findsOneWidget,
+    );
+    expect(
+      find.widgetWithText(MenuItemButton, '@edge-toolkit/et-ws-wasi-data1'),
+      findsNothing,
+    );
+  });
+
+  testWidgets(
+    'a hub without the suggested module offers its first, and one that cannot be read says why',
+    (tester) async {
+      final hubs = <String>[];
+      await _pump(
+        tester,
+        _Wasi(),
+        loadModules: (hub) async {
+          hubs.add(hub);
+          if (hub.contains('down')) {
+            throw const SocketException('refused');
+          }
+          return {
+            RunnerKind.wasi: ['@edge-toolkit/et-ws-wasi-data1'],
+            RunnerKind.web: [],
+          };
+        },
+      );
+      expect(find.text('@edge-toolkit/et-ws-wasi-data1'), findsOneWidget);
+      await _showWebSuggested(tester);
+
+      await tester.enterText(find.byType(TextField).first, 'ws://down/ws');
+      await tester.tap(find.byTooltip("Read the hub's modules again"));
+      await tester.pump();
+      expect(
+        find.textContaining("Could not read the hub's modules"),
+        findsOneWidget,
+      );
+      expect(hubs, ['ws://127.0.0.1:8080/ws', 'ws://down/ws']);
+    },
+  );
+
+  testWidgets('only the latest read of the hub is kept', (tester) async {
+    final answers = <Completer<ModuleCatalog>>[];
+    await _pump(
+      tester,
+      _Wasi(),
+      loadModules: (_) {
+        final answer = Completer<ModuleCatalog>();
+        answers.add(answer);
+        return answer.future;
+      },
+    );
+    expect(find.textContaining('Reading the modules'), findsOneWidget);
+    await tester.showKeyboard(find.byType(TextField).first);
+    await tester.testTextInput.receiveAction(TextInputAction.done);
+    await tester.pump();
+    expect(answers, hasLength(2));
+
+    answers.last.complete(_offered);
+    await tester.pump();
+    answers.first.completeError(const SocketException('late'));
+    await tester.pump();
+    expect(find.textContaining('The hub offers 2 WASI'), findsOneWidget);
+  });
+
+  testWidgets(
+    "editing the hub drops the last hub's list and any read of it still going",
+    (tester) async {
+      final answer = Completer<ModuleCatalog>();
+      await _pump(tester, _Wasi(), loadModules: (_) => answer.future);
+      await tester.enterText(
+        find.byType(TextField).first,
+        'ws://other:8080/ws',
+      );
+      await tester.pump();
+      answer.complete({
+        RunnerKind.wasi: ['@edge-toolkit/et-ws-wasi-data1'],
+        RunnerKind.web: [],
+      });
+      await tester.pump();
+      expect(find.textContaining('Press Enter or refresh'), findsOneWidget);
+      expect(
+        find.text('@edge-toolkit/et-ws-wasi-math1-sender'),
+        findsOneWidget,
+      );
+      expect(find.text('@edge-toolkit/et-ws-wasi-data1'), findsNothing);
+    },
+  );
+
+  testWidgets(
+    'a module picked from the list stays picked when the list changes',
+    (tester) async {
+      final lists = [
+        ['@edge-toolkit/et-ws-wasi-data1', '@edge-toolkit/et-ws-wasi-x'],
+        ['@edge-toolkit/et-ws-wasi-x'],
+      ];
+      var reads = 0;
+      final wasi = _Wasi();
+      await _pump(
+        tester,
+        wasi,
+        loadModules: (_) async => {
+          RunnerKind.wasi: lists[reads++],
+          RunnerKind.web: ['@edge-toolkit/et-ws-math1'],
+        },
+      );
+      // The first listed module is also the default, so only the pick says it was chosen.
+      await tester.tap(find.byType(DropdownMenu<String>));
+      await tester.pumpAndSettle();
+      await tester.tap(
+        find.widgetWithText(MenuItemButton, '@edge-toolkit/et-ws-wasi-data1'),
+      );
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.byTooltip("Read the hub's modules again"));
+      await tester.pump();
+      await tester.tap(find.text('Web'));
+      await tester.pump();
+      await tester.tap(find.text('WASI'));
+      await tester.pump();
+      await tester.tap(find.text('Run'));
+      await tester.pump();
+      expect(wasi.asked.single, contains(' @edge-toolkit/et-ws-wasi-data1 '));
+    },
+  );
+
+  testWidgets('moving the caret in the module field chooses no module', (
+    tester,
+  ) async {
+    await _pump(
+      tester,
+      _Wasi(),
+      loadModules: (_) async => {
+        RunnerKind.wasi: ['@edge-toolkit/et-ws-wasi-data1'],
+        RunnerKind.web: ['@edge-toolkit/et-ws-math1'],
+      },
+    );
+    final field = find.descendant(
+      of: find.byType(DropdownMenu<String>),
+      matching: find.byType(TextField),
+    );
+    tester.widget<TextField>(field).controller!.selection =
+        const TextSelection.collapsed(offset: 3);
+    await tester.tap(find.text('Web'));
+    await tester.pump();
+    expect(
+      tester.widget<TextField>(field).controller!.text,
+      '@edge-toolkit/et-ws-math1',
+    );
   });
 
   test('a web run that fails records why', () {
@@ -697,6 +959,54 @@ void main() {
     await listening.cancel();
   });
 
+  test('only Android and Linux switch a radio that is off on themselves', () {
+    expect(
+      [for (final platform in HostPlatform.values) switchesRadioOn(platform)],
+      [
+        for (final platform in HostPlatform.values)
+          platform == HostPlatform.android || platform == HostPlatform.linux,
+      ],
+    );
+  });
+
+  test(
+    'fixing a radio that is off switches it on on Linux and Android',
+    () async {
+      final radio = _OffRadio();
+      UniversalBle.setInstance(radio);
+      for (final platform in [HostPlatform.linux, HostPlatform.android]) {
+        final host = PlatformHost.on(
+          platform,
+          agentId: 'a',
+          ble: BleSource(),
+          hubUrl: _hubUrl,
+        );
+        expect(host.platform, platform);
+        await host.fixAccess(RadioKind.ble, SourceAccess.off);
+      }
+      expect(radio.switchedOn, 2);
+    },
+  );
+
+  test('a refusal on Android asks again, and on Linux does nothing', () async {
+    final radio = _Radio();
+    UniversalBle.setInstance(radio);
+    final ble = BleSource();
+    Future<void> fix(HostPlatform platform) => PlatformHost.on(
+      platform,
+      agentId: 'a',
+      ble: ble,
+      hubUrl: _hubUrl,
+    ).fixAccess(RadioKind.ble, SourceAccess.denied);
+
+    expect(await ble.requestAccess(), SourceAccess.denied);
+    await fix(HostPlatform.linux);
+    expect(radio._asked, 1);
+    await fix(HostPlatform.android);
+    expect(radio._asked, 2);
+    expect(radio._granted, isTrue);
+  });
+
   test('access is unknown when the radio is never found', () async {
     UniversalBle.setInstance(_UnfoundRadio());
     final source = BleSource(settleWithin: const Duration(milliseconds: 10));
@@ -870,7 +1180,12 @@ void main() {
       'x86_64-pc-windows-gnullvm',
     );
     expect(rustTarget(OS.windows, Architecture.arm64), isNull);
-    expect(rustTarget(OS.linux, Architecture.x64), isNull);
+    expect(rustTarget(OS.linux, Architecture.x64), 'x86_64-unknown-linux-gnu');
+    expect(
+      rustTarget(OS.linux, Architecture.arm64),
+      'aarch64-unknown-linux-gnu',
+    );
+    expect(rustTarget(OS.linux, Architecture.riscv64), isNull);
   });
 
   test("cargo's dep-info sits beside the bridge, named after it", () {
@@ -964,6 +1279,9 @@ void main() {
       Uri.parse('ms-settings:bluetooth'),
     );
     expect(settingsPage(HostPlatform.windows, SourceAccess.unknown), isNull);
+    for (final access in SourceAccess.values) {
+      expect(settingsPage(HostPlatform.linux, access), isNull);
+    }
     for (final access in [
       SourceAccess.unknown,
       SourceAccess.granted,

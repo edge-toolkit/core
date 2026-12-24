@@ -8,9 +8,11 @@ message: |
   job's work. Use `${{ matrix.timeout }}` or similar if the right value varies by entry.
 files:
   - .github/workflows/*.yaml
-# Match every `runs-on:` whose containing block_mapping has no `timeout-minutes:` sibling.
+# Match every `runs-on:` whose own block_mapping has no `timeout-minutes:` pair beside it.
 # `runs-on:` is the GHA-required marker that a block is a job. Pattern-based, not kind+constraint-based: tree-sitter's
-# `field: key` selector behaved inconsistently in this codebase's grammar version.
+# `field: key` selector behaved inconsistently in this codebase's grammar version. Both relations keep their default
+# `stopBy: neighbor`, so only the job's own mapping counts: searching further would find another job's timeout, or a
+# step's.
 rule:
   pattern: "runs-on: $X"
   not:
@@ -18,4 +20,3 @@ rule:
       kind: block_mapping
       has:
         pattern: "timeout-minutes: $Y"
-        stopBy: end

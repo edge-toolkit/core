@@ -1,0 +1,41 @@
+id: gha-job-timeout-minutes
+valid:
+  # A fixed timeout.
+  - |
+    jobs:
+      lint:
+        runs-on: ubuntu-latest
+        timeout-minutes: 20
+  # One the matrix picks, written before runs-on.
+  - |
+    jobs:
+      build:
+        timeout-minutes: ${{ matrix.timeout }}
+        runs-on: ${{ matrix.os }}
+  # A reusable workflow's job, which runs on no runner of its own.
+  - |
+    jobs:
+      call:
+        uses: ./.github/workflows/check.yaml
+invalid:
+  - |
+    jobs:
+      lint:
+        runs-on: ubuntu-latest
+  # Only a step's timeout, which leaves the job on the runner's six hours.
+  - |
+    jobs:
+      build:
+        runs-on: ${{ matrix.os }}
+        steps:
+          - name: Install
+            timeout-minutes: 30
+            run: mise install
+  # One job of two without a timeout.
+  - |
+    jobs:
+      lint:
+        runs-on: ubuntu-latest
+        timeout-minutes: 20
+      build:
+        runs-on: macos-latest
