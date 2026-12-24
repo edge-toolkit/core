@@ -55,19 +55,19 @@ jobs:
       matrix:
         include: ${{ fromJSON(
           (github.event_name != 'workflow_dispatch' || github.event.inputs.os == 'all') && '[
-          {"lane":"check (ubuntu-latest, 40)","os":"ubuntu-latest","task":"check","timeout":40},
-          {"lane":"features (ubuntu-latest)","os":"ubuntu-latest","task":"cargo-hack-check","timeout":75},
+          {"lane":"check (ubuntu-latest, 60)","os":"ubuntu-latest","task":"check","timeout":60},
+          {"lane":"features (ubuntu-latest)","os":"ubuntu-latest","task":"cargo-hack-check","timeout":60},
           {"lane":"check (macos-latest, 75)","os":"macos-latest","task":"check","timeout":75},
-          {"lane":"features (macos-latest)","os":"macos-latest","task":"cargo-hack-check","timeout":90},
+          {"lane":"features (macos-latest)","os":"macos-latest","task":"cargo-hack-check","timeout":75},
           {"lane":"check (windows-latest, 120)","os":"windows-latest","task":"check","timeout":120}]'
           || github.event.inputs.os == 'macos-latest' && '[
           {"lane":"check (macos-latest, 75)","os":"macos-latest","task":"check","timeout":75},
-          {"lane":"features (macos-latest)","os":"macos-latest","task":"cargo-hack-check","timeout":90}]'
+          {"lane":"features (macos-latest)","os":"macos-latest","task":"cargo-hack-check","timeout":75}]'
           || github.event.inputs.os == 'windows-latest' && '[
           {"lane":"check (windows-latest, 120)","os":"windows-latest","task":"check","timeout":120}]'
           || '[
-          {"lane":"check (ubuntu-latest, 40)","os":"ubuntu-latest","task":"check","timeout":40},
-          {"lane":"features (ubuntu-latest)","os":"ubuntu-latest","task":"cargo-hack-check","timeout":75}]'
+          {"lane":"check (ubuntu-latest, 60)","os":"ubuntu-latest","task":"check","timeout":60},
+          {"lane":"features (ubuntu-latest)","os":"ubuntu-latest","task":"cargo-hack-check","timeout":60}]'
           ) }}
     # Windows runs the checkers under busybox-w32 ash, same as test.yaml's Windows lane.
     # That's the shell mise's `shell = "bash"` tasks run on; Git Bash's MSYS fork-emulation cygheap breaks

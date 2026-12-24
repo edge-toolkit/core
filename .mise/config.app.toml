@@ -14,6 +14,27 @@ java = "temurin-21"
 # The generator the app's Windows build configures with, in place of Visual Studio's.
 ninja = "latest"
 
+# The system libraries a Linux build of the app links, which `mise -E app bootstrap packages apply` installs.
+# Flutter's GTK embedder and url_launcher need GTK 3 and pkg-config finds it; the web runner's WebView is WebKitGTK
+# 4.1, through webview_plus. The build compiles with the system's clang, which links them as no mise toolchain can.
+# mise acts only on a manager the host has, so these rows are inert off Linux.
+# Ubuntu 24.04's clang 18 links against the newest GCC it finds, 14, whose C++ library its default g++ 13 does not
+# install, so a build without libstdc++-14-dev stops at CMake's compiler check with
+#   /usr/bin/ld: cannot find -lstdc++: No such file or directory
+# The apt rows therefore need Ubuntu 24.04 or later, which CI builds on: 22.04 has no libstdc++-14-dev, and the
+# rows cannot be scoped to a release.
+[bootstrap.packages]
+"apt:clang" = "latest"
+"apt:libgtk-3-dev" = "latest"
+"apt:libstdc++-14-dev" = "latest"
+"apt:libwebkit2gtk-4.1-dev" = "latest"
+"apt:pkg-config" = "latest"
+"dnf:clang" = "latest"
+"dnf:gtk3-devel" = "latest"
+"dnf:libstdc++-devel" = "latest"
+"dnf:pkgconf-pkg-config" = "latest"
+"dnf:webkit2gtk4.1-devel" = "latest"
+
 [env]
 # The Flutter SDK's launchers, which the app's task bodies call as "$FLUTTER" and "$DART".
 # Its bin dir holds an extensionless Unix script beside each `.bat`, and busybox ash on Windows runs the script,
@@ -31,6 +52,9 @@ app_android_packages = "platform-tools emulator cmdline-tools/latest platforms/a
 # They are every target a build of the app for that platform can ask for.
 app_rust_targets_android = "aarch64-linux-android armv7-linux-androideabi x86_64-linux-android"
 app_rust_targets_ios = "aarch64-apple-ios aarch64-apple-ios-sim x86_64-apple-ios"
+# The Gradle home of the app's Android builds, whose init.d holds the script that resolves them from the Central mirror.
+# It is the app's own, so the script never reaches the Kotlin modules' builds, which name the mirror themselves.
+app_gradle_home = "{{ vars.config_root_fwd }}/target/gradle-app"
 # The portable MSVC prefetch:msvc stages.
 app_msvc = "{{ vars.config_root_fwd }}/target/msvc/msvc"
 # Where the stand-in Visual Studio is laid out.
@@ -61,20 +85,20 @@ description = "Write Airscope's Bluetooth company table from the SIG's assigned 
 run = "cargo run -q -p et-int-gen --bin et-int-gen -- bluetooth-companies"
 
 [tasks.app-platforms]
-description = "Fill in the app's Android, iOS, macOS and Windows projects from Flutter's template, keeping every file"
+description = "Fill in the app's Android, iOS, Linux, macOS and Windows projects from Flutter's template"
 dir = "app"
 # Only the files edited for the app are tracked, and app/.gitignore lists the rest.
 # They are written to a scratch project rather than in place, where `flutter create` would also restore its template
 # test, and copied a file at a time, skipping each one already there: `coreutils cp -rn` skips a whole directory
-# that exists rather than filling it in. The Windows runner names its window and its executable's version details
-# after the project, in its C++ and resource sources; those are given the name and copyright the macOS app has in place,
-# rather than tracked, where every C++ linter would hold them.
+# that exists rather than filling it in. The Windows and Linux runners name their window, and Windows its executable's
+# version details, after the project, in their C++ and resource sources; those are given the name and copyright the
+# macOS app has in place, rather than tracked, where every C++ linter would hold them.
 run = """
 scratch=build/platforms
 coreutils rm -rf "$scratch"
-set -- --no-pub --platforms=android,ios,macos,windows --org io.github.edgetoolkit --project-name et_app
+set -- --no-pub --platforms=android,ios,linux,macos,windows --org io.github.edgetoolkit --project-name et_app
 "$FLUTTER" --suppress-analytics create "$@" "$scratch"
-(cd "$scratch" && find android ios macos windows -type f) | while read -r file; do
+(cd "$scratch" && find android ios linux macos windows -type f) | while read -r file; do
   [ -e "$file" ] && continue
   coreutils mkdir -p "$(coreutils dirname "$file")"
   coreutils cp "$scratch/$file" "$file"
@@ -90,6 +114,9 @@ details=windows/runner/Runner.rc
 rewrite=../.mise/app-platforms-details.awk
 goawk -v name="$name" -v copyright="$copyright" -f "$rewrite" "$details" >"$details.new"
 coreutils mv "$details.new" "$details"
+gtk=linux/runner/my_application.cc
+goawk -v name="$name" -f ../.mise/app-linux-runner.awk "$gtk" >"$gtk.new"
+coreutils mv "$gtk.new" "$gtk"
 """
 shell = "{{ vars.task_shell }}"
 
@@ -197,6 +224,26 @@ done
 """
 shell = "{{ vars.task_shell }}"
 
+[tasks.app-build-linux]
+depends = ["app-platforms", "app-pub-get"]
+description = "Build the app for Linux (Linux hosts only)"
+dir = "app"
+run = """
+PATH=$(goawk -f ../.mise/app-linux-path.awk)
+"$FLUTTER" --suppress-analytics build linux --debug
+"""
+shell = "{{ vars.task_shell }}"
+
+[tasks.app-run-linux]
+depends = ["app-platforms", "app-pub-get"]
+description = "Run the app on this Linux desktop, with hot reload (Linux hosts only)"
+dir = "app"
+run = """
+PATH=$(goawk -f ../.mise/app-linux-path.awk)
+"$FLUTTER" --suppress-analytics run -d linux
+"""
+shell = "{{ vars.task_shell }}"
+
 # No app-pub-get for the two Windows tasks: Flutter resolves the packages itself, inside the stand-in.
 # A pub get run before it would make the plugin symlinks outside the stand-in's relink and rerun.
 [tasks.app-build-windows]
@@ -273,16 +320,26 @@ android --no-metrics emulator start medium_phone
 """
 shell = "{{ vars.task_shell }}"
 
+[tasks.app-gradle-home]
+description = "Lay out the app's Gradle home, with the init script that resolves its builds from the Central mirror"
+run = """
+coreutils mkdir -p "{{ vars.app_gradle_home }}/init.d"
+coreutils cp config/central-mirror.init.gradle.kts "{{ vars.app_gradle_home }}/init.d/"
+"""
+shell = "{{ vars.task_shell }}"
+
 [tasks.app-build-android]
-depends = ["app-platforms", "app-pub-get", "app-rust-targets android"]
+depends = ["app-gradle-home", "app-platforms", "app-pub-get", "app-rust-targets android"]
 description = "Build the app's Android APK, for every architecture it supports"
 dir = "app"
+env = { GRADLE_USER_HOME = "{{ vars.app_gradle_home }}" }
 run = '"$FLUTTER" --suppress-analytics build apk --debug'
 shell = "{{ vars.task_shell }}"
 
 [tasks.app-run-android]
-depends = ["app-platforms", "app-pub-get", "app-rust-targets android"]
+depends = ["app-gradle-home", "app-platforms", "app-pub-get", "app-rust-targets android"]
 description = "Run the app in a running Android emulator, with hot reload"
 dir = "app"
+env = { GRADLE_USER_HOME = "{{ vars.app_gradle_home }}" }
 run = '"$FLUTTER" --suppress-analytics run -d emulator'
 shell = "{{ vars.task_shell }}"

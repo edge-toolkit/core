@@ -549,6 +549,14 @@ packages:
       url: "https://pub.dev"
     source: hosted
     version: "3.27.2"
+  webview_plus:
+    dependency: "direct main"
+    description:
+      name: webview_plus
+      sha256: eb8416c9ea32fe646a3c156875fa6ef8c6dd77a3163a2e947fdb5fbe0e069941
+      url: "https://pub.dev"
+    source: hosted
+    version: "1.0.8"
   webview_win_floating:
     dependency: "direct main"
     description:
@@ -574,5 +582,5 @@ packages:
     source: hosted
     version: "3.1.4"
 sdks:
-  dart: ">=3.14.2 <4.0.0"
+  dart: ">=3.14.3 <4.0.0"
   flutter: ">=3.47.0"

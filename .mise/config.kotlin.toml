@@ -8,6 +8,15 @@
 gradle = "9.9.3"
 # Same JDK pin as config.java.toml carries for Maven; bump the two in lockstep.
 java = "26.0.2.1"
+# ktlint: the Kotlin linter and formatter behind ktlint-check and ktlint-fmt, over every tracked .kt and .kts file.
+# This is its launcher, a jar that runs on the JDK above. The 2.0.0 release also ships native binaries for three
+# platforms, but the linux-x86-64 one dies loading its rules, on any file and with an empty environment:
+#   Exception in thread "main" java.lang.ExceptionInInitializerError
+#       at com.intellij.psi.tree.IElementType.<clinit>(IElementType.java:62)
+#   Caused by: java.lang.NullPointerException
+#       at com.intellij.util.containers.VarHandleWrapper.getFactory(VarHandleWrapper.java:30)
+# Pinned, since a new release can change what the formatter writes.
+"aqua:ktlint/ktlint" = "2.0.0"
 
 [env]
 # Cross-platform gradle invocation.
@@ -54,18 +63,39 @@ shell = "{{ vars.task_shell }}"
 # (https://github.com/edge-toolkit/core/actions/runs/33847012202/job/100941026418 and
 # .../job/100941026442). `wait_for` rather than `depends`: math1 needs nothing kotlin-data1 produces, so this
 # must not pull that module into a build that only asked for this one -- it only defers when both are already
-# running. check:kotlin and prefetch:kotlin avoid the same race by running both modules in one task body.
+# running. kotlinc-check and prefetch:kotlin avoid the same race by running both modules in one task body.
 wait_for = ["build-ws-kotlin-data1-module"]
 
 # Namespaced aggregator picked up by the default config's globbed `check`.
+[tasks."check:kotlin"]
+depends = ["kotlinc-check", "ktlint-check"]
+description = "Run Kotlin checks (kotlinc allWarningsAsErrors via the Gradle compile, ktlint)"
+
 # The compile runs kotlinc with allWarningsAsErrors (set in build.gradle.kts), the Kotlin analogue of -Werror.
 # Each Kotlin module is its own Gradle root project, so the check compiles them one -p at a time.
-[tasks."check:kotlin"]
-description = "Run Kotlin checks (kotlinc allWarningsAsErrors via the Gradle compile)"
+[tasks.kotlinc-check]
+description = "Compile the Kotlin modules with every warning an error (kotlinc via Gradle)"
 run = """
 "$GRADLE" --console=plain -p modules/web/kotlin-data1 compileKotlinWasmJs
 "$GRADLE" --console=plain -p modules/web/kotlin-math1 compileKotlinWasmJs
 """
+shell = "{{ vars.task_shell }}"
+
+[tasks."fmt:kotlin"]
+depends = ["ktlint-fmt"]
+description = "Format Kotlin sources and Gradle Kotlin scripts"
+
+# ktlint reads its settings from .editorconfig, the same file every other formatter here follows.
+# The files come from git rather than ktlint's own walk, which would descend into each module's untracked build
+# output and Gradle caches.
+[tasks.ktlint-check]
+description = "Lint every tracked Kotlin source and Gradle Kotlin script (ktlint)"
+run = "git ls-files -z '*.kt' '*.kts' | xargs -0 ktlint --relative"
+shell = "{{ vars.task_shell }}"
+
+[tasks.ktlint-fmt]
+description = "Format every tracked Kotlin source and Gradle Kotlin script (ktlint -F)"
+run = "git ls-files -z '*.kt' '*.kts' | xargs -0 ktlint --relative --format"
 shell = "{{ vars.task_shell }}"
 
 [tasks."prefetch:kotlin"]

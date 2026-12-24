@@ -1,8 +1,11 @@
 /// Starting a hub's modules, and the view of one running, on the WASI runner or in a WebView.
 library;
 
+import 'dart:async';
+
 import 'package:material_ui/material_ui.dart';
 
+import 'hub_catalog.dart';
 import 'runs.dart';
 
 /// Runs a WASI module as an agent, reporting each line, and completes once it is over.
@@ -31,14 +34,21 @@ const String defaultHubUrl = 'ws://127.0.0.1:8080/ws';
 void _ignore(String _) {}
 
 /// The hub, the runner and the module to run, and a button that hands them to [onRun].
+///
+/// The module is picked from those the hub offers the runner, read with [loadModules] when the form opens, when the hub
+/// URL is submitted and when asked to refresh; a name the hub does not list can still be typed in.
 class HubModuleForm extends StatefulWidget {
   /// A form starting at the hub [hubUrl].
   const HubModuleForm({
     required this.onRun,
     this.hubUrl = defaultHubUrl,
     this.onHubChanged = _ignore,
+    this.loadModules = fetchModuleCatalog,
     super.key,
   });
+
+  /// Reads the modules a hub offers each runner.
+  final CatalogLoader loadModules;
 
   /// Called with what to run when Run is pressed.
   final void Function(RunnerKind kind, String hubUrl, String module) onRun;
@@ -65,6 +75,111 @@ class _HubModuleFormState extends State<HubModuleForm> {
   /// Why the hub URL cannot be run against, empty when it can.
   String _hubError = '';
 
+  /// The modules the hub last listed, none until it has.
+  ModuleCatalog _catalog = const {};
+
+  /// What the form last heard about the hub's modules: being read, how many, or why they could not be.
+  String _catalogNote = '';
+
+  /// Counts the catalog reads begun, and edits to the hub, so only the answer for the hub in the form is kept.
+  int _reads = 0;
+
+  /// Whether the module was chosen, by picking or typing one, rather than left as the form's default.
+  bool _chosen = false;
+
+  /// Whether the form itself is setting the module, which is not a choice.
+  bool _defaulting = false;
+
+  /// The module field's text as last seen, since its controller also notifies when only the caret moves.
+  String _moduleText = '';
+
+  /// The module menu, which stays over whatever tab is shown until it is closed.
+  ///
+  /// It is drawn in the app's overlay rather than in the Home tab.
+  final MenuController _menu = MenuController();
+
+  @override
+  void initState() {
+    super.initState();
+    _moduleText = _module.text;
+    _module.addListener(() {
+      if (_module.text != _moduleText) {
+        _moduleText = _module.text;
+        _chosen |= !_defaulting;
+      }
+    });
+    _catalogNote = _readingNote();
+    unawaited(_readCatalog());
+  }
+
+  String _readingNote() => 'Reading the modules ${_hub.text.trim()} offers...';
+
+  /// Reads the hub's modules again, as the form shows.
+  void _refresh() {
+    setState(() => _catalogNote = _readingNote());
+    unawaited(_readCatalog());
+  }
+
+  /// Drops what the form knew of the last hub's modules, and any read of them still going, once the hub is edited.
+  void _hubEdited(String text) {
+    widget.onHubChanged(text.trim());
+    _reads += 1;
+    setState(() {
+      _catalog = const {};
+      _catalogNote =
+          'Press Enter or refresh to read the modules this hub offers.';
+      _offerDefault();
+    });
+  }
+
+  /// Puts the default module for the runner in the field, unless one was chosen.
+  void _offerDefault() {
+    if (_chosen) {
+      return;
+    }
+    _defaulting = true;
+    _module.text = _defaultFor(_kind);
+    _defaulting = false;
+  }
+
+  /// Reads the modules the hub in the form offers, and picks one for the runner if none was chosen.
+  Future<void> _readCatalog() async {
+    final read = _reads += 1;
+    final hub = _hub.text.trim();
+    ModuleCatalog catalog;
+    String note;
+    try {
+      catalog = await widget.loadModules(hub);
+      final counts = [
+        for (final kind in RunnerKind.values)
+          '${catalog[kind]?.length ?? 0} ${kind.label}',
+      ];
+      note = 'The hub offers ${counts.join(' and ')} modules.';
+    } on Exception catch (e) {
+      catalog = const {};
+      note = "Could not read the hub's modules: $e";
+    }
+    if (!mounted || read != _reads) {
+      return;
+    }
+    setState(() {
+      _catalog = catalog;
+      _catalogNote = note;
+      _offerDefault();
+    });
+  }
+
+  /// The module the form offers [kind] until one is chosen.
+  ///
+  /// That is the suggested one where the hub has it or lists nothing, otherwise the first the hub lists.
+  String _defaultFor(RunnerKind kind) {
+    final suggested = suggestedModules[kind]!;
+    final listed = _catalog[kind] ?? const [];
+    return listed.isEmpty || listed.contains(suggested)
+        ? suggested
+        : listed.first;
+  }
+
   /// Run what the form holds, or say why the hub URL will not do.
   void _run() {
     final hub = _hub.text.trim();
@@ -79,6 +194,7 @@ class _HubModuleFormState extends State<HubModuleForm> {
     }
     setState(() => _hubError = why);
     if (why.isEmpty) {
+      _menu.close();
       widget.onRun(_kind, hub, _module.text.trim());
     }
   }
@@ -90,12 +206,29 @@ class _HubModuleFormState extends State<HubModuleForm> {
     super.dispose();
   }
 
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (!Visibility.of(context)) {
+      // After the frame, as closing the menu rebuilds the anchor in this one.
+      WidgetsBinding.instance.addPostFrameCallback((_) => _menu.close());
+    }
+  }
+
+  /// Switches to the runner [kind].
+  ///
+  /// A module the hub offers only the last runner is no choice for this one, so the field takes this runner's default;
+  /// a name the hub lists for neither, typed by hand, is kept.
   void _choose(RunnerKind kind) {
+    final module = _module.text.trim();
+    final listed = _catalog[kind] ?? const <String>[];
+    final listedBefore = _catalog[_kind] ?? const <String>[];
     setState(() {
-      if (_module.text == suggestedModules[_kind]) {
-        _module.text = suggestedModules[kind]!;
+      if (listedBefore.contains(module) && !listed.contains(module)) {
+        _chosen = false;
       }
       _kind = kind;
+      _offerDefault();
     });
   }
 
@@ -106,10 +239,16 @@ class _HubModuleFormState extends State<HubModuleForm> {
       children: [
         TextField(
           controller: _hub,
-          onChanged: (text) => widget.onHubChanged(text.trim()),
+          onChanged: _hubEdited,
+          onSubmitted: (_) => _refresh(),
           decoration: InputDecoration(
             labelText: 'Hub',
             errorText: _hubError.isEmpty ? null : _hubError,
+            suffixIcon: IconButton(
+              icon: const Icon(Icons.refresh),
+              tooltip: "Read the hub's modules again",
+              onPressed: _refresh,
+            ),
           ),
         ),
         const SizedBox(height: 8),
@@ -125,9 +264,20 @@ class _HubModuleFormState extends State<HubModuleForm> {
             ),
             const SizedBox(width: 16),
             Expanded(
-              child: TextField(
+              child: DropdownMenu<String>(
+                // Keyed by runner, so switching runners shows that runner's list rather than the last one's.
+                key: ValueKey(_kind),
                 controller: _module,
-                decoration: const InputDecoration(labelText: 'Module'),
+                menuController: _menu,
+                // A pick is a choice even of the module already shown, which leaves the text as it was.
+                onSelected: (_) => _chosen = true,
+                label: const Text('Module'),
+                expandedInsets: EdgeInsets.zero,
+                requestFocusOnTap: true,
+                dropdownMenuEntries: [
+                  for (final name in _catalog[_kind] ?? const <String>[])
+                    DropdownMenuEntry(value: name, label: name),
+                ],
               ),
             ),
             const SizedBox(width: 16),
@@ -138,6 +288,7 @@ class _HubModuleFormState extends State<HubModuleForm> {
             ),
           ],
         ),
+        Align(alignment: Alignment.centerLeft, child: Text(_catalogNote)),
       ],
     ),
   );

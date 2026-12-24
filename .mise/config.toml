@@ -1663,6 +1663,17 @@ conftest test --combine --parser ignore --namespace checks_badge -p config/conft
 """
 shell = "{{ vars.task_shell }}"
 
+# Hold every Maven and Gradle build to the one Central mirror.
+# `--parser ignore` because neither a Gradle script nor a POM has a parser the policy can use; it reads their lines.
+# Untracked files are taken in too, so a build script is held to the mirror before it is first committed.
+[tasks.conftest-check-maven-repositories]
+description = "Check every Maven and Gradle build resolves from the one Central mirror (conftest)"
+run = """
+git ls-files -z --cached --others --exclude-standard 'pom.xml' '*/pom.xml' '*.gradle' '*.gradle.kts' |
+  xargs -0 conftest test --combine --parser ignore --namespace maven_repositories -p config/conftest/policy
+"""
+shell = "{{ vars.task_shell }}"
+
 # Ratchet the jscpd duplication baseline against the count declared in the policy.
 # One file, no --combine, so the policy reads the parsed baseline as `input` directly.
 [tasks.conftest-check-jscpd]
@@ -2956,9 +2967,16 @@ cd "$installs"
 # 32KB, and the task died on that before trivy was reached, as
 #   C:/Users/303339C/curtin/core/.mise/task-shell.sh: eval: line 114: trivy: Arg list too long
 # `scan.skip-dirs` takes the same values the flag does, relative to the scanned root, and has no length to exceed.
+#
+# The glob below sees no hidden directory, so every one is skipped by a pattern instead: no tool installs a version
+# under a dot-name, and the one mise leaves there is the `.mise-tmp-*` extraction of a download it abandoned. A stale
+# pyodide one was scanned as a tool, and failed the check with the 31 Go stdlib CVEs of a `python.exe` built on
+#   <tool>/.mise-tmp-<hash>/<file> (gobinary)
+#   Total: 31 (HIGH: 30, CRITICAL: 1)
 {
   echo "scan:"
   echo "  skip-dirs:"
+  echo "    - \\"*/.*\\""
   for dir in */*; do
     if ! echo "$keep" | rg -qxF "$installs/$dir"; then
       echo "    - \\"$dir\\""

@@ -25,26 +25,26 @@ checksum = "sha256:e269c90f03f14750050ee2d9f9d84e7caf1b3f86aea1b9f009c8099ea73d5
 url = "https://dl.google.com/android/cli/1.1.17205650/windows_x86_64/android.exe"
 
 [[tools.flutter]]
-version = "3.50.2"
+version = "3.50.3"
 backend = "http:flutter"
 specifiers = ["latest"]
 unsupported_platforms = ["linux-arm64"]
 
 [tools.flutter."platforms.linux-x64"]
-checksum = "sha256:7a625ddf6a3370342e36e9a8b81092150f02455457ba81a17286e1ad0fd71462"
-url = "https://storage.googleapis.com/flutter_infra_release/releases/stable/linux/flutter_linux_3.50.2-stable.tar.xz"
+checksum = "sha256:2e33e549e2dc61593bad95296ca55da2bae072c2d84e9c010d80a982037364ce"
+url = "https://storage.googleapis.com/flutter_infra_release/releases/stable/linux/flutter_linux_3.50.3-stable.tar.xz"
 
 [tools.flutter."platforms.macos-arm64"]
-checksum = "sha256:b68ccf5b6632f71ab0c8c7071e9e5017880933a311c164a51c7d03719f7d9578"
-url = "https://storage.googleapis.com/flutter_infra_release/releases/stable/macos/flutter_macos_arm64_3.50.2-stable.zip"
+checksum = "sha256:2a6c9fef5472d4edf8ca56ac32ba9b09220146c10e07ca219cd4b7d65cb981ae"
+url = "https://storage.googleapis.com/flutter_infra_release/releases/stable/macos/flutter_macos_arm64_3.50.3-stable.zip"
 
 [tools.flutter."platforms.macos-x64"]
-checksum = "sha256:8f88d13c530affd56b358f0ca81468e44c58c9ce74bfc5c1e691766a994227cb"
-url = "https://storage.googleapis.com/flutter_infra_release/releases/stable/macos/flutter_macos_3.50.2-stable.zip"
+checksum = "sha256:f28ce50c8d1b6263bc9eba2f6e666e7d646a1d2d7e9260a8853e4c9618e38bde"
+url = "https://storage.googleapis.com/flutter_infra_release/releases/stable/macos/flutter_macos_3.50.3-stable.zip"
 
 [tools.flutter."platforms.windows-x64"]
-checksum = "sha256:66e36808bef44e7eea605e13cb18e809ff6529d4fbda8bb330a0a1e6603775e8"
-url = "https://storage.googleapis.com/flutter_infra_release/releases/stable/windows/flutter_windows_3.50.2-stable.zip"
+checksum = "sha256:83e0f5179acbef95a2f01db609753820296834fb7b4e15907a425726fb9963b3"
+url = "https://storage.googleapis.com/flutter_infra_release/releases/stable/windows/flutter_windows_3.50.3-stable.zip"
 
 [[tools.java]]
 version = "temurin-21.0.13.1+2.0.LTS"

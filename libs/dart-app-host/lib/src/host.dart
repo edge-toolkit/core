@@ -19,6 +19,9 @@ enum HostPlatform {
   /// Windows.
   windows,
 
+  /// Linux, on a desktop whose Bluetooth is BlueZ.
+  linux,
+
   /// A platform the host has no permission flow for yet.
   other,
 }

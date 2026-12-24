@@ -55,6 +55,10 @@ invalid:
     }
   - |
     void main() {
+      test('adds', () => expect(1 + 1, 2), onPlatform: {'windows': new Skip('no radio')});
+    }
+  - |
+    void main() {
       test('adds', () => expect(1 + 1, 2), onPlatform: {'windows': [Timeout.factor(2), const Skip()]});
     }
   - |

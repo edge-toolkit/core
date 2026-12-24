@@ -6,4 +6,5 @@ analyzer:
     - ios/**
     - macos/**
     - windows/**
+    - linux/**
 include: ../config/flutter-analysis-options.yaml

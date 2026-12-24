@@ -25,7 +25,10 @@ private fun hostWsGetAgentId(): String = js("host.wsGetAgentId()")
 
 private fun hostSleep(ms: Int): Promise<JsAny?> = js("host.sleep(ms)")
 
-private fun hostPutFile(url: String, body: String): Promise<JsAny?> = js("host.putFile(url, body)")
+private fun hostPutFile(
+    url: String,
+    body: String,
+): Promise<JsAny?> = js("host.putFile(url, body)")
 
 private fun hostGetFile(url: String): Promise<JsAny?> = js("host.getFile(url)")
 
@@ -44,11 +47,16 @@ private fun status(msg: String) {
     hostSetStatus("[kotlin-data1] $msg")
 }
 
-private fun waitUntil(what: String, attempt: Int = 0, ready: () -> Boolean): Promise<JsAny?> = when {
-    ready() -> resolvedPromise()
-    attempt >= 100 -> rejectedPromise("Timeout waiting for $what")
-    else -> hostSleep(100).then<JsAny?> { waitUntil(what, attempt + 1, ready) }
-}
+private fun waitUntil(
+    what: String,
+    attempt: Int = 0,
+    ready: () -> Boolean,
+): Promise<JsAny?> =
+    when {
+        ready() -> resolvedPromise()
+        attempt >= 100 -> rejectedPromise("Timeout waiting for $what")
+        else -> hostSleep(100).then<JsAny?> { waitUntil(what, attempt + 1, ready) }
+    }
 
 private fun storeAndVerify(agentId: String): Promise<JsAny?> {
     val content = "Hello from kotlin-data1 at ${isoTimestamp()}!"
@@ -58,8 +66,7 @@ private fun storeAndVerify(agentId: String): Promise<JsAny?> {
         .then<JsAny?> {
             status("fetching data from $storageUrl")
             hostGetFile(storageUrl)
-        }
-        .then<JsAny?> { retrieved ->
+        }.then<JsAny?> { retrieved ->
             val got = jsToString(retrieved)
             if (got == content) {
                 status("VERIFICATION SUCCESS - data matches!")
@@ -80,8 +87,7 @@ private fun runWorkflow(): Promise<JsAny?> {
             val agentId = hostWsGetAgentId()
             status("connected as $agentId")
             storeAndVerify(agentId)
-        }
-        .then<JsAny?> { hostSleep(2000) }
+        }.then<JsAny?> { hostSleep(2000) }
         .then<JsAny?> {
             hostWsDisconnect()
             status("workflow complete")

@@ -10,14 +10,29 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:webview_flutter/webview_flutter.dart';
+import 'package:webview_plus/webview_plus.dart';
 import 'package:webview_win_floating/webview_win_floating.dart';
 
 import 'runs.dart';
 
-/// The name of the JavaScript channel the page reports through.
+/// The name of the JavaScript channel the page reports through, where the WebView lets the app name it.
 const String _channel = 'EtRun';
+
+/// The JavaScript channel webview_plus puts in every page, under a name of its own.
+const String plusChannel = 'WebviewPlusChannel';
+
+/// How long a webview_plus WebView may take to be made before its run is ended; one is made in milliseconds.
+const Duration webViewMadeWithin = Duration(seconds: 30);
+
+/// Whether web runs go through webview_plus rather than webview_flutter.
+///
+/// On Linux webview_plus embeds WebKitGTK under the Flutter view, which the runner lays out for it before the view is
+/// realized. webview_win_floating, the webview_flutter implementation on Linux, moves the realized view into a
+/// container of its own on its first WebView, which breaks the engine's GL context and blanks the window.
+bool get usesWebviewPlus => defaultTargetPlatform == TargetPlatform.linux;
 
 /// How many times the hub's health page is loaded for the channel to be in it, where one reload has been enough.
 const int _maxLoads = 10;
@@ -34,8 +49,14 @@ const String retainedAgentIdKey = 'ws_wasm_agent.agent_id';
 /// itself before the module loads, and builds each report by joining strings, through a `postMessage` it took before
 /// the module could replace it, so no function the module can reach ever sees the token.
 ///
-/// Each report is `<kind>`, a newline, the token or nothing, a newline, then the text.
-String webRunnerPage(String hubUrl, String module, String token) {
+/// Each report is `<kind>`, a newline, the token or nothing, a newline, then the text, posted to the JavaScript
+/// channel named [channel].
+String webRunnerPage(
+  String hubUrl,
+  String module,
+  String token, {
+  String channel = _channel,
+}) {
   // JSON escapes nothing HTML reads, so `<` is escaped too: a `</script>` in a name cannot end the script early.
   final names = jsonEncode({'hub': hubUrl, 'module': module})
       .replaceAll('<', r'\u003c');
@@ -50,7 +71,7 @@ String webRunnerPage(String hubUrl, String module, String token) {
 const run = $names;
 const token = $secret;
 document.getElementById("et-run").remove();
-const post = $_channel.postMessage.bind($_channel);
+const post = $channel.postMessage.bind($channel);
 const toText = String;
 const report = (kind, text) => post(kind + "\\n\\n" + toText(text));
 const conclude = (kind, text) => post(kind + "\\n" + token + "\\n" + toText(text));
@@ -148,6 +169,11 @@ String writeDocumentScript(String page, Uri at) =>
 /// instead, which gives it the hub's origin.
 bool get honoursBaseUrl => defaultTargetPlatform != TargetPlatform.windows;
 
+/// Whether the platform's WebView is a native window laid over the app's, which no Flutter widget can cover.
+///
+/// webview_win_floating places WebView2 that way on Windows.
+bool get drawsOverWindow => defaultTargetPlatform == TargetPlatform.windows;
+
 /// What the platform's WebView is made with, given the process's [environment].
 ///
 /// WebView2 keeps its profile beside the executable unless told otherwise, where an installed app may not write, so on
@@ -197,7 +223,7 @@ void applyReport(ModuleRun run, String message, String token) {
 }
 
 /// A WebView running [run]'s browser module, showing the module's own output area.
-class WebRunView extends StatefulWidget {
+class WebRunView extends StatelessWidget {
   /// Runs [run] in a WebView.
   const WebRunView({required this.run, super.key});
 
@@ -205,10 +231,164 @@ class WebRunView extends StatefulWidget {
   final ModuleRun run;
 
   @override
-  State<WebRunView> createState() => _WebRunViewState();
+  Widget build(BuildContext context) =>
+      usesWebviewPlus ? _PlusWebRun(run: run) : _FlutterWebRun(run: run);
 }
 
-class _WebRunViewState extends State<WebRunView> {
+/// Calls [start] with the HTTP base of [run]'s hub, or ends [run] when its hub URL has none.
+void _startAtHub(ModuleRun run, void Function(Uri base) start) {
+  final Uri base;
+  try {
+    base = httpBase(run.hubUrl);
+  } on FormatException catch (e) {
+    // After this frame, since the run's listeners are being built now.
+    WidgetsBinding.instance.addPostFrameCallback((_) => run.end('$e'));
+    return;
+  }
+  start(base);
+}
+
+/// A web run on webview_plus.
+class _PlusWebRun extends StatefulWidget {
+  const _PlusWebRun({required this.run});
+
+  final ModuleRun run;
+
+  @override
+  State<_PlusWebRun> createState() => _PlusWebRunState();
+}
+
+/// A web run on webview_flutter.
+class _FlutterWebRun extends StatefulWidget {
+  const _FlutterWebRun({required this.run});
+
+  final ModuleRun run;
+
+  @override
+  State<_FlutterWebRun> createState() => _WebRunViewState();
+}
+
+/// A web run on webview_plus, whose page is loaded with the hub as its base URL.
+class _PlusWebRunState extends State<_PlusWebRun> {
+  /// What the page signs its reports of the outcome with.
+  final String _token = newAgentId();
+
+  /// The page to load and the hub it is loaded from, none when the hub URL is not one a page can be loaded from.
+  ///
+  /// It is loaded once the WebView is made rather than given as its initial data, which the plugin loads before it
+  /// answers that the WebView was made: a run that failed or was stopped by then never starts its module.
+  ({String html, String baseUrl})? _page;
+
+  WebviewPlusController? _controller;
+
+  /// Whether the run was asked to stop, after which its page stays empty.
+  bool _stopped = false;
+
+  /// Ends the run if its WebView is not made in time.
+  ///
+  /// webview_plus 1.0.8 only logs a Linux WebView it fails to make, and never calls `onCreationError` for one, so a
+  /// WebView that is never made is the only sign of it.
+  Timer? _unmade;
+
+  @override
+  void initState() {
+    super.initState();
+    final run = widget.run;
+    _startAtHub(run, (base) {
+      final page = webRunnerPage(
+        run.hubUrl,
+        run.module,
+        _token,
+        channel: plusChannel,
+      );
+      _page = (html: page, baseUrl: '$base');
+      _unmade = Timer(
+        webViewMadeWithin,
+        () => _failed(
+          'the WebView was not made within ${webViewMadeWithin.inSeconds}s',
+        ),
+      );
+      // As on webview_flutter, the WebView outlives the view, and a stopped run's page is replaced by an empty one.
+      unawaited(run.stopAsked.then((_) => _stop()));
+    });
+  }
+
+  @override
+  void dispose() {
+    _unmade?.cancel();
+    super.dispose();
+  }
+
+  Future<void> _stop() async {
+    _stopped = true;
+    try {
+      await _controller?.loadHtmlString('<!DOCTYPE html>');
+    } on PlatformException {
+      // A WebView whose tab was closed is gone already, and the module with it, which is what emptying it was for.
+    }
+  }
+
+  void _created(WebviewPlusController controller) {
+    _unmade?.cancel();
+    _controller = controller;
+    final page = _page;
+    if (!_stopped && page != null) {
+      unawaited(_load(controller, page.html, page.baseUrl));
+    }
+  }
+
+  Future<void> _load(
+    WebviewPlusController controller,
+    String html,
+    String baseUrl,
+  ) async {
+    try {
+      await controller.loadHtmlString(html, baseUrl: baseUrl);
+    } on PlatformException catch (error) {
+      _failed('the runner page was not loaded: ${error.message}');
+    }
+  }
+
+  /// Ends the run with [why], unless it was stopped, after which its WebView is no longer the run's.
+  ///
+  /// The WebView is stopped with it, since ending a run does not ask it to stop: one already made is emptied, and one
+  /// made later is left empty, rather than either running the module under a run already failed.
+  void _failed(String why) {
+    if (!_stopped) {
+      unawaited(_stop());
+      widget.run.end(why);
+    }
+  }
+
+  void _loadFailed(Uri url, String message) =>
+      _failed('the runner page did not load from $url: $message');
+
+  /// Shows the WebView, which is hidden while its tab is.
+  ///
+  /// The WebView sits under the Flutter view and shows through a hole the widget leaves, and webview_plus hides one
+  /// only once its ticker mode is off, which the tabs' stack does not do.
+  @override
+  Widget build(BuildContext context) {
+    final page = _page;
+    return SizedBox(
+      height: 120,
+      child: page == null
+          ? null
+          : TickerMode(
+              enabled: Visibility.of(context),
+              child: WebviewWidget(
+                onWebViewCreated: _created,
+                onMessageReceived: (_, message) =>
+                    applyReport(widget.run, message, _token),
+                onLoadError: (_, url, _, message) => _loadFailed(url, message),
+                onCreationError: (error) => _failed('$error'),
+              ),
+            ),
+    );
+  }
+}
+
+class _WebRunViewState extends State<_FlutterWebRun> {
   late final WebViewController _controller;
 
   /// What the page signs its reports of the outcome with.
@@ -224,24 +404,18 @@ class _WebRunViewState extends State<WebRunView> {
     _controller = WebViewController.fromPlatformCreationParams(
       webViewParams(Platform.environment),
     );
-    final Uri base;
-    try {
-      base = httpBase(run.hubUrl);
-    } on FormatException catch (e) {
-      // After this frame, since the run's listeners are being built now.
-      WidgetsBinding.instance.addPostFrameCallback((_) => run.end('$e'));
-      return;
-    }
-    unawaited(_load(run, base));
-    // The controller keeps its WebView, and the module running in it, past the view: a stopped run's page is replaced
-    // by an empty one, which ends the module and closes its connection to the hub. The controller refuses empty HTML,
-    // so the empty page is a bare document.
-    unawaited(
-      run.stopAsked.then((_) {
-        _stopped = true;
-        return _controller.loadHtmlString('<!DOCTYPE html>');
-      }),
-    );
+    _startAtHub(run, (base) {
+      unawaited(_load(run, base));
+      // The controller keeps its WebView, and the module running in it, past the view: a stopped run's page is
+      // replaced by an empty one, which ends the module and closes its connection to the hub. The controller refuses
+      // empty HTML, so the empty page is a bare document.
+      unawaited(
+        run.stopAsked.then((_) {
+          _stopped = true;
+          return _controller.loadHtmlString('<!DOCTYPE html>');
+        }),
+      );
+    });
   }
 
   /// Set the page up, then load it, in order, so its channel exists before it runs; a failure ends the run.
@@ -344,13 +518,11 @@ class _WebRunViewState extends State<WebRunView> {
   /// Shows the WebView, which on Windows is moved out of the window while its tab is hidden.
   ///
   /// Windows draws the WebView over the app's window whichever tab is shown. A hidden one stays in the tree and keeps
-  /// its size, since WebView2 suspends one taken out and slows the timers of one with no size. It is a pixel shorter,
-  /// as the plugin moves a WebView only when its size changes.
+  /// its size, since the plugin suspends one taken out and WebView2 slows the timers of one with no size. It is a pixel
+  /// shorter, as the plugin moves a WebView only when its size changes.
   @override
   Widget build(BuildContext context) {
-    final away =
-        defaultTargetPlatform == TargetPlatform.windows &&
-        !Visibility.of(context);
+    final away = drawsOverWindow && !Visibility.of(context);
     return SizedBox(
       height: 120,
       child: Transform.translate(

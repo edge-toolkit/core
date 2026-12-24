@@ -656,11 +656,13 @@ pub fn wrap(first: &str, rest: &str, text: &str) -> String {
         if !empty && needed > WIDTH {
             // A continuation line must not open with a Markdown block marker, or it starts a new list item, quote or
             // heading; the word before it moves down too so the marker is never first. The word before also moves down
-            // when the two are the whole of one code span, so a search for a two-word name finds it on one line.
+            // when the two are the whole of one code span a line can hold, so a search for a two-word name finds it.
+            let one_span = |last: &str| {
+                let together = needed.saturating_sub(line.len()).saturating_add(last.len());
+                half_span(last) && half_span(word) && rest.len().saturating_add(together) <= WIDTH
+            };
             let carried = match line.rsplit_once(' ') {
-                Some((head, last))
-                    if (starts_block(word) || (half_span(last) && half_span(word))) && head.len() > prefix_len =>
-                {
+                Some((head, last)) if (starts_block(word) || one_span(last)) && head.len() > prefix_len => {
                     let last = last.to_owned();
                     line.truncate(head.len());
                     last

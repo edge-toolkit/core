@@ -551,6 +551,7 @@ Formatter task(s) per file type:
 - `*.toml` -> `taplo-fmt`
 - `*.py` -> `ruff-fmt`
 - `*.dart` -> `fmt:dart`
+- `*.kt`, `*.kts` -> `ktlint-fmt`
 - `*.zig` -> `fmt:zig`
 - `*.c`, `*.cpp` -> `clang-format`
 - `*.cs` -> `fmt:dotnet`

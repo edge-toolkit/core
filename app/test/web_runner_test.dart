@@ -6,10 +6,13 @@ import 'dart:io';
 import 'package:et_app/src/runs.dart';
 import 'package:et_app/src/web_runner.dart';
 import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:webview_flutter/webview_flutter.dart' show WebViewWidget;
 import 'package:webview_flutter_platform_interface/webview_flutter_platform_interface.dart';
+import 'package:webview_plus/webview_plus.dart'
+    show WebviewBaseController, WebviewWidget;
 import 'package:webview_win_floating/webview_win_floating.dart'
     show WindowsWebViewControllerCreationParams;
 
@@ -205,10 +208,42 @@ Future<void> _failsOnWindows(
 
 void main() {
   test('only Windows loads the page over one the hub serves', () {
+    addTearDown(() => debugDefaultTargetPlatformOverride = null);
+    expect(honoursBaseUrl, isTrue);
+    debugDefaultTargetPlatformOverride = TargetPlatform.linux;
     expect(honoursBaseUrl, isTrue);
     debugDefaultTargetPlatformOverride = TargetPlatform.windows;
     expect(honoursBaseUrl, isFalse);
-    debugDefaultTargetPlatformOverride = null;
+  });
+
+  test('only Windows lays the WebView over the window, and only Linux runs on webview_plus', () {
+    addTearDown(() => debugDefaultTargetPlatformOverride = null);
+    final over = <TargetPlatform>[];
+    final plus = <TargetPlatform>[];
+    for (final platform in TargetPlatform.values) {
+      debugDefaultTargetPlatformOverride = platform;
+      if (drawsOverWindow) {
+        over.add(platform);
+      }
+      if (usesWebviewPlus) {
+        plus.add(platform);
+      }
+    }
+    expect(over, [TargetPlatform.windows]);
+    expect(plus, [TargetPlatform.linux]);
+  });
+
+  test('the page reports through the channel it is given', () {
+    expect(
+      webRunnerPage('ws://hub/ws', 'm', 't'),
+      contains('const post = EtRun.postMessage.bind(EtRun);'),
+    );
+    expect(
+      webRunnerPage('ws://hub/ws', 'm', 't', channel: plusChannel),
+      contains(
+        'const post = WebviewPlusChannel.postMessage.bind(WebviewPlusChannel);',
+      ),
+    );
   });
 
   test('the page is written over the document it was meant for, quoted as a string', () {
@@ -476,4 +511,257 @@ void main() {
     expect(run.state, RunState.failed);
     expect(controller.loads, isEmpty);
   });
+
+  testWidgets(
+    'on Linux the page is loaded at the hub through webview_plus, and hidden with its tab',
+    (tester) async {
+      debugDefaultTargetPlatformOverride = TargetPlatform.linux;
+      final calls = _plusLinux(tester);
+      final run = _webRun();
+      await _showPlus(tester, run, 0);
+
+      final created = calls.firstWhere((call) => call.method == 'create');
+      expect((created.arguments as Map)['initialData'], isNull);
+      final page = _pages(calls).single.arguments as Map;
+      expect(page['baseUrl'], 'http://hub:8080/');
+      expect(page['html'], contains('my-module'));
+      expect(page['html'], contains('WebviewPlusChannel.postMessage'));
+      expect(_tickerOn(tester), isTrue);
+      await _showPlus(tester, run, 1);
+      expect(_tickerOn(tester), isFalse);
+      await _showPlus(tester, run, 0);
+      expect(_tickerOn(tester), isTrue);
+
+      final view = _plusView(tester);
+      final controller = WebviewBaseController.init(0);
+      view.onMessageReceived!(controller, 'log\n\nhello');
+      expect(run.lines.map((line) => line.text), contains('hello'));
+
+      run.stop();
+      await tester.pump();
+      final last = calls.last;
+      expect(last.method, 'loadHtmlString');
+      expect((last.arguments as Map)['html'], '<!DOCTYPE html>');
+      // The empty page's own load failing is no failure of the run.
+      view.onLoadError!(controller, Uri.parse('about:blank'), 1, 'gone');
+      expect(run.state, RunState.running);
+      debugDefaultTargetPlatformOverride = null;
+    },
+  );
+
+  testWidgets(
+    'on Linux a page that does not load, or a WebView not made, ends the run',
+    (tester) async {
+      debugDefaultTargetPlatformOverride = TargetPlatform.linux;
+      final calls = _plusLinux(tester);
+      final controller = WebviewBaseController.init(0);
+
+      final unloaded = _webRun();
+      await _showPlus(tester, unloaded, 0);
+      expect(_emptyings(calls), isEmpty);
+      _plusView(tester).onLoadError!(
+        controller,
+        Uri.parse('http://hub:8080/'),
+        7,
+        'refused',
+      );
+      await tester.pump();
+      expect(unloaded.state, RunState.failed);
+      expect(unloaded.error, contains('did not load from http://hub:8080/'));
+      // The WebView it was loaded in is emptied, as ending the run does not stop it.
+      expect(_emptyings(calls), hasLength(1));
+
+      final unmade = _webRun();
+      await _showPlus(tester, unmade, 0);
+      _plusView(tester).onCreationError!(StateError('no WebKitGTK'));
+      expect(unmade.error, contains('no WebKitGTK'));
+
+      final stopped = _webRun()..stop();
+      await _showPlus(tester, stopped, 0);
+      _plusView(tester).onCreationError!(StateError('too late'));
+      expect(stopped.error, isNot(contains('too late')));
+
+      final unreachable = _webRun(hubUrl: 'http://hub/ws');
+      await _showPlus(tester, unreachable, 0);
+      expect(unreachable.state, RunState.failed);
+      expect(find.byType(WebviewWidget), findsNothing);
+      debugDefaultTargetPlatformOverride = null;
+    },
+  );
+
+  testWidgets(
+    'on Linux a run stopped before its WebView is made never loads its page',
+    (tester) => _endedBeforeMade(tester, (run) async {
+      run.stop();
+      await tester.pump();
+    }),
+  );
+
+  testWidgets(
+    'on Linux a WebView the plugin fails to make ends the run in time',
+    (tester) async {
+      debugDefaultTargetPlatformOverride = TargetPlatform.linux;
+      addTearDown(() => debugDefaultTargetPlatformOverride = null);
+      _plusLinux(tester, failCreate: true);
+      final run = _webRun();
+      await _showPlus(tester, run, 0);
+      await tester.pump(webViewMadeWithin - const Duration(seconds: 1));
+      expect(run.state, RunState.running);
+      await tester.pump(const Duration(seconds: 1));
+      expect(run.state, RunState.failed);
+      expect(run.error, 'the WebView was not made within 30s');
+    },
+  );
+
+  testWidgets(
+    'on Linux a WebView made only after its run timed out never loads its page',
+    (tester) => _endedBeforeMade(tester, (run) async {
+      await tester.pump(webViewMadeWithin);
+      expect(run.state, RunState.failed);
+    }),
+  );
+
+  testWidgets(
+    'on Linux a run stopped after its WebView is gone stops quietly',
+    (tester) async {
+      debugDefaultTargetPlatformOverride = TargetPlatform.linux;
+      addTearDown(() => debugDefaultTargetPlatformOverride = null);
+      var gone = false;
+      final calls = _plusLinux(tester, disposed: () => gone);
+      final run = _webRun();
+      await _showPlus(tester, run, 0);
+      gone = true;
+      run.stop();
+      await tester.pump();
+      expect(_emptyings(calls), hasLength(1));
+      expect(tester.takeException(), isNull);
+      expect(run.state, RunState.running);
+    },
+  );
+
+  testWidgets('on Linux a page the WebView refuses to load ends the run', (
+    tester,
+  ) async {
+    debugDefaultTargetPlatformOverride = TargetPlatform.linux;
+    addTearDown(() => debugDefaultTargetPlatformOverride = null);
+    _plusLinux(tester, disposed: () => true);
+    final run = _webRun();
+    await _showPlus(tester, run, 0);
+    await tester.pump();
+    expect(run.state, RunState.failed);
+    expect(run.error, contains('the runner page was not loaded'));
+  });
 }
+
+/// Shows a Linux run, has [end] end it before its WebView is made, then makes it, which must load no page into it.
+Future<void> _endedBeforeMade(
+  WidgetTester tester,
+  Future<void> Function(ModuleRun run) end,
+) async {
+  debugDefaultTargetPlatformOverride = TargetPlatform.linux;
+  addTearDown(() => debugDefaultTargetPlatformOverride = null);
+  final created = Completer<void>();
+  final calls = _plusLinux(tester, create: created);
+  final run = _webRun();
+  await _showPlus(tester, run, 0);
+  await end(run);
+  created.complete();
+  await tester.pump();
+  await tester.pump();
+  expect(calls.where((call) => call.method == 'create'), hasLength(1));
+  expect(_pages(calls), isEmpty);
+}
+
+/// The page loads among [calls] that empty a WebView.
+Iterable<MethodCall> _emptyings(List<MethodCall> calls) =>
+    _loads(calls)
+        .where((call) => (call.arguments as Map)['html'] == '<!DOCTYPE html>');
+
+/// The page loads among [calls] that load the runner page.
+Iterable<MethodCall> _pages(List<MethodCall> calls) =>
+    _loads(calls)
+        .where((call) => (call.arguments as Map)['html'] != '<!DOCTYPE html>');
+
+Iterable<MethodCall> _loads(List<MethodCall> calls) =>
+    calls.where((call) => call.method == 'loadHtmlString');
+
+/// Answers webview_plus's Linux channels as an embedded WebView would, and gives every call made on them.
+///
+/// A WebView is made once [create] completes, when given, and never when [failCreate]; it refuses every call while
+/// [disposed] says so, as a WebView whose tab was closed does.
+List<MethodCall> _plusLinux(
+  WidgetTester tester, {
+  Completer<void>? create,
+  bool failCreate = false,
+  bool Function()? disposed,
+}) {
+  final calls = <MethodCall>[];
+  final messenger = tester.binding.defaultBinaryMessenger;
+  const global = MethodChannel('plugins.noam.me/webview_plus_linux');
+  final views = <MethodChannel>[];
+  messenger.setMockMethodCallHandler(global, (call) async {
+    calls.add(call);
+    if (call.method != 'create') {
+      return null;
+    }
+    if (failCreate) {
+      throw PlatformException(code: 'unavailable', message: 'no WebKitGTK');
+    }
+    await create?.future;
+    final view = MethodChannel(
+      'webview_plus_${(call.arguments as Map)['viewId']}',
+    );
+    views.add(view);
+    messenger.setMockMethodCallHandler(view, (call) async {
+      calls.add(call);
+      if (disposed?.call() ?? false) {
+        throw PlatformException(code: 'disposed', message: 'gone');
+      }
+      return null;
+    });
+    return {'embedded': true};
+  });
+  addTearDown(() {
+    messenger.setMockMethodCallHandler(global, null);
+    for (final view in views) {
+      messenger.setMockMethodCallHandler(view, null);
+    }
+  });
+  return calls;
+}
+
+ModuleRun _webRun({String hubUrl = 'ws://hub:8080/ws'}) =>
+    ModuleRun(kind: RunnerKind.web, module: 'my-module', hubUrl: hubUrl);
+
+/// Shows [run] in the first of two tabs, with the tab at [index] shown.
+Future<void> _showPlus(WidgetTester tester, ModuleRun run, int index) async {
+  await tester.pumpWidget(
+    MaterialApp(
+      home: Scaffold(
+        body: IndexedStack(
+          index: index,
+          children: [
+            WebRunView(key: ValueKey(run), run: run),
+            const Text('another tab'),
+          ],
+        ),
+      ),
+    ),
+  );
+  await tester.pump();
+}
+
+WebviewWidget _plusView(WidgetTester tester) =>
+    tester.widget(find.byType(WebviewWidget, skipOffstage: false));
+
+/// Whether the Linux WebView's ticker mode, which webview_plus shows it by, is on.
+bool _tickerOn(WidgetTester tester) => tester
+    .widget<TickerMode>(
+      find
+          .ancestor(
+            of: find.byType(WebviewWidget, skipOffstage: false),
+            matching: find.byType(TickerMode, skipOffstage: false),
+          )
+          .first,
+    )
+    .enabled;

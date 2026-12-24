@@ -32,10 +32,14 @@ import 'package:et_app_host/et_app_host.dart';
         'macOS asks once.',
     action: 'Allow Bluetooth',
   ),
-  (HostPlatform.windows || HostPlatform.other, SourceAccess.unknown) => (
-    message: 'Airscope needs Bluetooth access to listen for nearby devices.',
-    action: 'Allow Bluetooth',
-  ),
+  (
+    HostPlatform.windows || HostPlatform.linux || HostPlatform.other,
+    SourceAccess.unknown,
+  ) =>
+    (
+      message: 'Airscope needs Bluetooth access to listen for nearby devices.',
+      action: 'Allow Bluetooth',
+    ),
   (_, SourceAccess.granted) => (
     message: 'Bluetooth is on and Airscope may use it.',
     action: '',
@@ -66,7 +70,8 @@ import 'package:et_app_host/et_app_host.dart';
         'radios under Privacy & security, Radios, then come back.',
     action: 'Open Privacy settings',
   ),
-  (HostPlatform.other, SourceAccess.denied) => (
+  // BlueZ asks nothing of an app, so on Linux a refusal comes from the system's own policy, which the app cannot open.
+  (HostPlatform.linux || HostPlatform.other, SourceAccess.denied) => (
     message: 'Bluetooth access was refused.',
     action: '',
   ),
@@ -76,6 +81,13 @@ import 'package:et_app_host/et_app_host.dart';
   ),
   (HostPlatform.android, SourceAccess.off) => (
     message: 'Bluetooth is switched off.',
+    action: 'Turn on Bluetooth',
+  ),
+  // BlueZ switches the adapter on when the app asks, unless the radio is blocked, which only the desktop can lift.
+  (HostPlatform.linux, SourceAccess.off) => (
+    message:
+        'Bluetooth is switched off. If it stays off, turn it on in the '
+        "desktop's Bluetooth settings.",
     action: 'Turn on Bluetooth',
   ),
   (HostPlatform.ios, SourceAccess.off) => (

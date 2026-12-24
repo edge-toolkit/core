@@ -480,8 +480,7 @@ jobs:
 
   # The app's Flutter packages, which load the opt-in `app` env and none of the language envs the job above needs.
   # `js` is loaded for the flakiness.io uploader alone. The tests run on Flutter's headless tester, faking the native
-  # bridge. Flutter still builds that bridge first on a Windows host, though not on a Linux one, so the Windows lane
-  # takes longer. DeepSource's coverage analyzer takes no Dart report.
+  # bridge, which Flutter still builds first on either host. DeepSource's coverage analyzer takes no Dart report.
   dart:
     runs-on: ${{ matrix.os }}
     timeout-minutes: ${{ matrix.timeout }}
@@ -495,7 +494,7 @@ jobs:
         include:
           - os: ubuntu-latest
             os_flag: linux
-            timeout: 45
+            timeout: 60
           - os: windows-latest
             os_flag: windows
             timeout: 60

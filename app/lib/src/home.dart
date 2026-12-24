@@ -6,6 +6,8 @@ import 'dart:async';
 import 'package:et_app_host/et_app_host.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'hub_catalog.dart';
+import 'launch_args.dart';
 import 'runner_screen.dart';
 import 'runs.dart';
 
@@ -56,8 +58,17 @@ class HomeScreen extends StatefulWidget {
     required this.runWasi,
     required this.webRun,
     this.agentIds = newAgentId,
+    this.loadModules = fetchModuleCatalog,
+    this.hubUrl = defaultHubUrl,
+    this.autoStart = const [],
     super.key,
   });
+
+  /// The hub the Home tab starts with.
+  final String hubUrl;
+
+  /// The hub modules started at launch, each in a tab of its own, on the hub [hubUrl].
+  final List<AutoStart> autoStart;
 
   /// The app's name, the Home tab's title.
   final String appName;
@@ -77,6 +88,9 @@ class HomeScreen extends StatefulWidget {
   /// Makes the agent id each new tab is given.
   final String Function() agentIds;
 
+  /// Reads the modules a hub offers each runner, for the Home tab to pick from.
+  final CatalogLoader loadModules;
+
   @override
   State<HomeScreen> createState() => _HomeScreenState();
 }
@@ -85,10 +99,18 @@ class _HomeScreenState extends State<HomeScreen> {
   final List<_Tab> _tabs = [];
 
   /// The hub the Home tab names, which app modules opened from now on join.
-  String _hubUrl = defaultHubUrl;
+  late String _hubUrl = widget.hubUrl;
 
   /// The tab shown: 0 is Home, and tab `i` of [_tabs] is `i + 1`.
   int _shown = 0;
+
+  @override
+  void initState() {
+    super.initState();
+    for (final start in widget.autoStart) {
+      _run(start.kind, _hubUrl, start.module);
+    }
+  }
 
   @override
   void dispose() {
@@ -200,6 +222,7 @@ class _HomeScreenState extends State<HomeScreen> {
           onRun: _run,
           hubUrl: _hubUrl,
           onHubChanged: (hubUrl) => _hubUrl = hubUrl,
+          loadModules: widget.loadModules,
         ),
         for (final tab in _tabs)
           KeyedSubtree(key: ObjectKey(tab), child: _body(tab)),
@@ -216,9 +239,11 @@ class _Launcher extends StatelessWidget {
     required this.onRun,
     required this.hubUrl,
     required this.onHubChanged,
+    required this.loadModules,
   });
 
   final List<AppModule> modules;
+  final CatalogLoader loadModules;
   final void Function(AppModule module) onOpen;
   final void Function(RunnerKind kind, String hubUrl, String module) onRun;
 
@@ -247,7 +272,12 @@ class _Launcher extends StatelessWidget {
           'hub too.',
         ),
       ),
-      HubModuleForm(onRun: onRun, hubUrl: hubUrl, onHubChanged: onHubChanged),
+      HubModuleForm(
+        onRun: onRun,
+        hubUrl: hubUrl,
+        onHubChanged: onHubChanged,
+        loadModules: loadModules,
+      ),
     ],
   );
 }

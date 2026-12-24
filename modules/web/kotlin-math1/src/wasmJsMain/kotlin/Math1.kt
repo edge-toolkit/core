@@ -34,9 +34,15 @@ private fun hostInputClientCount(): Int = js("host.inputClientCount()")
 
 private fun hostInputSampleCount(client: Int): Int = js("host.inputSampleCount(client)")
 
-private fun hostInputFeature(client: Int, index: Int): Double = js("host.inputFeature(client, index)")
+private fun hostInputFeature(
+    client: Int,
+    index: Int,
+): Double = js("host.inputFeature(client, index)")
 
-private fun hostInputTarget(client: Int, index: Int): Double = js("host.inputTarget(client, index)")
+private fun hostInputTarget(
+    client: Int,
+    index: Int,
+): Double = js("host.inputTarget(client, index)")
 
 private fun hostInputRounds(): Int = js("host.inputRounds()")
 
@@ -46,8 +52,11 @@ private fun hostInputLearningRate(): Double = js("host.inputLearningRate()")
 
 private fun hostInputDescribe(): String = js("host.inputDescribe()")
 
-private fun hostPutOutput(module: String, weight: Double, bias: Double): Promise<JsAny?> =
-    js("host.putOutput(module, weight, bias)")
+private fun hostPutOutput(
+    module: String,
+    weight: Double,
+    bias: Double,
+): Promise<JsAny?> = js("host.putOutput(module, weight, bias)")
 
 private fun resolvedPromise(): Promise<JsAny?> = js("Promise.resolve(null)")
 
@@ -60,11 +69,16 @@ private fun status(msg: String) {
     hostSetStatus("[kotlin-math1] $msg")
 }
 
-private fun waitUntil(what: String, attempt: Int = 0, ready: () -> Boolean): Promise<JsAny?> = when {
-    ready() -> resolvedPromise()
-    attempt >= 100 -> rejectedPromise("Timeout waiting for $what")
-    else -> hostSleep(100).then<JsAny?> { waitUntil(what, attempt + 1, ready) }
-}
+private fun waitUntil(
+    what: String,
+    attempt: Int = 0,
+    ready: () -> Boolean,
+): Promise<JsAny?> =
+    when {
+        ready() -> resolvedPromise()
+        attempt >= 100 -> rejectedPromise("Timeout waiting for $what")
+        else -> hostSleep(100).then<JsAny?> { waitUntil(what, attempt + 1, ready) }
+    }
 
 // Runs the FedAvg simulation over the host-parsed input and returns the final global (weight, bias).
 // Only + - * / on Double in a fixed evaluation order, so the result is bit-identical to the other
@@ -127,8 +141,7 @@ private fun runWorkflow(): Promise<JsAny?> {
             status("connected as ${hostWsGetAgentId()}")
             status("waiting for the math1-input pointer broadcast")
             waitUntil("math1-input pointer") { hostHasInput() }
-        }
-        .then<JsAny?> { hostLoadInput() }
+        }.then<JsAny?> { hostLoadInput() }
         .then<JsAny?> { computeAndStore() }
         .then<JsAny?> { hostSleep(2000) }
         .then<JsAny?> {
