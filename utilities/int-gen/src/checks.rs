@@ -96,12 +96,49 @@ const GENERATED_TREES: &str = "config/generated-trees.toml";
 /// Where the schemas are matched to the files each one checks.
 pub const SCHEMA_CONFIG: &str = "config/taplo.toml";
 
+/// Where the Dart analyzer's lints, diagnostics and options are documented.
+const DART_DOCS: &str = "https://dart.dev/tools";
+
+/// Where oxlint's rules are documented, each under the linter it comes from.
+const OXLINT_RULE_DOCS: &str = "https://oxc.rs/docs/guide/usage/linter/rules";
+
+/// The linter oxlint always runs, whose rules a config may name without a prefix.
+const OXLINT_CORE: &str = "eslint";
+
+/// The linters oxlint runs beside [`OXLINT_CORE`] when its config names no `plugins`.
+const OXLINT_DEFAULT_PLUGINS: &[&str] = &["oxc", "typescript", "unicorn"];
+
+/// Where ruff's rules are documented, with a heading for each linter they come from.
+const RUFF_RULE_DOCS: &str = "https://docs.astral.sh/ruff/rules/";
+
+/// The linters ruff reimplements that its config selects rules of, by the prefix of their rule codes.
+///
+/// The names are the ones `ruff linter` prints, in the form their documentation headings take.
+const RUFF_LINTERS: &[(&str, &str)] = &[
+    ("ARG", "flake8-unused-arguments"),
+    ("B", "flake8-bugbear"),
+    ("BLE", "flake8-blind-except"),
+    ("C4", "flake8-comprehensions"),
+    ("C90", "mccabe"),
+    ("D", "pydocstyle"),
+    ("I", "isort"),
+    ("INP", "flake8-no-pep420"),
+    ("N", "pep8-naming"),
+    ("PIE", "flake8-pie"),
+    ("PL", "pylint"),
+    ("RUF", "ruff-specific-rules"),
+    ("SIM", "flake8-simplify"),
+    ("UP", "pyupgrade"),
+];
+
 /// Configs a tool finds by itself, from the repo root or an `[env]` variable, rather than through its command line.
 const IMPLICIT_CONFIGS: &[(&str, &[&str])] = &[
     ("cargo clippy", &["Cargo.toml", "config/clippy.toml"]),
     ("cargo fmt", &[".rustfmt.toml"]),
+    ("dart", &["config/dart-analysis-options.yaml"]),
     ("dprint", &[".dprint.jsonc", "config/dprint.jsonc"]),
     ("editorconfig-checker", &[".editorconfig"]),
+    ("flutter", &["config/flutter-analysis-options.yaml"]),
     ("ruff", &["ruff.toml"]),
     ("semgrep", &[".semgrepignore"]),
     ("taplo", &["config/taplo.toml"]),
@@ -162,16 +199,48 @@ struct Rule {
     exceptions: String,
     /// Whether the rule is a meta rule, one that checks the lint configuration rather than the code.
     meta: bool,
+    effect: Effect,
 }
+
+/// What a rule's entry does, in the order a section lists its rules.
+#[derive(Clone, Copy, Eq, Ord, PartialEq, PartialOrd)]
+enum Effect {
+    /// It holds the code to a rule.
+    Enforces,
+    /// It turns off a rule the linter would otherwise hold the code to.
+    Disables,
+    /// It changes nothing by itself, as when a lint is allowed whose opposite another entry denies.
+    Neither,
+}
+
+/// Every link reference the document has defined so far, by its label.
+type Definitions = BTreeMap<String, String>;
 
 /// The rules one section's checks are configured with.
 struct SectionRules {
     /// The deepest directory every rule file shares.
     location: String,
+    /// The list of the linters the section's tool runs, or empty for a tool that is one linter.
+    linters: String,
+    /// How many tools the section counts as: one, or one for each of `linters`.
+    tools: usize,
     rendered: String,
+    /// How many rules the checks enforce.
     count: usize,
+    /// How many rules the configuration turns off, none of them in `count`.
+    disables: usize,
     /// How many of `count` are meta rules.
     meta: usize,
+}
+
+/// What the config of a tool that runs several linters sets.
+#[derive(Default)]
+struct Bundle {
+    /// The line that introduces the list of `linters`.
+    intro: &'static str,
+    linters: BTreeSet<String>,
+    /// The rules the config sets, each that comes from one linter named `<linter>/<rule>`.
+    rules: Vec<Rule>,
 }
 
 /// What a single shell command contributed to the search for a check's tool.
@@ -190,12 +259,23 @@ pub fn render(root: &Path) -> Result<String, Error> {
 
     let mut body = String::default();
     let mut rules = 0_usize;
+    let mut disables = 0_usize;
     let mut meta = 0_usize;
+    let mut tools = 0_usize;
+    let mut defined = Definitions::new();
     for (label, entries) in &sections {
         writeln!(body, "\n## `{label}`\n")?;
-        let (count, section_meta) = render_section(&mut body, root, entries, &parents, &repairs)?;
-        rules = rules.saturating_add(count);
-        meta = meta.saturating_add(section_meta);
+        render_entries(&mut body, entries, &parents, &repairs)?;
+        let section = section_rules(root, entries, &mut defined)?;
+        body.push_str(&section.linters);
+        tools = tools.saturating_add(section.tools);
+        if !section.rendered.is_empty() {
+            writeln!(body, "\nRules, from `{}`:\n", section.location)?;
+            body.push_str(&section.rendered);
+        }
+        rules = rules.saturating_add(section.count);
+        disables = disables.saturating_add(section.disables);
+        meta = meta.saturating_add(section.meta);
     }
     if let Some(entries) = &shell {
         writeln!(body, "\n## {SHELL_SECTION}\n")?;
@@ -204,11 +284,12 @@ pub fn render(root: &Path) -> Result<String, Error> {
 
     let counts = Counts {
         checks: sections.values().chain(&shell).map(Vec::len).sum(),
+        disables,
         meta,
         repairs: repairs.len(),
         rules,
         shell: shell.as_ref().map_or(0, Vec::len),
-        tools: sections.len(),
+        tools,
     };
     let today = jiff::Timestamp::now().to_zoned(jiff::tz::TimeZone::UTC).date();
     let mut links: Vec<String> = sections
@@ -232,6 +313,7 @@ pub fn generated_stamp(date: jiff::civil::Date) -> String {
 /// The totals the document opens with.
 struct Counts {
     checks: usize,
+    disables: usize,
     meta: usize,
     repairs: usize,
     rules: usize,
@@ -303,23 +385,6 @@ fn merge<'tasks>(check: &mut Check<'tasks>, task: &'tasks Task, section: String)
     }
 }
 
-/// Write one tool's checks and the rules they are configured with, returning how many rules and meta rules that is.
-fn render_section(
-    out: &mut String,
-    root: &Path,
-    entries: &[Check<'_>],
-    parents: &Parents,
-    repairs: &Repairs,
-) -> Result<(usize, usize), Error> {
-    render_entries(out, entries, parents, repairs)?;
-    let rules = section_rules(root, entries)?;
-    if !rules.rendered.is_empty() {
-        writeln!(out, "\nRules, from `{}`:\n", rules.location)?;
-        out.push_str(&rules.rendered);
-    }
-    Ok((rules.count, rules.meta))
-}
-
 /// The fragment a Markdown renderer gives a section's heading: lowercased, spaces as hyphens, punctuation dropped.
 fn anchor(heading: &str) -> String {
     heading
@@ -351,8 +416,13 @@ fn header(counts: &Counts, generated: jiff::civil::Date, links: &[String]) -> Re
     )?;
     writeln!(
         out,
-        "- **Meta rules:** {} of those rules are rules about rules\n",
+        "- **Meta rules:** {} of those rules are rules about rules",
         counts.meta,
+    )?;
+    writeln!(
+        out,
+        "- **Rule disables:** {} linter rules the listed configs turn off\n",
+        counts.disables,
     )?;
     out.push_str(&wrap("", "", &format!("**Jump to:** {}", links.join(", "))));
     out.push('\n');
@@ -527,6 +597,7 @@ fn rust_check_rule(root: &Path, path: &Path) -> Result<Rule, Error> {
         files: file_links(root, path, stem)?,
         exceptions: String::default(),
         meta: false,
+        effect: Effect::Enforces,
     })
 }
 
@@ -1307,9 +1378,10 @@ fn policy(root: &Path, file: &Path, stem: &str) -> Result<(String, usize, usize)
 ///
 /// Rule files are recognised by format rather than by tool: a `.rego` policy (not a `_test.rego`), a `.schema.json`
 /// schema, and a YAML document that is a rule (`id` + `message`), lists rules (`rules:` as a sequence), or points
-/// at directories of them (`ruleDirs:`), and a TOML manifest's `[workspace.lints]` tables. A directory is searched
-/// recursively. A section with none renders nothing.
-fn section_rules(root: &Path, entries: &[Check<'_>]) -> Result<SectionRules, Error> {
+/// at directories of them (`ruleDirs:`), a Dart analyzer options file, the config of a tool that runs several linters,
+/// and a TOML manifest's `[workspace.lints]` tables. A directory is searched recursively. A section with none renders
+/// nothing.
+fn section_rules(root: &Path, entries: &[Check<'_>], defined: &mut Definitions) -> Result<SectionRules, Error> {
     let files = section_rule_files(root, entries)?;
     let trees = if files.is_empty() {
         BTreeMap::new()
@@ -1317,6 +1389,7 @@ fn section_rules(root: &Path, entries: &[Check<'_>]) -> Result<SectionRules, Err
         generated_trees(root)?
     };
     let mut listed = Vec::new();
+    let mut bundled = Bundle::default();
     let mut policies = String::default();
     let mut policy_rules = 0_usize;
     let mut meta_policy_rules = 0_usize;
@@ -1329,26 +1402,37 @@ fn section_rules(root: &Path, entries: &[Check<'_>]) -> Result<SectionRules, Err
             meta_policy_rules = meta_policy_rules.saturating_add(meta_rules);
         } else if let Some(stem) = name.strip_suffix(".schema.json") {
             listed.push(schema_rule(root, file, stem, &trees)?);
+        } else if let found = bundle(file)?
+            && !found.linters.is_empty()
+        {
+            bundled.intro = found.intro;
+            bundled.linters.extend(found.linters);
+            listed.extend(found.rules);
         } else if has_extension(file, "toml") {
             listed.extend(lint_rules(file)?);
         } else if has_extension(file, "rs") {
             listed.push(rust_check_rule(root, file)?);
         } else {
             listed.extend(yaml_rules(root, file, &trees)?);
+            listed.extend(analyzer_rules(file)?);
         }
     }
-    listed.sort_by(|left, right| left.name.cmp(&right.name));
-    let mut rendered = render_rules(&listed)?;
+    listed.sort_by(|left, right| (left.effect, &left.name).cmp(&(right.effect, &right.name)));
+    let mut rendered = render_rules(&listed, defined)?;
     rendered.push_str(&policies);
     let location = match files.iter().collect::<Vec<_>>().as_slice() {
         [single] => relative_path(root, single),
         _ => common_dir(root, &files),
     };
+    let having = |effect: Effect| listed.iter().filter(|rule| rule.effect == effect).count();
     let meta_listed = listed.iter().filter(|rule| rule.meta).count();
     Ok(SectionRules {
         location,
+        linters: render_linters(&bundled, &listed)?,
+        tools: bundled.linters.len().max(1),
         rendered,
-        count: listed.len().saturating_add(policy_rules),
+        count: having(Effect::Enforces).saturating_add(policy_rules),
+        disables: having(Effect::Disables),
         meta: meta_listed.saturating_add(meta_policy_rules),
     })
 }
@@ -1369,7 +1453,11 @@ fn collect_rule_files(path: &Path, files: &mut BTreeSet<PathBuf>) -> Result<(), 
     if !path.is_file() || name.ends_with("_test.rego") {
         return Ok(());
     }
-    if has_extension(path, "rego") || is_schema(path) || (has_extension(path, "toml") && declares_lints(path)?) {
+    if has_extension(path, "rego")
+        || is_schema(path)
+        || (has_extension(path, "toml") && declares_lints(path)?)
+        || !bundle(path)?.linters.is_empty()
+    {
         let _new_file: bool = files.insert(path.to_path_buf());
         return Ok(());
     }
@@ -1383,7 +1471,7 @@ fn collect_rule_files(path: &Path, files: &mut BTreeSet<PathBuf>) -> Result<(), 
         }
         let single = document.get("id").is_some() && document.get("message").is_some();
         let listed = document.get("rules").and_then(serde_yaml::Value::as_sequence).is_some();
-        if single || listed {
+        if single || listed || is_analyzer_options(&document) {
             let _new_file: bool = files.insert(path.to_path_buf());
         }
     }
@@ -1460,28 +1548,61 @@ pub fn lint_opposites(manifest: &str) -> BTreeMap<String, String> {
     opposites.into_iter().collect()
 }
 
+/// The level a `[workspace.lints]` entry sets, written alone or as the `level` of a table, or empty when it has none.
+fn lint_level(setting: &toml::Value) -> &str {
+    setting
+        .as_str()
+        .or_else(|| setting.get("level").and_then(toml::Value::as_str))
+        .unwrap_or_default()
+}
+
+/// What a lint set to `allow` does, given the lint it is marked as the opposite of and the level that one is set to.
+///
+/// Allowing a lint disables it, with two exceptions. One is a lint allowed so that its opposite can be enforced: where
+/// the opposite has no entry of its own its group enforces it, so this entry is all that records that rule, and where
+/// the opposite has an entry the rule is counted there. When both are allowed, neither is enforced. The other is a
+/// lint that nothing would have turned on.
+fn allow_effect(opposite: Option<&String>, configured: &BTreeMap<String, String>, already_off: bool) -> Effect {
+    match opposite.map(|name| configured.get(name).map(String::as_str)) {
+        Some(None) => Effect::Enforces,
+        Some(Some(level)) if level != "allow" => Effect::Neither,
+        Some(Some(_)) | None if already_off => Effect::Neither,
+        Some(Some(_)) | None => Effect::Disables,
+    }
+}
+
 /// Every lint a manifest's `[workspace.lints]` sets, named by [`lint_name`], with its level.
 ///
 /// The description is the level, with the priority when one is set and the lint it is the opposite of when its entry is
 /// marked as one by [`lint_opposites`].
 fn lint_rules(path: &Path) -> Result<Vec<Rule>, Error> {
-    let rustc_levels = rustc_lint_levels()?;
+    let rustc = rustc_lints()?;
     let opposites = lint_opposites(&fs::read_to_string(path)?);
+    let tables = workspace_lints(path)?;
+    let mut configured = BTreeMap::new();
+    for (tool, lints) in &tables {
+        for (lint, setting) in lints.as_table().into_iter().flatten() {
+            let _previous: Option<String> = configured.insert(lint_name(tool, lint), lint_level(setting).to_owned());
+        }
+    }
     let mut rules = Vec::new();
-    for (tool, lints) in workspace_lints(path)? {
+    for (tool, lints) in tables {
         for (lint, setting) in lints.as_table().into_iter().flatten() {
             let name = lint_name(&tool, lint);
-            let level = setting
-                .as_str()
-                .or_else(|| setting.get("level").and_then(toml::Value::as_str))
-                .unwrap_or_default();
+            let level = lint_level(setting);
             described(path, &name, "level", level)?;
             let priority = setting.get("priority").and_then(toml::Value::as_integer);
             let mut description = priority.map_or_else(|| level.to_owned(), |rank| format!("{level}, priority {rank}"));
             if let Some(opposite) = opposites.get(&name) {
                 write!(description, ", opposite of `{opposite}`")?;
             }
-            let link = lint_link(&tool, lint, &rustc_levels);
+            let effect = if level == "allow" {
+                let already_off = tool == "rust" && rustc.is_already_off(lint, &configured);
+                allow_effect(opposites.get(&name), &configured, already_off)
+            } else {
+                Effect::Enforces
+            };
+            let link = lint_link(&tool, lint, &rustc.levels);
             rules.push(Rule {
                 name,
                 description,
@@ -1489,10 +1610,349 @@ fn lint_rules(path: &Path) -> Result<Vec<Rule>, Error> {
                 files: String::default(),
                 exceptions: String::default(),
                 meta: false,
+                effect,
             });
         }
     }
     Ok(rules)
+}
+
+/// Whether a YAML document is a Dart analyzer options file.
+fn is_analyzer_options(document: &serde_yaml::Value) -> bool {
+    document.get("analyzer").is_some() || document.get("linter").is_some()
+}
+
+/// One entry of a Dart analyzer options file.
+fn analyzer_rule(name: &str, enabled: bool, state: String, link: String) -> Rule {
+    Rule {
+        name: name.to_owned(),
+        description: state,
+        link,
+        files: String::default(),
+        exceptions: String::default(),
+        meta: false,
+        effect: if enabled { Effect::Enforces } else { Effect::Disables },
+    }
+}
+
+/// Every rule a Dart analyzer options file sets, or none for any other YAML file.
+///
+/// Those are the lints of `linter.rules`, a list of the ones to enable or a map of each to whether it is, the analyzer
+/// diagnostics `analyzer.errors` gives a severity, and the stricter type checks of `analyzer.language`. A lint that is
+/// also given a severity is one rule, and a severity of `ignore` disables whatever it is given to. The rules of a
+/// package the file includes are that package's, so they are not listed.
+fn analyzer_rules(path: &Path) -> Result<Vec<Rule>, Error> {
+    let mut rules = Vec::new();
+    for document in yaml_documents(path)?.iter().filter(|found| is_analyzer_options(found)) {
+        let section = |outer: &str, inner: &str| {
+            let found = document.get(outer)?;
+            found.get(inner)
+        };
+        let entries = |found: Option<&serde_yaml::Value>| -> Vec<(String, serde_yaml::Value)> {
+            found
+                .and_then(serde_yaml::Value::as_mapping)
+                .into_iter()
+                .flatten()
+                .filter_map(|(key, value)| Some((key.as_str()?.to_owned(), value.clone())))
+                .collect()
+        };
+        let mut severities: BTreeMap<String, String> = entries(section("analyzer", "errors"))
+            .into_iter()
+            .map(|(name, severity)| (name, severity.as_str().unwrap_or_default().to_owned()))
+            .collect();
+        let linted = section("linter", "rules");
+        let mut lints: BTreeMap<String, bool> = entries(linted)
+            .into_iter()
+            .map(|(name, enabled)| (name, enabled.as_bool().unwrap_or_default()))
+            .collect();
+        let named = linted.and_then(serde_yaml::Value::as_sequence).into_iter().flatten();
+        lints.extend(
+            named
+                .filter_map(serde_yaml::Value::as_str)
+                .map(|name| (name.to_owned(), true)),
+        );
+
+        for (name, enabled) in lints {
+            let severity = severities.remove(&name);
+            let active = enabled && severity.as_deref() != Some("ignore");
+            let mut state = if active { "enabled" } else { "disabled" }.to_owned();
+            if let Some(level) = severity.filter(|_| active) {
+                write!(state, ", reported as {level}")?;
+            }
+            // The site writes every rule's address in lower case, `no_runtimeType_toString` included.
+            let link = format!("{DART_DOCS}/linter-rules/{}", name.to_lowercase());
+            rules.push(analyzer_rule(&name, active, state, link));
+        }
+        for (name, severity) in severities {
+            let link = format!("{DART_DOCS}/diagnostics/{}", name.to_lowercase());
+            let state = format!("reported as {severity}");
+            rules.push(analyzer_rule(&name, severity != "ignore", state, link));
+        }
+        for (name, setting) in entries(section("analyzer", "language")) {
+            let active = setting.as_bool().unwrap_or_default();
+            let state = if active { "enabled" } else { "disabled" }.to_owned();
+            let link = format!("{DART_DOCS}/analysis#enabling-additional-type-checks");
+            rules.push(analyzer_rule(&name, active, state, link));
+        }
+    }
+    Ok(rules)
+}
+
+/// The contents of a JSON file that may carry comments and trailing commas.
+fn jsonc(path: &Path) -> Result<serde_json::Value, Error> {
+    let source = fs::read_to_string(path)?;
+    Ok(jsonc_parser::parse_to_serde_value(
+        &source,
+        &jsonc_parser::ParseOptions::default(),
+    )?)
+}
+
+/// What `path` sets when it is the config of a tool that runs several linters, or no linters when it is not.
+///
+/// A TOML config is ruff's when its `lint` table selects rules. A JSON one is oxlint's when it sets the level of
+/// `rules` or of whole `categories` of them, and otherwise dprint's, whose `plugins` are the addresses of WebAssembly
+/// files.
+fn bundle(path: &Path) -> Result<Bundle, Error> {
+    if has_extension(path, "toml") {
+        return ruff_bundle(&toml::from_str(&fs::read_to_string(path)?)?);
+    }
+    if !has_extension(path, "jsonc") {
+        return Ok(Bundle::default());
+    }
+    let config = jsonc(path)?;
+    if config.get("categories").is_some() || config.get("rules").is_some() {
+        return Ok(Bundle {
+            intro: "The linters it runs, each counted as a tool, with how many of their rules are set by name below:",
+            linters: oxlint_linters(&config),
+            rules: oxlint_rules(&config),
+        });
+    }
+    let plugins = config.get("plugins").and_then(serde_json::Value::as_array);
+    Ok(Bundle {
+        intro: "The plugins it checks with, each counted as a tool:",
+        linters: plugins
+            .into_iter()
+            .flatten()
+            .filter_map(serde_json::Value::as_str)
+            .filter_map(|address| address.rsplit('/').next()?.strip_suffix(".wasm"))
+            .map(dprint_plugin)
+            .collect(),
+        rules: Vec::new(),
+    })
+}
+
+/// A dprint plugin's name, from the stem of its file: `markup_fmt-v0.27.0` is `markup_fmt`.
+fn dprint_plugin(stem: &str) -> String {
+    let is_version = |text: &str| {
+        text.trim_start_matches('v')
+            .starts_with(|first: char| first.is_ascii_digit())
+    };
+    let name = match stem.rsplit_once('-') {
+        Some((name, version)) if is_version(version) => name,
+        _ => stem,
+    };
+    name.trim_start_matches("dprint_plugin_").to_owned()
+}
+
+/// The strings listed under `key` in a TOML table, or none.
+fn toml_strings<'table>(table: &'table toml::Table, key: &str) -> Vec<&'table str> {
+    let listed = table.get(key).and_then(toml::Value::as_array);
+    listed.into_iter().flatten().filter_map(toml::Value::as_str).collect()
+}
+
+/// Whether every rule a ruff `selector` names is also under `code`, as those of `PLR6301` are under `PLR` and `PL`.
+///
+/// What follows `code` is digits, so `BLE001` is not under `B`. A pylint selector also carries the letter of one of its
+/// categories before them.
+fn ruff_covers(code: &str, selector: &str) -> bool {
+    selector.strip_prefix(code).is_some_and(|rest| {
+        let digits = if code == "PL" {
+            rest.trim_start_matches(['C', 'E', 'R', 'W'])
+        } else {
+            rest
+        };
+        digits.chars().all(|digit| digit.is_ascii_digit())
+    })
+}
+
+/// The prefix and name of the linter a ruff rule selector, such as `PLW` or `BLE001`, takes its rules from.
+fn ruff_linter(selector: &str) -> Result<(&'static str, &'static str), Error> {
+    RUFF_LINTERS
+        .iter()
+        .find(|(prefix, _)| ruff_covers(prefix, selector))
+        .copied()
+        .ok_or_else(|| Error::UndescribedRule(format!("`RUFF_LINTERS` names no linter for ruff's `{selector}`")))
+}
+
+/// The linters a ruff config selects rules of, with each selector as a rule.
+///
+/// A selector says so when the config ignores all of its rules for some files.
+fn ruff_bundle(config: &toml::Table) -> Result<Bundle, Error> {
+    let Some(lint) = config.get("lint").and_then(toml::Value::as_table) else {
+        return Ok(Bundle::default());
+    };
+    let per_file = lint.get("per-file-ignores").and_then(toml::Value::as_table);
+    let relaxed: BTreeSet<&str> = per_file
+        .into_iter()
+        .flat_map(|ignores| ignores.keys().flat_map(|files| toml_strings(ignores, files)))
+        .collect();
+    let mut bundled = Bundle {
+        intro: "The linters its config selects rules of, each counted as a tool, with how many entries select them:",
+        ..Bundle::default()
+    };
+    for selector in ["select", "extend-select"]
+        .iter()
+        .flat_map(|key| toml_strings(lint, key))
+    {
+        let (prefix, linter) = ruff_linter(selector)?;
+        let _new_linter: bool = bundled.linters.insert(linter.to_owned());
+        let digits = selector.matches(|found: char| found.is_ascii_digit()).count();
+        let description = if digits < 3 {
+            "the rules under this code"
+        } else {
+            "this rule alone"
+        };
+        let exceptions = if relaxed.iter().any(|code| ruff_covers(code, selector)) {
+            "Off for some files."
+        } else {
+            ""
+        };
+        bundled.rules.push(Rule {
+            name: format!("{linter}/{selector}"),
+            description: description.to_owned(),
+            link: format!("{RUFF_RULE_DOCS}#{linter}-{}", prefix.to_lowercase()),
+            files: String::default(),
+            exceptions: exceptions.to_owned(),
+            meta: false,
+            effect: Effect::Enforces,
+        });
+    }
+    Ok(bundled)
+}
+
+/// The linters an oxlint config runs: [`OXLINT_CORE`], and the plugins it names or else the default ones.
+fn oxlint_linters(config: &serde_json::Value) -> BTreeSet<String> {
+    let named = config.get("plugins").and_then(serde_json::Value::as_array);
+    let mut linters = named.map_or_else(
+        || {
+            OXLINT_DEFAULT_PLUGINS
+                .iter()
+                .map(|plugin| (*plugin).to_owned())
+                .collect()
+        },
+        |plugins| {
+            plugins
+                .iter()
+                .filter_map(serde_json::Value::as_str)
+                .map(str::to_owned)
+                .collect::<BTreeSet<String>>()
+        },
+    );
+    let _added: bool = linters.insert(OXLINT_CORE.to_owned());
+    linters
+}
+
+/// The entries of the object `config` holds under `key`, each with its level.
+///
+/// An entry is a level alone, or a list of a level and the rule's options. A level is a name or its number.
+fn oxlint_levels<'config>(config: &'config serde_json::Value, key: &str) -> Vec<(&'config str, &'config str)> {
+    let entries = config.get(key).and_then(serde_json::Value::as_object);
+    entries
+        .into_iter()
+        .flatten()
+        .map(|(name, setting)| {
+            let level = setting.get(0).unwrap_or(setting);
+            let named = match level.as_u64() {
+                Some(0) => "off",
+                Some(1) => "warn",
+                Some(2) => "error",
+                Some(_) | None => level.as_str().unwrap_or_default(),
+            };
+            (name.as_str(), named)
+        })
+        .collect()
+}
+
+/// A rule an oxlint config names, always with the linter it comes from.
+fn oxlint_name(rule: &str) -> String {
+    if rule.contains('/') {
+        rule.to_owned()
+    } else {
+        format!("{OXLINT_CORE}/{rule}")
+    }
+}
+
+/// Every category and rule an oxlint config sets, with its level.
+///
+/// A category applies to the rules of every linter oxlint runs. Only `correctness` is on by default, so turning another
+/// off changes nothing. A rule set by name that an override turns off for some files says so. One that only an override
+/// names still applies to every other file, so it counts as neither a rule nor a disable.
+fn oxlint_rules(config: &serde_json::Value) -> Vec<Rule> {
+    let is_off = |level: &str| matches!(level, "off" | "allow");
+    let entry = |name: String, level: &str, link: String, exceptions: &str, off: Effect| Rule {
+        name,
+        description: level.to_owned(),
+        link,
+        files: String::default(),
+        exceptions: exceptions.to_owned(),
+        meta: false,
+        effect: if is_off(level) { off } else { Effect::Enforces },
+    };
+    let overrides = config.get("overrides").and_then(serde_json::Value::as_array);
+    let mut relaxed: BTreeSet<String> = overrides
+        .into_iter()
+        .flatten()
+        .flat_map(|found| oxlint_levels(found, "rules"))
+        .filter(|(_, level)| is_off(level))
+        .map(|(name, _)| oxlint_name(name))
+        .collect();
+    let mut rules = Vec::new();
+    for (category, level) in oxlint_levels(config, "categories") {
+        let off = if category == "correctness" {
+            Effect::Disables
+        } else {
+            Effect::Neither
+        };
+        rules.push(entry(category.to_owned(), level, String::default(), "", off));
+    }
+    for (rule, level) in oxlint_levels(config, "rules") {
+        let name = oxlint_name(rule);
+        let link = format!("{OXLINT_RULE_DOCS}/{name}");
+        let exceptions = if relaxed.remove(&name) {
+            "Off for some files."
+        } else {
+            ""
+        };
+        rules.push(entry(name, level, link, exceptions, Effect::Disables));
+    }
+    for name in relaxed {
+        let link = format!("{OXLINT_RULE_DOCS}/{name}");
+        rules.push(Rule {
+            description: "off for some files".to_owned(),
+            ..entry(name, "off", link, "", Effect::Neither)
+        });
+    }
+    rules
+}
+
+/// The list of the linters a section's tool runs, each with how many of the section's `rules` are its own.
+///
+/// The counts are left out where the section lists no rules.
+fn render_linters(bundled: &Bundle, rules: &[Rule]) -> Result<String, Error> {
+    let mut out = String::default();
+    if bundled.linters.is_empty() {
+        return Ok(out);
+    }
+    writeln!(out, "\n{}\n", bundled.intro)?;
+    for linter in &bundled.linters {
+        let own = |rule: &&Rule| rule.name.split_once('/').is_some_and(|(prefix, _)| prefix == linter);
+        write!(out, "- `{linter}`")?;
+        if !rules.is_empty() {
+            write!(out, " -- {}", rules.iter().filter(own).count())?;
+        }
+        out.push('\n');
+    }
+    Ok(out)
 }
 
 /// Whether `path` carries `extension`, compared case-insensitively.
@@ -1568,6 +2028,7 @@ fn yaml_rules(root: &Path, path: &Path, trees: &BTreeMap<String, Vec<String>>) -
                 files: file_links(root, path, &field("id"))?,
                 exceptions: exceptions_note(&relative_path(root, path), limited, &excluded, trees),
                 meta,
+                effect: Effect::Enforces,
             };
             described(path, &rule.name, "message", &rule.description)?;
             rules.push(rule);
@@ -1622,6 +2083,7 @@ fn schema_rule(root: &Path, path: &Path, stem: &str, trees: &BTreeMap<String, Ve
         files: file_links(root, path, stem)?,
         exceptions: schema_exceptions(root, path, trees)?,
         meta: false,
+        effect: Effect::Enforces,
     })
 }
 
@@ -1667,23 +2129,40 @@ fn relative_path(root: &Path, path: &Path) -> String {
 ///
 /// The rule's `files` links come before the description, and what the rule leaves out after it.
 ///
+/// `rules` is sorted by [`Effect`], and the entries that enforce nothing go under a line of their own saying so.
+///
 /// A rule with a documentation page links to it through a reference labelled by [`link_label`], its URL defined after
-/// the list, so a long lint name and its URL never have to share one line.
-fn render_rules(rules: &[Rule]) -> Result<String, Error> {
+/// the list, so a long lint name and its URL never have to share one line. A label covers the whole document, so one
+/// in `defined`, for a rule an earlier section lists too, is not defined again.
+fn render_rules(rules: &[Rule], defined: &mut Definitions) -> Result<String, Error> {
     let mut out = String::default();
     let mut references = String::default();
-    let mut labels = BTreeSet::new();
+    let mut listing = Effect::Enforces;
     for rule in rules {
+        if rule.effect != listing {
+            listing = rule.effect;
+            out.push_str(match listing {
+                Effect::Enforces => "",
+                Effect::Disables => "\nDisabled there, so not counted as rules:\n\n",
+                Effect::Neither => "\nOff there, but neither a rule nor a disable:\n\n",
+            });
+        }
         let mut shown = format!("`{}`", rule.name);
         if !rule.link.is_empty() {
             let label = link_label(&rule.name, &rule.link);
-            if !labels.insert(label.clone()) {
-                return Err(Error::DuplicateLinkLabel(format!(
-                    "`{}` would share the link label `{label}` with an earlier rule",
-                    rule.name,
-                )));
+            match defined.entry(label.clone()) {
+                Entry::Vacant(slot) => {
+                    writeln!(references, "[{label}]: {}", rule.link)?;
+                    let _link: &mut String = slot.insert(rule.link.clone());
+                }
+                Entry::Occupied(earlier) if *earlier.get() != rule.link => {
+                    return Err(Error::DuplicateLinkLabel(format!(
+                        "`{}` would share the link label `{label}` with an earlier rule",
+                        rule.name,
+                    )));
+                }
+                Entry::Occupied(_) => {}
             }
-            writeln!(references, "[{label}]: {}", rule.link)?;
             shown = format!("[{shown}][{label}]");
         }
         if rule.meta {
@@ -1717,13 +2196,15 @@ fn render_rules(rules: &[Rule]) -> Result<String, Error> {
 /// real words for the spell checker to read.
 #[must_use]
 pub fn link_label(name: &str, link: &str) -> String {
-    let bare = name.rsplit("::").next().unwrap_or(name);
+    let unprefixed = name.rsplit("::").next().unwrap_or(name);
+    let mut label = unprefixed.rsplit('/').next().unwrap_or(unprefixed);
     let budget = WIDTH.saturating_sub(link.len()).saturating_sub("[]: ".len());
-    let mut words: Vec<&str> = bare.split('_').collect();
-    while words.len() > 1 && words.join("_").len() > budget {
-        let _: Option<&str> = words.pop();
+    while label.len() > budget
+        && let Some((shorter, _)) = label.rsplit_once(['_', '-'])
+    {
+        label = shorter;
     }
-    words.join("_")
+    label.to_owned()
 }
 
 /// The documentation page for one lint of a `[workspace.lints.<tool>]` table, or empty when it has none.
@@ -1751,16 +2232,31 @@ fn lint_link(tool: &str, lint: &str, rustc_levels: &BTreeMap<String, String>) ->
     }
 }
 
-/// The default level rustc gives each of its own lints, and `group` for each lint group, read from `rustc -W help`.
-///
-/// Names are returned in their `snake_case` spelling, as `[workspace.lints.rust]` writes them; rustc prints them
-/// hyphenated.
-fn rustc_lint_levels() -> Result<BTreeMap<String, String>, Error> {
+/// The compiler's own lints, by the `snake_case` names `[workspace.lints.rust]` writes them with.
+struct RustcLints {
+    /// The default level of each lint, and `group` for each lint group.
+    levels: BTreeMap<String, String>,
+    /// The groups each lint belongs to.
+    groups: BTreeMap<String, BTreeSet<String>>,
+}
+
+impl RustcLints {
+    /// Whether `lint` is allowed by default and `configured`, a manifest's levels, turns on no group it belongs to.
+    fn is_already_off(&self, lint: &str, configured: &BTreeMap<String, String>) -> bool {
+        let mut groups = self.groups.get(lint).into_iter().flatten();
+        let turned_on = groups.any(|group| configured.get(group).is_some_and(|level| level != "allow"));
+        self.levels.get(lint).is_some_and(|level| level == "allow") && !turned_on
+    }
+}
+
+/// The compiler's lints as `rustc -W help` lists them, which prints their names hyphenated.
+fn rustc_lints() -> Result<RustcLints, Error> {
     let help = std::process::Command::new("rustc")
         .args(["-W", "help"])
         .output_checked_utf8()?
         .stdout;
     let mut levels = BTreeMap::new();
+    let mut groups: BTreeMap<String, BTreeSet<String>> = BTreeMap::new();
     let mut in_groups = false;
     for line in help.lines() {
         if line.starts_with("Lint groups provided by rustc") {
@@ -1774,10 +2270,16 @@ fn rustc_lint_levels() -> Result<BTreeMap<String, String>, Error> {
         if name == "name" || name.starts_with("----") {
             continue;
         }
+        if in_groups {
+            for member in core::iter::once(second).chain(columns) {
+                let lint = member.trim_end_matches(',').replace('-', "_");
+                let _new_group: bool = groups.entry(lint).or_default().insert(name.replace('-', "_"));
+            }
+        }
         let level = if in_groups { "group" } else { second };
         if in_groups || matches!(level, "allow" | "warn" | "deny" | "forbid") {
             let _previous: Option<String> = levels.insert(name.replace('-', "_"), level.to_owned());
         }
     }
-    Ok(levels)
+    Ok(RustcLints { levels, groups })
 }

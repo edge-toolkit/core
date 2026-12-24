@@ -16,6 +16,8 @@ tools on `PATH`.
 
 ## Checks
 
+- **checks-md** -- `CHECKS.md` must not be older than `checks.rs`, the generator that writes it. The document is never
+  re-rendered or compared; regenerating it is the fix.
 - **commit-hashes** -- every full 40-character commit hash written into a tracked file must name a commit this
   repository has. Each failure prints the file and line to edit, plus the web URL to write instead.
 - **typos-ignores** -- every entry in `config/typos.toml` that suppresses findings (`extend-ignore-re`,

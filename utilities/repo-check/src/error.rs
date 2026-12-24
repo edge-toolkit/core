@@ -14,6 +14,8 @@ pub enum Error {
     #[error(transparent)]
     Command(#[from] command_error::Error),
     #[error(transparent)]
+    Date(#[from] jiff::Error),
+    #[error(transparent)]
     Io(#[from] std::io::Error),
     #[error(transparent)]
     Regex(#[from] regex::Error),

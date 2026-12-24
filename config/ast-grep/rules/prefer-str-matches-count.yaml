@@ -1,0 +1,14 @@
+id: prefer-str-matches-count
+language: Rust
+severity: error
+message: |
+  Counting the characters of a string that pass a test is `matches`, which takes the test itself: write
+  `text.matches(|found: char| found.is_ascii_digit()).count()` rather than filtering `text.chars()`. `matches` takes a
+  character or a string as well, so `text.chars().filter(|found| *found == ',').count()` becomes
+  `text.matches(',').count()`. This mirrors `DeepSource RS-W1049`; clippy has no equivalent.
+# Check-only, because the two take different tests.
+# `filter` hands its test a `&char` and `matches` a `char`, so a rewrite has to change the test too, which a template
+# cannot do. Only a chain that ends in `count` is matched: `matches` yields string slices, so any other use of the
+# filtered characters would change type.
+rule:
+  pattern: $TEXT.chars().filter($TEST).count()

@@ -302,10 +302,6 @@ et-model-har-motion1 = "*"
 }
 
 #[test]
-#[expect(
-    clippy::cognitive_complexity,
-    reason = "one assertion per generated deployment file, checked in sequence"
-)]
 fn regenerate_verification_generates_all_deployment_types() {
     let (_test_root, verification_root, output_dir) = scenario_tree(
         r#"cluster_name: "manifest-cluster"
