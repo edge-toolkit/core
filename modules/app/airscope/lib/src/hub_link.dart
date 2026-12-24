@@ -100,13 +100,14 @@ final class PeerReport {
   final DateTime receivedAt;
 }
 
-/// Shares what [controller] hears through [hub], keeps what other Airscope agents share, and stores each session
-/// [controller] finishes in this agent's bucket.
+/// Shares what [controller] hears through [hub], and keeps what other Airscope agents share.
 ///
-/// It stays off until [link] is called, so Airscope works with no hub at all.
+/// It also stores each session [controller] finishes in this agent's bucket. It stays off until [link] is called, so
+/// Airscope works with no hub at all.
 final class HubLink extends ChangeNotifier {
-  /// Share [controller]'s devices through [hub] every [shareEvery] while it scans; a report not renewed for
-  /// [forgetAfter] by [now] is dropped.
+  /// Share [controller]'s devices through [hub] every [shareEvery] while it scans.
+  ///
+  /// A report not renewed for [forgetAfter] by [now] is dropped.
   HubLink(
     this.hub,
     this.controller, {

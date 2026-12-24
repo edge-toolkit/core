@@ -44,8 +44,9 @@ String _take(Pointer<Utf8> text) {
   return owned;
 }
 
-/// Runs [module] from the hub at [hubUrl] on the WASI runner as the agent [agentId], reporting each line to [onLine],
-/// until it is over or [stop] completes.
+/// Runs [module] from the hub at [hubUrl] on the WASI runner as the agent [agentId].
+///
+/// It reports each line to [onLine], until the module is over or [stop] completes.
 ///
 /// Completes when the module is over, with an error saying why if it did not finish. Throws [UnsupportedError] at
 /// once where the bridge is not built for this platform.

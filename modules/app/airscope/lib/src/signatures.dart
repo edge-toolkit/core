@@ -5,6 +5,17 @@ import 'package:et_app_host/et_app_host.dart';
 import 'package:flutter/services.dart';
 import 'package:yaml/yaml.dart';
 
+/// A company identifier, in either case.
+final RegExp _companyId = RegExp(r'^[0-9a-fA-F]{4}$');
+
+/// A UUID's full 128-bit form, in lowercase.
+final RegExp _fullUuid = RegExp(
+  r'^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$',
+);
+
+/// A UUID's 16-bit SIG short form, in lowercase.
+final RegExp _shortUuid = RegExp(r'^[0-9a-f]{4}$');
+
 /// What kind of device a signature recognises.
 enum SignatureKind {
   /// An unmanned aircraft, recognised by its Remote ID broadcast.
@@ -221,11 +232,10 @@ final class SignatureSet {
 /// The full 128-bit lowercase form of [uuid], which may be a 16-bit SIG short form.
 String _uuidOf(String uuid) {
   final lower = uuid.toLowerCase();
-  if (RegExp(r'^[0-9a-f]{4}$').hasMatch(lower)) {
+  if (_shortUuid.hasMatch(lower)) {
     return '0000$lower-0000-1000-8000-00805f9b34fb';
   }
-  if (RegExp(r'^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$')
-      .hasMatch(lower)) {
+  if (_fullUuid.hasMatch(lower)) {
     return lower;
   }
   throw FormatException('not a UUID', uuid);
@@ -233,7 +243,7 @@ String _uuidOf(String uuid) {
 
 /// The company identifier [company] spells in four hex digits.
 int _companyOf(String company) {
-  if (!RegExp(r'^[0-9a-fA-F]{4}$').hasMatch(company)) {
+  if (!_companyId.hasMatch(company)) {
     throw FormatException('not a company identifier', company);
   }
   return int.parse(company, radix: 16);

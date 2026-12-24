@@ -1,0 +1,2 @@
+# Includes a file from the repository, which the published package does not hold.
+/analysis_options.yaml

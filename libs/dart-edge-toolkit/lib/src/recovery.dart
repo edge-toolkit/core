@@ -25,8 +25,9 @@ enum RecoveryAction {
   /// The process restored a checkpoint.
   checkpointRestored('checkpoint-restored'),
 
-  /// The process rebuilt its in-memory state from a restored checkpoint; that it goes on working is shown by
-  /// [progress], and that it finishes by [completed].
+  /// The process rebuilt its in-memory state from a restored checkpoint.
+  ///
+  /// That it goes on working is shown by [progress], and that it finishes by [completed].
   resumeCompleted('resume-completed');
 
   const RecoveryAction(this.wireName);
@@ -35,8 +36,10 @@ enum RecoveryAction {
   final String wireName;
 }
 
-/// The largest progress or checkpoint measurement [Lifecycle.emit] sends: the largest integer a JavaScript build
-/// holds exactly, and so the same limit on every platform, well within the supervisor's `u64`.
+/// The largest progress or checkpoint measurement [Lifecycle.emit] sends.
+///
+/// It is the largest integer a JavaScript build holds exactly, and so the same limit on every platform, well within the
+/// supervisor's `u64`.
 const int maxMeasurement = 9007199254740991;
 
 /// Publishes ordered recovery evidence as direct CloudEvents over the hub's `et-send-agent-message`.

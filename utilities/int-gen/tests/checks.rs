@@ -1,5 +1,5 @@
 //! Covers the pieces `CHECKS.md` is assembled from: tool detection, config paths, Rego summaries, meta policies,
-//! wrapping, and the merging of a check that several envs define.
+//! wrapping, a rule's links and exceptions, and the merging of a check that several envs define.
 //!
 //! The `run` bodies here use made-up tool names, since what is under test is the shell parsing around them.
 #![cfg(test)]
@@ -8,8 +8,8 @@ use std::collections::{BTreeMap, BTreeSet};
 
 use et_int_gen::Error;
 use et_int_gen::checks::{
-    config_paths, generated_stamp, link_label, lint_opposites, pair_repairs, rego_is_meta, rego_summaries, render,
-    repo_checks, rule_sources, runner_label, rust_check_summary, wrap,
+    SCHEMA_CONFIG, config_paths, exceptions_note, generated_stamp, link_label, lint_opposites, pair_repairs,
+    rego_is_meta, rego_summaries, render, repo_checks, rule_sources, runner_label, rust_check_summary, wrap,
 };
 use fs_err as fs;
 use pretty_assertions::assert_eq;
@@ -321,6 +321,14 @@ fn wrap_never_starts_a_continuation_line_with_a_block_marker() {
 }
 
 #[test]
+fn wrap_keeps_a_two_word_code_span_on_one_line() {
+    let text = format!("{}`two words` after", "word ".repeat(22));
+    let wrapped = wrap("- ", "  ", &text);
+    let last = wrapped.lines().last().unwrap();
+    assert_eq!(last, "  `two words` after");
+}
+
+#[test]
 fn wrap_fills_lines_to_the_width_with_a_continuation_prefix() {
     let text = "word ".repeat(40);
     let wrapped = wrap("- ", "  ", &text);
@@ -407,6 +415,147 @@ fn a_check_several_envs_define_is_listed_once_naming_the_envs_it_runs_no_tool_in
             "- `plain-check` (`default`, `windows` envs; run by `check`).",
         ],
     );
+}
+
+/// The text of each rule bullet in a rendered catalogue, its wrapped lines joined.
+#[expect(
+    clippy::single_call_fn,
+    reason = "distinct step of reading the rendering back; kept separate for readability"
+)]
+fn rule_entries(rendered: &str) -> Vec<String> {
+    let mut entries: Vec<String> = Vec::new();
+    for line in rendered.lines() {
+        if line.starts_with("- `") {
+            entries.push(line.to_owned());
+        } else if let (Some(rest), Some(entry)) = (line.strip_prefix("  "), entries.last_mut()) {
+            entry.push(' ');
+            entry.push_str(rest);
+        } else {
+            // A line outside any bullet belongs to no entry.
+        }
+    }
+    entries.retain(|entry| entry.contains("[rule]("));
+    entries
+}
+
+/// Write each `(path, contents)` under `root`, creating the directories it sits in.
+#[expect(
+    clippy::single_call_fn,
+    reason = "distinct step of laying out a repository; kept separate for readability"
+)]
+fn write_files(root: &TempDir, files: &[(&str, &str)]) {
+    for (path, contents) in files {
+        let file = root.path().join(path);
+        fs::create_dir_all(file.parent().unwrap()).unwrap();
+        fs::write(file, contents).unwrap();
+    }
+}
+
+#[test]
+fn a_rule_entry_links_its_file_and_tests_and_says_what_it_skips() {
+    let config = [
+        "[tasks.lintx-check]\nrun = \"lintx --config config/lintx/rules\"\n",
+        "[tasks.policyq-check]\nrun = \"policyq -p config/policy\"\n",
+        "[tasks.scanz-check]\nrun = \"scanz --config config/scanz\"\n",
+        "[tasks.schemaz-check]\nrun = \"schemaz --schema config/schemas/keys.schema.json ",
+        "--schema config/schemas/loose.schema.json\"\n",
+    ]
+    .concat();
+    let listed = [
+        "rules:\n",
+        "  - id: bare\n    message: Bare\n",
+        "  - id: naming\n    message: Naming.\n    paths:\n      include: [/src/**]\n",
+        "  - id: skipping\n    message: Skipping.\n    paths:\n      exclude: [/out/**, /a.rs]\n",
+    ]
+    .concat();
+    let root = TempDir::new().unwrap();
+    let files = [
+        (".mise/config.toml", config.as_str()),
+        (
+            "config/generated-trees.toml",
+            "[tree.out]\n[tree.made]\nrequired_in = [\"config/scanz/three.yaml\"]\n",
+        ),
+        (
+            "config/lintx/rules/one.yaml",
+            "id: one\nmessage: One.\nfiles: [\"**/*.rs\"]\nignores: [out/**]\n",
+        ),
+        ("config/lintx/tests/one.yaml", "id: one\n"),
+        ("config/policy/two.rego", "package two\n\n# Two.\ndeny contains 1\n"),
+        ("config/policy/two_test.rego", "package two_test\n"),
+        ("config/scanz/three.yaml", listed.as_str()),
+        ("config/scanz-tests/three.rs.yaml", "code: x\n"),
+        ("config/scanz-tests/threefold.rs.yaml", "code: x\n"),
+        (
+            "config/schemas/keys.schema.json",
+            r#"{"title": "Keys", "description": "Known ones."}"#,
+        ),
+        (
+            "config/schemas/loose.schema.json",
+            r#"{"title": "Loose", "description": "Named by no rule."}"#,
+        ),
+        (
+            SCHEMA_CONFIG,
+            "[[rule]]\nexclude = [\"b.toml\"]\nschema = { path = \"config/schemas/keys.schema.json\" }\n",
+        ),
+    ];
+    write_files(&root, &files);
+
+    let rendered = render(root.path()).unwrap();
+
+    let tested = "[rule](config/scanz/three.yaml), [tests](config/scanz-tests/three.rs.yaml)";
+    assert_eq!(
+        rule_entries(&rendered),
+        [
+            concat!(
+                "- `one` ([rule](config/lintx/rules/one.yaml), [tests](config/lintx/tests/one.yaml)) -- One. ",
+                "Checks only the paths it names, skipping generated files only.",
+            )
+            .to_owned(),
+            concat!(
+                "- `two` ([rule](config/policy/two.rego), [tests](config/policy/two_test.rego)):",
+                " - Two.",
+            )
+            .to_owned(),
+            format!("- `bare` ({tested}) -- Bare. Skips no files."),
+            format!("- `naming` ({tested}) -- Naming. Checks only the paths it names."),
+            format!("- `skipping` ({tested}) -- Skipping. Skips some generated files and other files."),
+            "- `keys` ([rule](config/schemas/keys.schema.json)) -- Keys: Known ones. Skips some files.".to_owned(),
+            "- `loose` ([rule](config/schemas/loose.schema.json)) -- Loose: Named by no rule.".to_owned(),
+        ],
+    );
+}
+
+#[test]
+fn an_exceptions_note_tells_a_whole_generated_tree_from_part_of_one() {
+    let trees = BTreeMap::from([("out".to_owned(), Vec::new())]);
+    let note = |excluded: &[&str]| {
+        let excluded: Vec<String> = excluded.iter().map(|path| (*path).to_owned()).collect();
+        exceptions_note("a.yaml", false, &excluded, &trees)
+    };
+    assert_eq!(note(&[]), "Skips no files.");
+    assert_eq!(note(&["/out"]), "Skips generated files only.");
+    assert_eq!(note(&["out/a/**"]), "Skips some generated files only.");
+    assert_eq!(
+        note(&["out/a.rs", "b.rs"]),
+        "Skips some generated files and other files.",
+    );
+    assert_eq!(note(&["out/a.rs", "out/**"]), "Skips generated files only.");
+    assert_eq!(note(&["outer/**"]), "Skips some files.");
+}
+
+#[test]
+fn an_exceptions_note_counts_only_the_trees_a_config_is_required_to_skip() {
+    let trees = BTreeMap::from([
+        ("made".to_owned(), vec!["both.yaml".to_owned()]),
+        ("out".to_owned(), vec!["both.yaml".to_owned(), "one.yaml".to_owned()]),
+    ]);
+    let note = |config: &str, excluded: &[&str]| {
+        let excluded: Vec<String> = excluded.iter().map(|path| (*path).to_owned()).collect();
+        exceptions_note(config, false, &excluded, &trees)
+    };
+    assert_eq!(note("one.yaml", &["out/**"]), "Skips generated files only.");
+    assert_eq!(note("both.yaml", &["out/**"]), "Skips some generated files only.");
+    assert_eq!(note("both.yaml", &["made/**", "out/**"]), "Skips generated files only.");
 }
 
 #[test]

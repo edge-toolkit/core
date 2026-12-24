@@ -1,0 +1,79 @@
+id: dart-doc-summary-ends-with-period
+valid:
+  - |
+    /// The most lines a run keeps.
+    const int maxLines = 10;
+  # Only the summary has to fit one line.
+  - |
+    /// The most lines a run keeps.
+    ///
+    /// Older ones go, so a module that never stops talking cannot take
+    /// all the memory.
+    const int maxLines = 10;
+  # The full stop inside a closing bracket.
+  - |
+    /// The most lines a run keeps (older ones go.)
+    const int maxLines = 10;
+  # The other endings.
+  - |
+    /// Never stop talking!
+    const int maxLines = 10;
+  - |
+    /// How many lines does a run keep?
+    const int maxLines = 10;
+  - |
+    /// Says "that is enough."
+    const int maxLines = 10;
+  - |
+    /// Prints `that is enough.`
+    const int maxLines = 10;
+  - |
+    /// The most lines a run keeps [older ones go.]
+    const int maxLines = 10;
+  # An ordinary comment.
+  - |
+    // The most lines a run keeps
+    const int maxLines = 10;
+  # An ordinary comment of four slashes, alone and after a summary.
+  - |
+    //// Limits
+    const int maxLines = 10;
+  - |
+    /// The most lines a run keeps.
+    //// Limits
+    const int maxLines = 10;
+invalid:
+  # No terminal punctuation.
+  - |
+    /// The most lines a run keeps
+    const int maxLines = 10;
+  # A sentence that wraps.
+  - |
+    /// The most lines a run keeps, so a module that never stops talking
+    /// cannot take all the memory.
+    const int maxLines = 10;
+  # A whole sentence with the elaboration in the same paragraph.
+  - |
+    /// The most lines a run keeps.
+    /// Older ones go.
+    const int maxLines = 10;
+  # A blank first line.
+  - |
+    ///
+    /// The most lines a run keeps.
+    const int maxLines = 10;
+  # After an ordinary comment of four slashes.
+  - |
+    //// Limits
+    /// The most lines a run keeps
+    const int maxLines = 10;
+  # Text that starts with a slash.
+  - |
+    /// /tmp holds the lines a run keeps
+    const int maxLines = 10;
+  # On a member.
+  - |
+    class Run {
+      /// The lines so far:
+      final List<String> lines = [];
+    }

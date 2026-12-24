@@ -25,8 +25,10 @@ const int _maxLoads = 10;
 /// The localStorage key under which the hub's browser client, `et-ws-wasm-agent`, keeps the agent id it was given.
 const String retainedAgentIdKey = 'ws_wasm_agent.agent_id';
 
-/// The page that runs [module] from the hub at [hubUrl] as the Deno runner does: imports its `main`, then calls its
-/// `default` and `run` exports, reporting the console and the outcome to the app.
+/// The page that runs [module] from the hub at [hubUrl] as the Deno runner does.
+///
+/// It imports the module's `main`, then calls its `default` and `run` exports, reporting the console and the outcome to
+/// the app.
 ///
 /// Only the page's reports of the outcome carry [token], which the module cannot read: the script holding it removes
 /// itself before the module loads, and builds each report by joining strings, through a `postMessage` it took before
@@ -129,8 +131,9 @@ try {
 ''';
 }
 
-/// The script that replaces the document a WebView holds with [page], keeping the document's origin, when that
-/// document is the one at [at].
+/// The script that replaces the document a WebView holds with [page], when that document is the one at [at].
+///
+/// The page keeps the origin of the document it replaces.
 ///
 /// `document.open` keeps the window, so a JavaScript channel the WebView put there survives into [page]. The check
 /// matters because a script runs in whatever document the WebView holds when it gets to it: one sent just before a
@@ -338,9 +341,11 @@ class _WebRunViewState extends State<WebRunView> {
     }
   }
 
-  /// Windows draws the WebView over the app's window whichever tab is shown, so in a hidden tab it is moved out of the
-  /// window. It stays in the tree and keeps its size, since WebView2 suspends one taken out and slows the timers of one
-  /// with no size. The hidden one is a pixel shorter, as the plugin moves a WebView only when its size changes.
+  /// Shows the WebView, which on Windows is moved out of the window while its tab is hidden.
+  ///
+  /// Windows draws the WebView over the app's window whichever tab is shown. A hidden one stays in the tree and keeps
+  /// its size, since WebView2 suspends one taken out and slows the timers of one with no size. It is a pixel shorter,
+  /// as the plugin moves a WebView only when its size changes.
   @override
   Widget build(BuildContext context) {
     final away =

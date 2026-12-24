@@ -1,0 +1,93 @@
+id: dart-no-test-skip
+valid:
+  - |
+    void main() {
+      test('adds', () => expect(1 + 1, 2), timeout: Timeout.none);
+    }
+  # An iterable's own method.
+  - |
+    final rest = [1, 2, 3].skip(1);
+  # Another function's argument of the same name, even inside a test.
+  - |
+    void main() {
+      test('pages', () => expect(fetch(limit: 10, skip: 20), isEmpty));
+    }
+  # The number of states to pass over, in a test that runs.
+  - |
+    void main() {
+      blocTest<Counter, int>('counts', build: Counter.new, skip: 1);
+    }
+  # The one approved skip.
+  - |
+    void main() {
+      testWidgets(
+        'a web math1 twin trains on what a WASI sender sends, in tabs',
+        (tester) async {},
+        skip: Platform.isMacOS,
+      );
+    }
+  # Settings for one platform that leave the test running, and an unrelated `Skip`.
+  - |
+    void main() {
+      test('adds', () => use(Skip('ad')), onPlatform: {'windows': Timeout.factor(2)});
+    }
+invalid:
+  # The approved test, skipped more widely.
+  - |
+    void main() {
+      testWidgets('a web math1 twin trains on what a WASI sender sends, in tabs', (tester) async {}, skip: true);
+    }
+  # Another test, skipped on the same condition.
+  - |
+    void main() {
+      testWidgets('shows', (tester) async {}, skip: Platform.isMacOS);
+    }
+  # On one platform, for the whole file and for one test.
+  - |
+    @OnPlatform({'windows': Skip('no radio')})
+    library;
+  - |
+    @OnPlatform(const {'windows': const t.Skip('no radio')})
+    library;
+  - |
+    void main() {
+      test('adds', () => expect(1 + 1, 2), onPlatform: const {'windows': Skip('no radio')});
+    }
+  - |
+    void main() {
+      test('adds', () => expect(1 + 1, 2), onPlatform: {'windows': [Timeout.factor(2), const Skip()]});
+    }
+  - |
+    void main() {
+      testWidgets('shows', (tester) async {}, skip: true);
+    }
+  # A package's own kind of test, with type arguments.
+  - |
+    void main() {
+      testWithGame<Pong>('starts', Pong.new, (game) async {}, skip: true);
+    }
+  - |
+    void main() {
+      test('adds', () => expect(1 + 1, 2), skip: true);
+    }
+  # Only on some platforms, with a reason.
+  - |
+    void main() {
+      group('radio', () {}, skip: Platform.isMacOS ? 'no radio' : null);
+    }
+  # The whole file.
+  - |
+    @Skip('flaky')
+    library;
+  - |
+    void main() {
+      test('adds', () => markTestSkipped('not today'));
+    }
+  # Through an import prefix.
+  - |
+    @t.Skip('flaky')
+    library;
+  - |
+    void main() {
+      check('adds', () => t.markTestSkipped('not today'));
+    }

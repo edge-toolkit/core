@@ -31,7 +31,7 @@ shortened: editorconfig-checker-disable -->
 [coverage]: https://codecov.io/gh/edge-toolkit/core
 [crate-badge]: https://img.shields.io/crates/v/et-ws-server
 [crate]: https://crates.io/crates/et-ws-server
-[checks-badge]: https://img.shields.io/badge/checks-%3E%3D420-blue
+[checks-badge]: https://img.shields.io/badge/checks-%3E%3D440-blue
 [checks]: CHECKS.md
 [license-badge]: https://img.shields.io/badge/license-MIT%2BApache--2.0-blue
 [license]: #licence
@@ -78,6 +78,7 @@ changed.
 - [Running the hub from source](#running-the-hub-from-source): building the modules, serving them to a phone, and
   following logs and traces in OpenObserve.
 - [Modules](#modules): AI modules in eleven languages, and the browser, WASI and PyO3 runners that run them.
+- [The app](app/README.md): a Flutter app for Android, iOS, macOS and Windows that runs a hub's modules on the device.
 - [The math1 family](#the-math1-family): one federated-learning demo in nine languages, checked to produce the same
   model in each.
 - [Protocol & API specs](#protocol--api-specs): the WebSocket and REST interfaces as AsyncAPI and OpenAPI specs, with

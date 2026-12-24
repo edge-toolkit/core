@@ -1,0 +1,12 @@
+id: dart-timestamp-is-utc
+language: dart
+severity: error
+message: |
+  `DateTime.now().toIso8601String()` writes the local time with no offset, so whoever reads it cannot tell which
+  instant it names. Convert it first: `DateTime.now().toUtc().toIso8601String()`, which ends in `Z`.
+rule:
+  # The call alone does not parse as Dart, so the pattern is taken from a declaration that holds it.
+  pattern:
+    context: final $NAME = DateTime.now().toIso8601String();
+    selector: call_expression
+fix: DateTime.now().toUtc().toIso8601String()

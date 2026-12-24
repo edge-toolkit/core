@@ -9,7 +9,7 @@ message: |
   registers the test twice, because neither tokio nor actix recognises it as a test attribute.
 rule:
   pattern:
-    context: "#[$ATTR] fn f() {}"
+    context: "#[$ATTR] fn $NAME() {}"
     selector: attribute_item
 constraints:
   ATTR:

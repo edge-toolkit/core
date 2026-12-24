@@ -1,6 +1,7 @@
-/// Runs a hub's math1 twin and its sender in tabs of the app on a real device, each pairing of runners in turn, and
-/// has the hub carry messages and files between two app module tabs, and one Airscope tab's devices and stored scan to
-/// another.
+/// Runs modules against a real hub, in tabs of the app on a real device.
+///
+/// A hub's math1 twin and its sender run in each pairing of runners in turn, and the hub carries messages and files
+/// between two app module tabs, and one Airscope tab's devices and stored scan to another.
 ///
 /// Needs a hub at `HUB_URL` (by default the one `mise run ws-server` starts) serving the modules. On macOS the app has
 /// to be started as its own app, or macOS holds whatever launched it responsible for its permissions, so it is built

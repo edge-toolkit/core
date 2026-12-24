@@ -1,0 +1,31 @@
+id: dart-doc-summary-ends-with-period
+language: dart
+severity: error
+# Check-only: the summary has to be written, not only punctuated.
+message: |
+  A doc comment's first line must be a complete one-line summary ending in terminal punctuation (`.`, `!`, or `?`).
+  Put any elaboration in a following paragraph after a blank `///` line: dartdoc shows the first paragraph alone
+  wherever it lists the declaration.
+rule:
+  all:
+    # A `///` line, a blank one included, since a comment opening with one has no summary on its first line.
+    # A line of four or more slashes is an ordinary comment, though it parses as the same kind.
+    - kind: documentation_comment
+    - regex: "^///([^/]|$)"
+    - any:
+        # Its text does not end in terminal punctuation, which a closing `)`, quote, backtick or `]` may follow.
+        - not:
+            regex: '[.!?][")`\]]*\s*$'
+        # More text comes on the next line, so the summary is not a paragraph of its own.
+        - precedes:
+            kind: documentation_comment
+            regex: '^///(\s+\S|[^/\s])'
+            stopBy: neighbor
+    # It opens its comment, so no other `///` line comes right before it.
+    - not:
+        follows:
+          kind: documentation_comment
+          regex: "^///([^/]|$)"
+          stopBy: neighbor
+ignores:
+  - generated/**

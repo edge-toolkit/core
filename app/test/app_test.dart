@@ -25,8 +25,9 @@ import '../hook/build.dart'
 /// A hub no test reaches; a host only needs one named.
 const String _hubUrl = 'ws://hub.test/ws';
 
-/// A powered-on radio whose permission is refused when first asked for and granted when asked again; nothing else is
-/// asked of it.
+/// A powered-on radio whose permission is refused when first asked for and granted when asked again.
+///
+/// Nothing else is asked of it.
 final class _Radio extends UniversalBlePlatform {
   int _asked = 0;
 

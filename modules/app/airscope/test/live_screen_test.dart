@@ -100,8 +100,9 @@ final class _FakeHost implements AppHost {
       fixed.add(access);
 }
 
-/// Airscope's assets read from this package under the names the app bundles them by, answered at once since a widget
-/// test's clock never lets a real read finish.
+/// Airscope's assets read from this package under the names the app bundles them by.
+///
+/// Each is answered at once, since a widget test's clock never lets a real read finish.
 final class _FileBundle extends AssetBundle {
   @override
   Future<ByteData> load(String key) => SynchronousFuture(

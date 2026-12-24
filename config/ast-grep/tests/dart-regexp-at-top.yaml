@@ -1,0 +1,34 @@
+id: dart-regexp-at-top
+valid:
+  - |
+    final _digits = RegExp(r'^[0-9]+$');
+
+    bool isNumber(String text) => _digits.hasMatch(text);
+  - |
+    class Parser {
+      static final _digits = RegExp(r'^[0-9]+$');
+    }
+  # Built from a value.
+  - |
+    bool names(String text, String word) => RegExp('\\b${RegExp.escape(word)}\\b').hasMatch(text);
+  - |
+    RegExp compile(String source) => RegExp(source);
+  # With an option set from a value.
+  - |
+    bool isWord(String text, bool strict) => RegExp('^[a-z]+', caseSensitive: strict).hasMatch(text);
+invalid:
+  - |
+    bool isNumber(String text) => RegExp(r'^[0-9]+$').hasMatch(text);
+  - |
+    bool isWord(String text) {
+      final word = RegExp('^[a-z]+', caseSensitive: false);
+      return word.hasMatch(text);
+    }
+  # With an explicit `new`.
+  - |
+    bool isNumber(String text) => new RegExp(r'^[0-9]+$').hasMatch(text);
+  # In a method.
+  - |
+    class Parser {
+      bool isNumber(String text) => RegExp(r'^[0-9]+$').hasMatch(text);
+    }

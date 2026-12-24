@@ -48,6 +48,8 @@ regenerated_by = "mise run gen-specs-all"
 required_in = [
   "config/ast-grep/rules/command-requires-command-error.yaml",
   "config/ast-grep/rules/const-at-top.yaml",
+  "config/ast-grep/rules/dart-doc-summary-ends-with-period.yaml",
+  "config/ast-grep/rules/dart-ignore-for-file.yaml",
   "config/ast-grep/rules/derive-attribute-order.yaml",
   "config/ast-grep/rules/doc-summary-ends-with-period.yaml",
   "config/ast-grep/rules/gpu-probe-sets-from-every-set.yaml",
@@ -99,8 +101,13 @@ required_in = [
 
 # Configs that skip only named files in this tree, rather than all of it.
 # The inline-suppression bans skip the one hand-written file here that carries a suppression marker, so a
-# generator that starts emitting one is still caught.
+# generator that starts emitting one is still caught. The Dart file-wide ignore ban skips only the clients whose
+# generators write that comment.
 [tree.generated.narrower]
+"config/ast-grep/rules/dart-ignore-for-file.yaml" = [
+  "generated/dart-rest/lib/**",
+  "generated/dart-ws/lib/ws_messages.dart",
+]
 "config/semgrep/no-inline-suppressions.yaml" = ["/generated/rust-rest/src/retry.rs"]
 
 # mise's npm/PyPI dependency graphs beside the .mise/mise*.lock files that reference them.

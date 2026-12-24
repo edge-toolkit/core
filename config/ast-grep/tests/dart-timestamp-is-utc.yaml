@@ -1,0 +1,17 @@
+id: dart-timestamp-is-utc
+valid:
+  - |
+    final at = DateTime.now().toUtc().toIso8601String();
+  # The current time kept as a value.
+  - |
+    final deadline = DateTime.now().add(timeout);
+invalid:
+  - |
+    final at = DateTime.now().toIso8601String();
+  # Inside an interpolated string.
+  - |
+    final greeting = 'Hello at ${DateTime.now().toIso8601String()}!';
+  # Broken across lines.
+  - |
+    final at = DateTime.now()
+        .toIso8601String();

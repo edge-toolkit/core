@@ -605,6 +605,14 @@ vulnerabilities:
       the Go standard library as compiled into each release binary; fixed in 1.26.9, 1.27.2, which none of these
       releases is built with yet.
     expired_at: 2027-01-01
+  # An entry of its own because kubectl is built with a fixed Go, leaving only the module's copy of the flaw.
+  # It costs CPU time on an over-long hostname, and kubectl is only given the addresses of local clusters.
+  - id: CVE-2026-97044
+    paths:
+      - "aqua-kubernetes-kubernetes-kubectl/1.38.0/kubectl{,.exe}"
+    statement: >-
+      golang.org/x/net as compiled into the release binary; fixed in 0.64.0, which no kubectl release is built with yet.
+    expired_at: 2027-01-01
   # The next six are one Go security release, and the five that reach Go before 1.27 share the first one's binaries.
   - id: CVE-2026-97044
     paths: &built-before-go-1-27-5
@@ -612,7 +620,6 @@ vulnerabilities:
       - "aqua-docker-compose/5.8.1/docker-cli-plugin-docker-compose{,.exe}"
       - "aqua-gitleaks-gitleaks/8.30.1/gitleaks{,.exe}"
       - "aqua-k3d-io-k3d/5.9.0/k3d{,.exe}"
-      - "aqua-kubernetes-kubernetes-kubectl/1.37.4/kubectl{,.exe}"
       - "aqua-mvdan-sh/3.14.1/shfmt{,.exe}"
       - "aqua-styra-inc-regal/0.43.0/regal{,.exe}"
       - "aqua-yannh-kubeconform/0.8.0/kubeconform{,.exe}"

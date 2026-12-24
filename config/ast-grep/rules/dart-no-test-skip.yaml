@@ -1,0 +1,53 @@
+id: dart-no-test-skip
+language: dart
+severity: error
+message: |
+  A `skip:` argument, a `Skip` annotation or platform setting, or a `markTestSkipped` call turns a test off while it
+  still reads as coverage. A test that cannot pass is a bug to fix, and skipping one needs the operator's explicit
+  approval. Where that approval is given, keep the reason and the evidence beside the skip, and add that test's name
+  and condition to this rule.
+files:
+  - "**/integration_test/**"
+  - "**/test/**"
+rule:
+  any:
+    # On a test, a group or a widget test, whatever the value: a condition skips on the platforms it holds for.
+    # Any function with "test" in its name counts, so a package's own kind of test does too.
+    - kind: named_argument
+      regex: '^skip\s*:'
+      inside:
+        kind: arguments
+        inside:
+          kind: call_expression
+          has:
+            field: function
+            regex: '^(\w+\.)?(group|\w*[Tt]est\w*)(\s*<|$)'
+          # Its `skip:` is how many states to pass over, and the test still runs.
+          not:
+            has:
+              field: function
+              regex: '^(\w+\.)?blocTest\b'
+      # An approved skip: the one test, on the one condition.
+      not:
+        regex: '^skip: Platform\.isMacOS$'
+        follows:
+          stopBy: end
+          kind: string_literal
+          regex: ^'a web math1 twin trains on what a WASI sender sends, in tabs'$
+    # On a whole test file.
+    - kind: annotation
+      regex: '^@(\w+\.)?Skip\b'
+    # On some platforms, for a whole test file or for one test.
+    - any:
+        - kind: call_expression
+        - kind: const_object_expression
+      regex: '^(const\s+)?(\w+\.)?Skip\s*\('
+      inside:
+        stopBy: end
+        any:
+          - kind: annotation
+          - kind: named_argument
+            regex: '^onPlatform\s*:'
+    # From inside a running test.
+    - kind: call_expression
+      regex: '^(\w+\.)?markTestSkipped\s*\('

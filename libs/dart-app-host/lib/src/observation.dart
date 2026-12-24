@@ -1,6 +1,9 @@
 /// One sighting of a broadcasting device.
 library;
 
+/// Any number of bytes, each as two hex digits.
+final RegExp _hexBytes = RegExp(r'^(?:[0-9a-fA-F]{2})*$');
+
 /// The radio a broadcast was heard on.
 enum RadioKind {
   /// A Bluetooth Low Energy advertisement.
@@ -129,7 +132,7 @@ String hexOfBytes(List<int> bytes) => bytes
 
 /// The bytes [hex] spells two digits at a time, throwing [FormatException] when it is not a string of hex digit pairs.
 List<int> bytesOfHex(Object? hex) {
-  if (hex is! String || !RegExp(r'^(?:[0-9a-fA-F]{2})*$').hasMatch(hex)) {
+  if (hex is! String || !_hexBytes.hasMatch(hex)) {
     throw FormatException('not hex bytes', hex);
   }
   return [

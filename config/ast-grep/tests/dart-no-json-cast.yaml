@@ -1,0 +1,35 @@
+id: dart-no-json-cast
+valid:
+  - |
+    Map<String, dynamic> read(String text) {
+      final Object? json = jsonDecode(text);
+      if (json is! Map<String, dynamic>) {
+        throw FormatException('not a JSON object', text);
+      }
+      return json;
+    }
+  # A cast of something else.
+  - |
+    final path = found.stdout as String;
+  # A cast of something computed from the decoded value, or looked up by it.
+  - |
+    final shown = (jsonDecode(text).toString()) as String;
+  - |
+    final name = names[jsonDecode(text)] as String;
+invalid:
+  - |
+    final input = jsonDecode(text) as Map<String, dynamic>;
+  # Through the codec.
+  - |
+    final input = json.decode(text) as List<Object?>;
+  # In parentheses.
+  - |
+    final input = (jsonDecode(text)) as Map<String, dynamic>;
+  - |
+    final input = (json.decode(text)) as List<Object?>;
+  # An element of the decoded value.
+  - |
+    final name = jsonDecode(text)['name'] as String;
+  # Inside another call.
+  - |
+    final message = Message.fromJson(jsonDecode(utf8.decode(bytes)) as Map<String, dynamic>);

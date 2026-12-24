@@ -6,12 +6,16 @@ import 'package:et_app/src/hub_client.dart';
 import 'package:et_app_host/et_app_host.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-/// How a [_TestHub] answers a store: in full, not at all, with its headers and then nothing, or with its headers and
-/// then a byte at a time, each well within the store's wait, never finishing.
+/// How a [_TestHub] answers a store.
+///
+/// It answers in full, not at all, with its headers and then nothing, or with its headers and then a byte at a time,
+/// each well within the store's wait, never finishing.
 enum _StoreAnswer { whole, none, headers, trickle }
 
-/// A hub on the loopback: it accepts an agent as [assign] when that is set, keeps every file stored with it, and
-/// records each frame an agent sends.
+/// A hub on the loopback.
+///
+/// It accepts an agent as [assign] when that is set, keeps every file stored with it, and records each frame an agent
+/// sends.
 final class _TestHub {
   _TestHub._(this._server, this.assign) {
     _server.listen(_serve);
@@ -148,8 +152,9 @@ Future<(_TestHub, HubSession)> _joined() async {
   return (hub, session);
 }
 
-/// A test hub answering stores as [answer], and a session joined to it that waits 100 ms for each, both closed when
-/// the test ends.
+/// A test hub answering stores as [answer], and a session joined to it that waits 100 ms for each.
+///
+/// Both are closed when the test ends.
 Future<(_TestHub, HubSession)> _storingWith(_StoreAnswer answer) async {
   final hub = await _TestHub.start(assign: 'given')
     ..storeAnswer = answer;
@@ -279,13 +284,13 @@ void main() {
   test('a module hears when the hub sends what it cannot read', () async {
     final (hub, session) = await _joined();
     final errors = <Object>[];
-    final both = Completer<void>();
+    final heard = Completer<void>();
     final listening = session.messages.listen(
       null,
       onError: (Object error) {
         errors.add(error);
-        if (errors.length == 2) {
-          both.complete();
+        if (errors.length == 3) {
+          heard.complete();
         }
       },
     );
@@ -293,11 +298,20 @@ void main() {
 
     hub._agents.single
       ..add('not json')
+      ..add('["not an object"]')
       ..add(jsonEncode({'detail': 'bad', 'type': 'et-invalid'}))
       ..add(<int>[1, 2]);
-    await both.future.timeout(const Duration(seconds: 10));
+    await heard.future.timeout(const Duration(seconds: 10));
 
-    expect(errors, [isA<FormatException>(), isA<StateError>()]);
+    expect(errors, [
+      isA<FormatException>(),
+      isA<FormatException>().having(
+        (error) => error.message,
+        'message',
+        contains('not a JSON object'),
+      ),
+      isA<StateError>(),
+    ]);
   });
 
   test('a session tells the hub it is still there', () async {

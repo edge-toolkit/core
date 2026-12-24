@@ -58,8 +58,9 @@ final class ModuleRun extends ChangeNotifier {
     this.agentId = '',
   });
 
-  /// The agent the module joins the hub as; empty when the hub assigns one, as it does for every web module, which
-  /// cannot be handed an id.
+  /// The agent the module joins the hub as, or empty when the hub assigns one.
+  ///
+  /// The hub assigns one to every web module, which cannot be handed an id.
   final String agentId;
 
   /// The runner it runs on.
@@ -71,8 +72,9 @@ final class ModuleRun extends ChangeNotifier {
   /// The hub's websocket URL.
   final String hubUrl;
 
-  /// The most lines a run keeps: older ones go, so a module that never stops talking cannot take the memory the other
-  /// tabs need.
+  /// The most lines a run keeps.
+  ///
+  /// Older ones go, so a module that never stops talking cannot take the memory the other tabs need.
   static const int maxLines = 10000;
 
   /// The most characters a run keeps across its lines, which bounds its memory however long the lines are.

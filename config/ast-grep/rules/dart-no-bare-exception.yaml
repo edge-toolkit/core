@@ -1,0 +1,30 @@
+id: dart-no-bare-exception
+language: dart
+severity: error
+# Check-only: which type fits depends on what went wrong.
+message: |
+  Do not throw a bare `Exception`: a caller cannot catch it without catching every other exception too. Throw the type
+  that says what went wrong, such as `TimeoutException`, `FormatException`, `ProcessException` or `StateError`, or
+  declare one that implements `Exception`.
+rule:
+  kind: throw_expression
+  # The thrown value itself, looked for through parentheses alone, not an operand of it.
+  has:
+    stopBy:
+      not:
+        kind: parenthesized_expression
+    any:
+      - kind: call_expression
+        has:
+          field: function
+          regex: ^Exception$
+      - any:
+          - kind: const_object_expression
+          - kind: new_expression
+        has:
+          field: type
+          regex: ^Exception$
+ignores:
+  # A fake throws one to show that the code under test copes with an exception it knows nothing about.
+  - "**/integration_test/**"
+  - "**/test/**"

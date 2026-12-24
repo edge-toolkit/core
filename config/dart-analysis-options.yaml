@@ -1,0 +1,12 @@
+# The lints the hand-written Dart packages outside the Flutter app are held to, on top of the analyzer's defaults.
+# Each is raised to an error because `dart analyze` exits successfully when all it reports is lints.
+analyzer:
+  errors:
+    document_ignores: error
+    slash_for_doc_comments: error
+    unnecessary_ignore: error
+linter:
+  rules:
+    - document_ignores
+    - slash_for_doc_comments
+    - unnecessary_ignore
