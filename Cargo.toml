@@ -201,6 +201,7 @@ image = { version = "0.25", default-features = false, features = ["bmp", "gif", 
 # would then validate differently.
 jiff = { version = "0.2", default-features = false, features = ["std", "tzdb-bundle-always"] }
 js-sys = "0.3"
+jsonc-parser = { version = "0.32", features = ["serde"] }
 junction = "1"
 # Pinned to the earliest API version the crate offers.
 # The generated manifests use only long-stable objects (Namespace, ConfigMap, PersistentVolumeClaim, Deployment,
@@ -577,6 +578,8 @@ allow_attributes_without_reason = { level = "allow", priority = 4 }
 let_underscore_must_use = { level = "deny", priority = 4 }
 let_underscore_untyped = { level = "deny", priority = 4 }
 missing_panics_doc = { level = "allow", priority = 4 }
+# Allowing must_use_without_reason, as on a getter or constructor the reason would only restate the function's doc.
+must_use_without_reason = { level = "allow", priority = 4 }
 
 [workspace.metadata.unmaintained]
 ignore = [
@@ -697,6 +700,10 @@ ignore = [
   # Archived upstream at dtolnay/paste.
   # Pulled by macro_rules_attribute via wgpu. Compile-time only.
   "paste",
+  # Upstream viz-rs/path-tree has had no commit since 2025-12-12; 0.8.3, its newest release, requires smallvec ^1.
+  # Pulled only by httpmock, which only tests build, through et-rest-client's `mock` feature and et-ws-wasi-runner's
+  # dev-dependencies. httpmock 0.9.0 and its main branch still require it, so no upgrade drops it.
+  "path-tree",
   # Both unmaintained.
   # GnomedDev/proc-macro-error-2 (the maintained fork of the original proc-macro-error) is archived.
   # Pulled by getset via neli via local-ip-address. Compile-time only.

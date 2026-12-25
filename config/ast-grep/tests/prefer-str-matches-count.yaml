@@ -1,0 +1,15 @@
+id: prefer-str-matches-count
+valid:
+  - |
+    let digits = text.matches(|found: char| found.is_ascii_digit()).count();
+  - |
+    let length = text.chars().count();
+  - |
+    let digits: String = text.chars().filter(char::is_ascii_digit).collect();
+  - |
+    let long = words.iter().filter(|word| word.len() > 3).count();
+invalid:
+  - |
+    let digits = text.chars().filter(char::is_ascii_digit).count();
+  - |
+    let commas = line.trim().chars().filter(|found| *found == ',').count();

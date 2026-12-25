@@ -1362,8 +1362,8 @@ none of them can express a check, propose adding a new mise-installable linter r
 The approach of last resort, when no linter can express a check and none can be added, is a new module in
 `et-int-repo-check` (`utilities/repo-check`), the Rust binary behind `mise run repo-check` -- never a shell script.
 It holds the checks that have to run git or another tool and judge the result, such as whether each
-`config/typos.toml` entry still suppresses a finding. Its modules carry no tests of their own: the binary is tested
-by being invoked, and the coverage workflow's `cargo-llvm-cov` task runs it under instrumentation.
+`config/typos.toml` entry still suppresses a finding. Every module is relied on to fail when it should, so a new one
+lands with tests, which run the binary in a small git repository made for the test.
 
 Inside a `"""` task body a backslash meant to reach the shell must be doubled, since a lone backslash-n, -r or -b is
 TOML syntax that folds into a control character rather than the two bytes the shell wants; the task-body formatter

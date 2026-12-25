@@ -19,6 +19,8 @@ pub enum Error {
     #[error(transparent)]
     Json(#[from] serde_json::Error),
     #[error(transparent)]
+    Jsonc(#[from] jsonc_parser::errors::ParseError),
+    #[error(transparent)]
     Yaml(#[from] serde_yaml::Error),
     #[error(transparent)]
     Http(#[from] reqwest::Error),

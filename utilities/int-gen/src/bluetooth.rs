@@ -52,15 +52,14 @@ struct Company {
 pub fn run(project_root: &Path) -> Result<(), Error> {
     let url = format!("https://bitbucket.org/bluetooth-SIG/public/raw/{COMPANY_IDS_COMMIT}/{COMPANY_IDS_PATH}");
     let yaml = reqwest::blocking::get(url)?.error_for_status()?.text()?;
-    write_if_changed(&project_root.join(COMPANY_IDS_DART), &render_company_ids(&yaml)?)
+    let companies = read_company_ids(&yaml)?;
+    write_if_changed(&project_root.join(COMPANY_IDS_DART), &render_company_ids(&companies)?)
 }
 
-/// Render the SIG's `company_identifiers.yaml` as a Dart map from identifier to company name.
+/// Read the SIG's `company_identifiers.yaml` as the company each identifier is assigned to.
 ///
-/// Entries are ordered by identifier, and each name is a Dart string literal whose non-ASCII characters are written as
-/// `\u{...}` escapes, so the file stays ASCII while the names keep their spelling. An identifier the SIG lists twice is
-/// refused rather than one of its names picked.
-pub fn render_company_ids(yaml: &str) -> Result<String, Error> {
+/// An identifier the SIG lists twice is refused rather than one of its names picked.
+pub fn read_company_ids(yaml: &str) -> Result<BTreeMap<u16, String>, Error> {
     let parsed: CompanyIdentifiers = serde_yaml::from_str(yaml)?;
     let mut companies = BTreeMap::new();
     for company in parsed.company_identifiers {
@@ -71,11 +70,20 @@ pub fn render_company_ids(yaml: &str) -> Result<String, Error> {
             )));
         }
     }
+    Ok(companies)
+}
+
+/// Render `companies` as a Dart map from identifier to company name.
+///
+/// Entries are ordered by identifier, and each name is a Dart string literal whose non-ASCII characters are written as
+/// `\u{...}` escapes, so the file stays ASCII while the names keep their spelling. The map is `const`, whose keys Dart
+/// requires to be distinct.
+pub fn render_company_ids(companies: &BTreeMap<u16, String>) -> Result<String, Error> {
     let mut out = String::default();
     for line in COMPANY_IDS_HEADER {
         writeln!(out, "{line}")?;
     }
-    for (value, name) in &companies {
+    for (value, name) in companies {
         let literal = format!("{},", dart_string(name)?);
         let entry = format!("  0x{value:04X}: {literal}");
         let wrapped = format!("      {literal}");
