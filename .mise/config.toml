@@ -803,6 +803,8 @@ clippy_scope = "--keep-going --workspace --all-targets"
 cuda_crates = "et-gpu-probe-server et-ws-wasi-runner"
 # The `--features <crate>/cuda` flags turning `cuda` on for every crate in `cuda_crates`.
 cuda_features = "{% for crate in vars.cuda_crates | split(pat=' ') %}--features {{ crate }}/cuda {% endfor %}"
+# The git pathspecs of every tracked Rust file written by hand, for a formatter that has no ignore list of its own.
+handwritten_rs = "'*.rs' ':!generated/**' ':!services/ws-wasi-runner/src/bindings.rs'"
 # The packages whose `tests/` hold Kani proofs, which kani-check proves.
 kani_packages = "et-lidar"
 # Flags for cargo-hack-check's feature powerset.
@@ -1457,7 +1459,7 @@ run = """
 heading='^\\s*//[/!]?\\s*#'
 item='^\\s*//[/!]?\\s*([-*]|[0-9]+\\.)\\s'
 if [ -z "${usage_file:-}" ]; then
-  git ls-files '*.rs' ':!generated/**' ':!services/ws-wasi-runner/src/bindings.rs'
+  git ls-files {{ vars.handwritten_rs }}
 else
   printf '%s\\n' "$usage_file"
 fi | xargs -r parfit -w 120 -s "$heading" -s "$item"
