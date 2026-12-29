@@ -99,6 +99,15 @@ pub const SCHEMA_CONFIG: &str = "config/taplo.toml";
 /// Where the Dart analyzer's lints, diagnostics and options are documented.
 const DART_DOCS: &str = "https://dart.dev/tools";
 
+/// The file name of oxlint's config.
+const OXLINT_CONFIG: &str = "oxlintrc.jsonc";
+
+/// The file name of ruff's config.
+const RUFF_CONFIG: &str = "ruff.toml";
+
+/// The file name of the config of each tool that runs several linters.
+const MULTI_LINTER_CONFIGS: &[&str] = &["dprint.jsonc", OXLINT_CONFIG, RUFF_CONFIG];
+
 /// Where oxlint's rules are documented, each under the linter it comes from.
 const OXLINT_RULE_DOCS: &str = "https://oxc.rs/docs/guide/usage/linter/rules";
 
@@ -235,7 +244,7 @@ struct SectionRules {
 
 /// What the config of a tool that runs several linters sets.
 #[derive(Default)]
-struct Bundle {
+struct MultiLinterConfig {
     /// The line that introduces the list of `linters`.
     intro: &'static str,
     linters: BTreeSet<String>,
@@ -1389,7 +1398,7 @@ fn section_rules(root: &Path, entries: &[Check<'_>], defined: &mut Definitions) 
         generated_trees(root)?
     };
     let mut listed = Vec::new();
-    let mut bundled = Bundle::default();
+    let mut bundled = MultiLinterConfig::default();
     let mut policies = String::default();
     let mut policy_rules = 0_usize;
     let mut meta_policy_rules = 0_usize;
@@ -1402,9 +1411,8 @@ fn section_rules(root: &Path, entries: &[Check<'_>], defined: &mut Definitions) 
             meta_policy_rules = meta_policy_rules.saturating_add(meta_rules);
         } else if let Some(stem) = name.strip_suffix(".schema.json") {
             listed.push(schema_rule(root, file, stem, &trees)?);
-        } else if let found = bundle(file)?
-            && !found.linters.is_empty()
-        {
+        } else if is_multi_linter_config(file) {
+            let found = multi_linter_config(file)?;
             bundled.intro = found.intro;
             bundled.linters.extend(found.linters);
             listed.extend(found.rules);
@@ -1456,7 +1464,7 @@ fn collect_rule_files(path: &Path, files: &mut BTreeSet<PathBuf>) -> Result<(), 
     if has_extension(path, "rego")
         || is_schema(path)
         || (has_extension(path, "toml") && declares_lints(path)?)
-        || !bundle(path)?.linters.is_empty()
+        || is_multi_linter_config(path)
     {
         let _new_file: bool = files.insert(path.to_path_buf());
         return Ok(());
@@ -1707,28 +1715,28 @@ fn jsonc(path: &Path) -> Result<serde_json::Value, Error> {
     )?)
 }
 
-/// What `path` sets when it is the config of a tool that runs several linters, or no linters when it is not.
+/// Whether `path` is the config of a tool that runs several linters, judged by its name so that no other file is read.
+fn is_multi_linter_config(path: &Path) -> bool {
+    MULTI_LINTER_CONFIGS.iter().any(|name| path.ends_with(name))
+}
+
+/// What the config of a tool that runs several linters sets, `path` being one [`is_multi_linter_config`] accepts.
 ///
-/// A TOML config is ruff's when its `lint` table selects rules. A JSON one is oxlint's when it sets the level of
-/// `rules` or of whole `categories` of them, and otherwise dprint's, whose `plugins` are the addresses of WebAssembly
-/// files.
-fn bundle(path: &Path) -> Result<Bundle, Error> {
-    if has_extension(path, "toml") {
-        return ruff_bundle(&toml::from_str(&fs::read_to_string(path)?)?);
-    }
-    if !has_extension(path, "jsonc") {
-        return Ok(Bundle::default());
+/// The `plugins` of dprint's are the addresses of WebAssembly files.
+fn multi_linter_config(path: &Path) -> Result<MultiLinterConfig, Error> {
+    if path.ends_with(RUFF_CONFIG) {
+        return ruff_config(&toml::from_str(&fs::read_to_string(path)?)?);
     }
     let config = jsonc(path)?;
-    if config.get("categories").is_some() || config.get("rules").is_some() {
-        return Ok(Bundle {
+    if path.ends_with(OXLINT_CONFIG) {
+        return Ok(MultiLinterConfig {
             intro: "The linters it runs, each counted as a tool, with how many of their rules are set by name below:",
             linters: oxlint_linters(&config),
             rules: oxlint_rules(&config),
         });
     }
     let plugins = config.get("plugins").and_then(serde_json::Value::as_array);
-    Ok(Bundle {
+    Ok(MultiLinterConfig {
         intro: "The plugins it checks with, each counted as a tool:",
         linters: plugins
             .into_iter()
@@ -1787,18 +1795,18 @@ fn ruff_linter(selector: &str) -> Result<(&'static str, &'static str), Error> {
 /// The linters a ruff config selects rules of, with each selector as a rule.
 ///
 /// A selector says so when the config ignores all of its rules for some files.
-fn ruff_bundle(config: &toml::Table) -> Result<Bundle, Error> {
+fn ruff_config(config: &toml::Table) -> Result<MultiLinterConfig, Error> {
     let Some(lint) = config.get("lint").and_then(toml::Value::as_table) else {
-        return Ok(Bundle::default());
+        return Ok(MultiLinterConfig::default());
     };
     let per_file = lint.get("per-file-ignores").and_then(toml::Value::as_table);
     let relaxed: BTreeSet<&str> = per_file
         .into_iter()
         .flat_map(|ignores| ignores.keys().flat_map(|files| toml_strings(ignores, files)))
         .collect();
-    let mut bundled = Bundle {
+    let mut bundled = MultiLinterConfig {
         intro: "The linters its config selects rules of, each counted as a tool, with how many entries select them:",
-        ..Bundle::default()
+        ..MultiLinterConfig::default()
     };
     for selector in ["select", "extend-select"]
         .iter()
@@ -1938,7 +1946,7 @@ fn oxlint_rules(config: &serde_json::Value) -> Vec<Rule> {
 /// The list of the linters a section's tool runs, each with how many of the section's `rules` are its own.
 ///
 /// The counts are left out where the section lists no rules.
-fn render_linters(bundled: &Bundle, rules: &[Rule]) -> Result<String, Error> {
+fn render_linters(bundled: &MultiLinterConfig, rules: &[Rule]) -> Result<String, Error> {
     let mut out = String::default();
     if bundled.linters.is_empty() {
         return Ok(out);
