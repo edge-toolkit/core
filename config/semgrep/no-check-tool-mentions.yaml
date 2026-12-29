@@ -562,6 +562,7 @@ rules:
         - "/config/semgrep/prefer-yaml-toml.yaml" # Allowlists its config, which can only be JSONC.
         - "/config/conftest/policy/mise/mise.rego" # Allowlists it as a tool with no prebuilt at some triple.
         - "/CHECKS.md" # The generated catalogue of every check, which names each tool by design.
+        - "/utilities/int-gen/src/checks.rs" # Reads its config, to list the linters it runs in that catalogue.
         - "/config/semgrep/no-*-mentions.yaml" # The mention bans, which cannot help but name what they ban.
     pattern-regex: "(?i)oxlint"
     message: >-

@@ -12,11 +12,15 @@ use std::process::Command;
 
 use command_error::CommandExt as _;
 
+mod checks_md;
 mod commit_hashes;
 mod error;
 mod typos_ignores;
 
 use self::error::Error;
+
+/// The argument that skips the checks a shallow clone cannot answer, which otherwise fail there.
+const ALLOW_SHALLOW: &str = "--allow-shallow";
 
 /// Every path git tracks, which is the same set the external analyzers see.
 #[expect(
@@ -33,9 +37,25 @@ fn tracked_files() -> Result<Vec<String>, Error> {
         .collect())
 }
 
+#[expect(
+    clippy::print_stdout,
+    reason = "an error that stopped a check is one of the tool's findings, which go to stdout"
+)]
 fn main() -> Result<(), Error> {
+    let allow_shallow = std::env::args().skip(1).any(|arg| arg == ALLOW_SHALLOW);
     let files = tracked_files()?;
-    let failures = commit_hashes::run(&files)?.saturating_add(typos_ignores::run()?);
+    let mut failures = 0_usize;
+    for outcome in [
+        checks_md::run(allow_shallow),
+        commit_hashes::run(&files),
+        typos_ignores::run(),
+    ] {
+        let found = outcome.unwrap_or_else(|error| {
+            println!("repo-check: a check could not finish: {error}");
+            1
+        });
+        failures = failures.saturating_add(found);
+    }
     if failures == 0 {
         return Ok(());
     }
