@@ -20,7 +20,7 @@ pub use crate::error::RunnerError;
 /// module sees as `location.search`, without its leading `?`; empty gives it none.
 #[expect(
     clippy::future_not_send,
-    reason = "MainWorker is !Send; the caller must use a current_thread tokio runtime"
+    reason = "MainWorker is !Send; the caller must use a current_thread tokio runtime",
 )]
 pub async fn run_module(
     module_name: &str,

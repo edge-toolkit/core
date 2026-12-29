@@ -55,7 +55,9 @@ pub trait Stamps {
 #[non_exhaustive]
 pub enum Shared {
     /// `agent_id` is now reached through this hub. It precedes the replies, so an acknowledged agent is reachable.
-    Joined { agent_id: String },
+    Joined {
+        agent_id: String,
+    },
     /// `frame` from `from_agent_id` is for every agent, including those connected to other hubs.
     Broadcast {
         from_agent_id: String,
@@ -160,7 +162,7 @@ pub fn receipt(recipient_agent_id: &str, message_id: String) -> ServerMessage {
 #[expect(
     clippy::cognitive_complexity,
     clippy::single_call_fn,
-    reason = "the stateless client-event arm of the inbound dispatcher; its score is info! expansion"
+    reason = "the stateless client-event arm of the inbound dispatcher; its score is info! expansion",
 )]
 fn log_client_event(agent_id: &str, event: &CloudEvent) {
     let details = &event.data;
@@ -437,7 +439,7 @@ impl<S: Clone + Send + 'static> Link<S> {
 
     #[expect(
         clippy::cognitive_complexity,
-        reason = "linear send/queue/unknown-recipient dispatch; splitting scatters the three status replies"
+        reason = "linear send/queue/unknown-recipient dispatch; splitting scatters the three status replies",
     )]
     fn send_direct<T>(
         &self,
@@ -534,7 +536,7 @@ impl<S: Clone + Send + 'static> Link<S> {
     #[expect(
         clippy::cognitive_complexity,
         clippy::single_call_fn,
-        reason = "the acknowledgement arm of route; its score is info!/warn! expansion"
+        reason = "the acknowledgement arm of route; its score is info!/warn! expansion",
     )]
     fn acknowledge(registry: &AgentRegistry<S>, recipient_agent_id: &str, message_id: String) -> Routing<S> {
         match registry.acknowledge_message(recipient_agent_id, &message_id) {
@@ -564,7 +566,7 @@ impl<S: Clone + Send + 'static> Link<S> {
     /// Hub-style fallback: forward a raw frame to every connected agent except the sender.
     #[expect(
         clippy::cognitive_complexity,
-        reason = "the score is info! expansion; the body branches once on the frame kind"
+        reason = "the score is info! expansion; the body branches once on the frame kind",
     )]
     fn relay<T>(&mut self, registry: &AgentRegistry<S>, frame: SessionMessage, stamps: &mut T) -> Routing<S>
     where

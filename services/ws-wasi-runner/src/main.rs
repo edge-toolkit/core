@@ -61,7 +61,7 @@ async fn main() -> Result<(), Box<dyn std::error::Error + Send + Sync>> {
     if std::env::var_os("ET_TEST_WS_WASI_RUNNER_FAST_EXIT").is_some() {
         #[expect(
             unsafe_code,
-            reason = "libc::_exit is the only way to skip atexit handlers; see comment above"
+            reason = "libc::_exit is the only way to skip atexit handlers; see comment above",
         )]
         // SAFETY: `_exit(0)` is async-signal-safe and has no preconditions; it
         // terminates the process immediately without running atexit handlers.

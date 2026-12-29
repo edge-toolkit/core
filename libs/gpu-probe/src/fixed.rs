@@ -177,7 +177,7 @@ pub struct Raster {
 /// Every fixed-function probe's name, in output order: the blends, then the filters, then the rasters.
 #[expect(
     clippy::single_call_fn,
-    reason = "kept beside the three lists it reads, which the probe set is built from elsewhere"
+    reason = "kept beside the three lists it reads, which the probe set is built from elsewhere",
 )]
 pub(crate) fn names() -> Vec<&'static str> {
     BLENDS
@@ -252,7 +252,7 @@ impl Filter {
     #[must_use]
     #[expect(
         clippy::float_arithmetic,
-        reason = "linear filtering is float arithmetic on the two texels"
+        reason = "linear filtering is float arithmetic on the two texels",
     )]
     pub fn reference(&self) -> u32 {
         let [left, right] = self.texels.map(|code| self.format.decode(code));
@@ -281,7 +281,7 @@ impl Raster {
     /// The triangle's corners in clip space: two on the edge, above and below the target, and one far to its side.
     #[expect(
         clippy::float_arithmetic,
-        reason = "the edge's clip-space position is its texel position scaled by a power of two, and exact"
+        reason = "the edge's clip-space position is its texel position scaled by a power of two, and exact",
     )]
     fn corners(&self) -> [[f32; 2]; 3] {
         let across = self.edge / 4.0 - 1.0;
@@ -298,7 +298,7 @@ impl Raster {
     #[must_use]
     #[expect(
         clippy::float_arithmetic,
-        reason = "a texel's centre is half a texel past its left side"
+        reason = "a texel's centre is half a texel past its left side",
     )]
     pub fn reference(&self) -> u32 {
         (0..RASTER_WIDTH)

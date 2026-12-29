@@ -78,8 +78,7 @@ fn deno_backend() -> String {
         "d3d12"
     } else {
         "vulkan"
-    }
-    .to_owned()
+    }.to_owned()
 }
 
 /// The variables [`deno_backend`] reads, each empty where it is not set.
@@ -222,7 +221,7 @@ const fn default_memory_fill() -> u32 {
 /// stored, whether or not any set answered: a runtime with no WebGPU stores its problems instead.
 #[expect(
     clippy::single_call_fn,
-    reason = "a named step of the graphics-info case, kept apart from the run it records"
+    reason = "a named step of the graphics-info case, kept apart from the run it records",
 )]
 fn propose_probe_sets(storage: &std::path::Path) {
     let stored: Vec<std::path::PathBuf> = fs_err::read_dir(storage)
@@ -267,7 +266,7 @@ fn deno_crates() -> String {
 /// The vendor of the WebGPU `adapter` named `name`: by the PCI id it gives, else by its name.
 #[expect(
     clippy::single_call_fn,
-    reason = "a named step of reading the adapter the graphics-info module stored"
+    reason = "a named step of reading the adapter the graphics-info module stored",
 )]
 fn adapter_vendor(adapter: &serde_json::Value, name: &str) -> et_gpu_probe::GpuVendor {
     let vendor_id = adapter["vendor"]
@@ -289,7 +288,7 @@ fn adapter_vendor(adapter: &serde_json::Value, name: &str) -> et_gpu_probe::GpuV
 /// runtime gave none at all.
 #[expect(
     clippy::single_call_fn,
-    reason = "a named step of the graphics-info case, kept apart from the run it records"
+    reason = "a named step of the graphics-info case, kept apart from the run it records",
 )]
 fn probe_set_submissions(sets: &serde_json::Value) -> Vec<et_gpu_probe_server::registry::Submission> {
     let machine = et_gpu_probe_server::machine::Machine::here("").unwrap();
@@ -305,7 +304,7 @@ fn probe_set_submissions(sets: &serde_json::Value) -> Vec<et_gpu_probe_server::r
 /// Each probe set the graphics-info module measured on one GPU, `sets`, as a submission seen at `machine`'s row.
 #[expect(
     clippy::single_call_fn,
-    reason = "the submissions of one adapter, apart from the loop over every adapter"
+    reason = "the submissions of one adapter, apart from the loop over every adapter",
 )]
 fn adapter_submissions(
     machine: &et_gpu_probe_server::machine::Machine,
@@ -402,8 +401,7 @@ async fn math1_module_stores_verified_model(#[case] module: &str, #[case] langua
         &server.ws_url,
         server.storage_dir.path(),
         std::time::Duration::from_secs(90),
-    )
-    .await;
+    ).await;
     // Reap the runner regardless of the exchange outcome; it exits on its own once the module completes (RUNNER_TIMEOUT
     // bounds a hung module).
     let status = wait_for_runner_exit(&mut runner);
@@ -466,7 +464,7 @@ fn rust_math1_sender_triggers_math1() {
 /// current-thread runtime.
 #[expect(
     clippy::arithmetic_side_effects,
-    reason = "the deadline addition cannot overflow within a test's lifetime"
+    reason = "the deadline addition cannot overflow within a test's lifetime",
 )]
 fn wait_for_runner_exit(runner: &mut std::process::Child) -> std::process::ExitStatus {
     let deadline = std::time::Instant::now() + std::time::Duration::from_mins(2);
@@ -490,7 +488,7 @@ fn wait_for_runner_exit(runner: &mut std::process::Child) -> std::process::ExitS
 /// `package.json`, which is committed and therefore always present.
 #[expect(
     clippy::single_call_fn,
-    reason = "distinct probe step; kept named for the skip-trace log line"
+    reason = "distinct probe step; kept named for the skip-trace log line",
 )]
 fn dotnet_data1_pkg_built() -> bool {
     edge_toolkit::config::get_project_root()
@@ -504,7 +502,7 @@ fn dotnet_data1_pkg_built() -> bool {
 /// copies into `pkg/`, and skip rather than 404 on the fetch.
 #[expect(
     clippy::single_call_fn,
-    reason = "distinct probe step; kept named for the skip-trace log line"
+    reason = "distinct probe step; kept named for the skip-trace log line",
 )]
 fn dotnet_math1_pkg_built() -> bool {
     edge_toolkit::config::get_project_root()
@@ -519,7 +517,7 @@ fn dotnet_math1_pkg_built() -> bool {
 /// `pkg/package.json` is always present, so it is not a useful probe.
 #[expect(
     clippy::single_call_fn,
-    reason = "distinct probe step; kept named for the skip-trace log line"
+    reason = "distinct probe step; kept named for the skip-trace log line",
 )]
 fn js_data1_pkg_built() -> bool {
     edge_toolkit::config::get_project_root()
@@ -534,7 +532,7 @@ fn js_data1_pkg_built() -> bool {
 /// skip rather than 404 on the fetch. The committed `pkg/package.json` is always present, so it is not a useful probe.
 #[expect(
     clippy::single_call_fn,
-    reason = "distinct probe step; kept named for the skip-trace log line"
+    reason = "distinct probe step; kept named for the skip-trace log line",
 )]
 fn kotlin_data1_pkg_built() -> bool {
     edge_toolkit::config::get_project_root()
@@ -548,7 +546,7 @@ fn kotlin_data1_pkg_built() -> bool {
 /// math1-module` and gitignored, so probe the loader and skip rather than 404 on the fetch.
 #[expect(
     clippy::single_call_fn,
-    reason = "distinct probe step; kept named for the skip-trace log line"
+    reason = "distinct probe step; kept named for the skip-trace log line",
 )]
 fn kotlin_math1_pkg_built() -> bool {
     edge_toolkit::config::get_project_root()

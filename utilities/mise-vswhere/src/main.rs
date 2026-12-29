@@ -14,7 +14,7 @@ use et_int_mise_vswhere::{
 /// Does what the persona the binary runs as does.
 #[expect(
     clippy::single_call_fn,
-    reason = "the fallible body of main, kept apart so main can print its error"
+    reason = "the fallible body of main, kept apart so main can print its error",
 )]
 fn run() -> Result<(), Error> {
     let exe = env::current_exe()?;

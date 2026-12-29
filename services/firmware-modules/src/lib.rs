@@ -44,9 +44,14 @@ const PULLEY32: &str = "pulley32";
 #[non_exhaustive]
 pub enum ModulesError {
     #[error("{variable} must hold absolute paths, not {path}")]
-    RelativePath { variable: String, path: PathBuf },
+    RelativePath {
+        variable: String,
+        path: PathBuf,
+    },
     #[error("{variable} holds a path that is not valid UTF-8")]
-    NotUtf8 { variable: String },
+    NotUtf8 {
+        variable: String,
+    },
     #[error(transparent)]
     Io(#[from] std::io::Error),
     #[error("{path} is not valid JSON")]
@@ -60,17 +65,26 @@ pub enum ModulesError {
     #[error("{0} lists a file that is not a string")]
     FileNotString(PathBuf),
     #[error("{manifest} lists {entry}, which is outside the package")]
-    OutsidePackage { manifest: PathBuf, entry: String },
+    OutsidePackage {
+        manifest: PathBuf,
+        entry: String,
+    },
     #[error("{0} is a link to a file outside its package")]
     LinksOutside(PathBuf),
     #[error("MODULES_ROOT names {root}, which none of MODULES_PATHS provides; serving {names:?}")]
-    UnknownRoot { root: String, names: Vec<String> },
+    UnknownRoot {
+        root: String,
+        names: Vec<String>,
+    },
     #[error("MODULES_ELSEWHERE needs MODULES_ELSEWHERE_URL to say where they are")]
     ElsewhereWithoutUrl,
     #[error("a board's firmware needs {0} set when it is built")]
     Unset(String),
     #[error("{variable} holds no {file}")]
-    MissingBlob { variable: String, file: String },
+    MissingBlob {
+        variable: String,
+        file: String,
+    },
     #[error("no board is built for {0}")]
     NoBoard(String),
     #[error("RUNNER_GUESTS holds {0:?}, which is not a runner=package pair")]
@@ -94,11 +108,20 @@ pub enum ModulesError {
         source: wasmparser::BinaryReaderError,
     },
     #[error("runner {runner} imports {imports:?}, which this board does not host")]
-    Unhosted { runner: String, imports: Vec<String> },
+    Unhosted {
+        runner: String,
+        imports: Vec<String>,
+    },
     #[error("the runners' guests start with {needed} bytes of memories and tables, but this board holds {budget}")]
-    GuestMemory { needed: u64, budget: u64 },
+    GuestMemory {
+        needed: u64,
+        budget: u64,
+    },
     #[error("runner {runner}'s guest could not be compiled for the board: {reason}")]
-    Precompile { runner: String, reason: String },
+    Precompile {
+        runner: String,
+        reason: String,
+    },
 }
 
 /// The source of `modules.rs`, and every file it builds in, which the build has to rerun when one changes.
@@ -123,7 +146,7 @@ pub struct Generated {
 /// names none of the modules, or `elsewhere` names modules with no `elsewhere_url` to find them at.
 #[expect(
     clippy::use_debug,
-    reason = "a str's Debug form is the Rust literal the generated source needs"
+    reason = "a str's Debug form is the Rust literal the generated source needs",
 )]
 pub fn generate(paths: &str, root: &str, elsewhere: &str, elsewhere_url: &str) -> Result<Generated, ModulesError> {
     let mut embedded = String::default();
@@ -201,7 +224,7 @@ static MODULES: {MODULES_API}::Modules = {MODULES_API}::Modules::new(
 /// what the board does not host, the guests need more than `memory`, or a component does not compile for `target`.
 #[expect(
     clippy::use_debug,
-    reason = "a str's Debug form is the Rust literal the generated source needs"
+    reason = "a str's Debug form is the Rust literal the generated source needs",
 )]
 pub fn guests(paths: &str, guests: &str, target: &str, memory: u64, out_dir: &Path) -> Result<Generated, ModulesError> {
     // Checked before anything is written, so every compiled guest's path is absolute UTF-8 too.
@@ -257,7 +280,7 @@ pub(crate) const GUEST_MEMORY: u64 = {budget};
 /// `value` as an integer literal with its digits in groups of three, as the firmware's lints ask of a long one.
 #[expect(
     clippy::single_call_fn,
-    reason = "the literal step of guests, kept apart from what it writes"
+    reason = "the literal step of guests, kept apart from what it writes",
 )]
 fn separated(value: u64) -> String {
     let digits = value.to_string();
@@ -296,7 +319,7 @@ struct Runnable {
 /// The package in `dir`, as a runner would find its component there.
 #[expect(
     clippy::single_call_fn,
-    reason = "the per-module step of guests, kept apart from its runners' checks"
+    reason = "the per-module step of guests, kept apart from its runners' checks",
 )]
 fn runnable(dir: &Path) -> Result<Runnable, ModulesError> {
     let manifest_path = dir.join(PACKAGE_JSON);
@@ -318,7 +341,7 @@ fn runnable(dir: &Path) -> Result<Runnable, ModulesError> {
 /// The runner `pair` names, with the path and bytes of the `main` its package names.
 #[expect(
     clippy::single_call_fn,
-    reason = "the per-runner lookup of guests, kept apart from checking what it found"
+    reason = "the per-runner lookup of guests, kept apart from checking what it found",
 )]
 fn found_guest<'pair>(pair: &'pair str, packages: &[Runnable]) -> Result<(&'pair str, PathBuf, Vec<u8>), ModulesError> {
     let (runner, package) = pair
@@ -346,7 +369,7 @@ fn found_guest<'pair>(pair: &'pair str, packages: &[Runnable]) -> Result<(&'pair
 /// What the component `bytes`, `runner`'s guest at `path`, asks of the board, once the board can host it.
 #[expect(
     clippy::single_call_fn,
-    reason = "the component check of guests, kept apart from compiling"
+    reason = "the component check of guests, kept apart from compiling",
 )]
 fn checked_component(runner: &str, path: &Path, bytes: &[u8]) -> Result<Guest, ModulesError> {
     let guest = readable(path, Guest::read(bytes))?;
@@ -357,7 +380,7 @@ fn checked_component(runner: &str, path: &Path, bytes: &[u8]) -> Result<Guest, M
 /// The bytes the core module `bytes`, `runner`'s guest at `path`, starts its memories with, once the board can host it.
 #[expect(
     clippy::single_call_fn,
-    reason = "the core module check of guests, beside the component one"
+    reason = "the core module check of guests, beside the component one",
 )]
 fn checked_core_module(runner: &str, path: &Path, bytes: &[u8]) -> Result<u64, ModulesError> {
     hosted(runner, readable(path, unhosted_core_imports(bytes))?)?;
@@ -371,7 +394,7 @@ fn checked_core_module(runner: &str, path: &Path, bytes: &[u8]) -> Result<u64, M
 /// than a function, is not hosted.
 #[expect(
     clippy::single_call_fn,
-    reason = "the import scan of checked_core_module, named for what it returns"
+    reason = "the import scan of checked_core_module, named for what it returns",
 )]
 fn unhosted_core_imports(bytes: &[u8]) -> wasmparser::Result<Vec<String>> {
     let mut unhosted = Vec::new();
@@ -483,7 +506,7 @@ const WIFI_PASSWORD: &str = {password:?};
 /// The source of `cyw43.rs`: the Pico 2 W radio's blobs, from `dir`.
 #[expect(
     clippy::single_call_fn,
-    reason = "the radio step of board, the one board with blobs of its own"
+    reason = "the radio step of board, the one board with blobs of its own",
 )]
 fn cyw43(dir: &Path) -> Result<String, ModulesError> {
     let blob = |file: &str| {
@@ -538,11 +561,13 @@ fn manifest(path: &Path) -> Result<serde_json::Value, ModulesError> {
 
 /// The name `manifest`, read from `path`, declares.
 fn manifest_name(manifest: &serde_json::Value, path: &Path) -> Result<String, ModulesError> {
-    Ok(manifest
-        .get("name")
-        .and_then(serde_json::Value::as_str)
-        .ok_or_else(|| ModulesError::NoName(path.to_path_buf()))?
-        .to_owned())
+    Ok(
+        manifest
+            .get("name")
+            .and_then(serde_json::Value::as_str)
+            .ok_or_else(|| ModulesError::NoName(path.to_path_buf()))?
+            .to_owned(),
+    )
 }
 
 /// A module package: the name its `package.json` declares, and the files it publishes.
@@ -615,7 +640,7 @@ fn collect(path: &Path, files: &mut Vec<PathBuf>) -> Result<(), ModulesError> {
 /// browser one refetch after an update and nothing more.
 #[expect(
     clippy::single_call_fn,
-    reason = "the tagging step of generate, one of each file's three fields"
+    reason = "the tagging step of generate, one of each file's three fields",
 )]
 fn etag(file: &Path) -> Result<String, ModulesError> {
     let mut hasher = DefaultHasher::new();
@@ -626,7 +651,7 @@ fn etag(file: &Path) -> Result<String, ModulesError> {
 /// The content type `file` is served as, by its extension, as a static file server would guess it.
 #[expect(
     clippy::single_call_fn,
-    reason = "the typing step of generate, one of each file's three fields"
+    reason = "the typing step of generate, one of each file's three fields",
 )]
 fn content_type(file: &Path) -> &'static str {
     match file.extension().and_then(|extension| extension.to_str()) {

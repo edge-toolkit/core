@@ -24,8 +24,7 @@ fn maps_runner_and_ws_env_vars() {
         ("RUNNER_MODULE", "et-ws-data1"),
         ("RUNNER_TIMEOUT", "3m"),
         ("WS_SERVER_URL", "ws://example:9000/ws"),
-    ])
-    .unwrap();
+    ]).unwrap();
 
     assert_eq!(config.runner.module, "et-ws-data1");
     assert_eq!(config.runner.timeout, Some(Duration::from_secs(180)));

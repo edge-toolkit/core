@@ -77,7 +77,7 @@ impl SimulatedController {
 /// Serve `stream` to the one module that connects to `listener`, then hold the connection until it hangs up.
 #[expect(
     clippy::single_call_fn,
-    reason = "the simulated board's thread, named apart from its start"
+    reason = "the simulated board's thread, named apart from its start",
 )]
 fn serve(listener: &TcpListener, stream: &[u8]) {
     let Ok(mut connection) = device::accept(listener) else {
@@ -126,7 +126,7 @@ fn imu_data(values: [f32; 6]) -> Vec<u8> {
 #[expect(
     clippy::float_arithmetic,
     clippy::single_call_fn,
-    reason = "unit conversion of the board's float readings, named for what it converts to"
+    reason = "unit conversion of the board's float readings, named for what it converts to",
 )]
 fn in_si_units(reading: [f32; 6]) -> [f64; 6] {
     let [accel_x, accel_y, accel_z, turn_x, turn_y, turn_z] = reading.map(f64::from);
@@ -144,7 +144,7 @@ fn in_si_units(reading: [f32; 6]) -> [f64; 6] {
 #[expect(
     clippy::float_arithmetic,
     clippy::single_call_fn,
-    reason = "comparing floats to within a rounding, named apart from the wait it decides"
+    reason = "comparing floats to within a rounding, named apart from the wait it decides",
 )]
 fn matches_si(reading: &serde_json::Value, expected: &[f64; 6]) -> bool {
     let stored: Vec<f64> = ["acceleration_m_s2", "angular_velocity_rad_s"]

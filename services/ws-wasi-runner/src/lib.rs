@@ -7,7 +7,7 @@
     feature = "board",
     feature = "core-modules",
     feature = "precompile",
-    not(feature = "std")
+    not(feature = "std"),
 ))]
 extern crate alloc;
 

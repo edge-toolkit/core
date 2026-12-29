@@ -10,7 +10,7 @@
 #![expect(
     clippy::future_not_send,
     clippy::single_call_fn,
-    reason = "browser WASM module: JsFuture is !Send; module-local helpers are single-use by design"
+    reason = "browser WASM module: JsFuture is !Send; module-local helpers are single-use by design",
 )]
 
 use et_math1::{BROADCASTS, INPUT_FILENAME, pointer_frame};

@@ -1,7 +1,7 @@
 //! The worker count, defaulting to the machine's parallelism and validated to the range actix-server accepts.
 #![expect(
     clippy::exhaustive_enums,
-    reason = "nutype generates `WorkersError` as an exhaustive enum of the two bounds it checks"
+    reason = "nutype generates `WorkersError` as an exhaustive enum of the two bounds it checks",
 )]
 
 use std::num::NonZeroUsize;
@@ -25,7 +25,7 @@ pub struct Workers(usize);
 /// Where the parallelism cannot be determined this is 2, the fallback actix-server itself uses in that case.
 #[expect(
     clippy::single_call_fn,
-    reason = "nutype's `default =` takes one expression; naming it keeps the fallback documented"
+    reason = "nutype's `default =` takes one expression; naming it keeps the fallback documented",
 )]
 fn default_workers() -> usize {
     available_parallelism().map_or(2, NonZeroUsize::get).min(MAX_WORKERS)

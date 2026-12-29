@@ -6,7 +6,7 @@
 #![expect(
     clippy::single_call_fn,
     unsafe_code,
-    reason = "this module is where the crate's unsafe calls are kept, each wrapped once beside what makes it sound"
+    reason = "this module is where the crate's unsafe calls are kept, each wrapped once beside what makes it sound",
 )]
 
 #[cfg(windows)]
@@ -76,7 +76,7 @@ pub(crate) fn vulkan_heaps(adapter: &wgpu::Adapter) -> Result<Vec<crate::memory:
         let mut budget = vk::PhysicalDeviceMemoryBudgetPropertiesEXT::default();
         #[expect(
             clippy::obfuscated_if_else,
-            reason = "an `if` here is a branch no test driver can take, since every one offers VK_EXT_memory_budget"
+            reason = "an `if` here is a branch no test driver can take, since every one offers VK_EXT_memory_budget",
         )]
         let mut properties = budgeted
             .then(|| vk::PhysicalDeviceMemoryProperties2::default().push_next(&mut budget))
@@ -86,15 +86,17 @@ pub(crate) fn vulkan_heaps(adapter: &wgpu::Adapter) -> Result<Vec<crate::memory:
             loaded.get_physical_device_memory_properties2(physical, &mut properties);
         }
         let memory = properties.memory_properties;
-        Ok(memory
-            .memory_heaps_as_slice()
-            .iter()
-            .zip(budget.heap_budget)
-            .map(|(heap, budget)| {
-                let device_local = heap.flags.contains(vk::MemoryHeapFlags::DEVICE_LOCAL);
-                crate::memory::VulkanHeap::new(heap.size, budget, device_local)
-            })
-            .collect())
+        Ok(
+            memory
+                .memory_heaps_as_slice()
+                .iter()
+                .zip(budget.heap_budget)
+                .map(|(heap, budget)| {
+                    let device_local = heap.flags.contains(vk::MemoryHeapFlags::DEVICE_LOCAL);
+                    crate::memory::VulkanHeap::new(heap.size, budget, device_local)
+                })
+                .collect(),
+        )
     })?
 }
 
@@ -149,10 +151,7 @@ where
 pub(crate) fn dxgi_adapter(
     adapter: &wgpu::Adapter,
 ) -> Result<
-    (
-        windows::core::Result<windows::Win32::Graphics::Dxgi::DXGI_ADAPTER_DESC2>,
-        windows::core::Result<i64>,
-    ),
+    (windows::core::Result<windows::Win32::Graphics::Dxgi::DXGI_ADAPTER_DESC2>, windows::core::Result<i64>),
     OtherApi,
 > {
     // SAFETY: the DXGI adapter is only read from, and is not kept past this function.

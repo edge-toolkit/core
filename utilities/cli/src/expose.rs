@@ -76,7 +76,7 @@ pub(crate) fn validate(cluster: &ClusterInput) -> Result<(), CliError> {
 /// Reject an exposing agent whose process cannot hold a port open for the scenario's lifetime.
 #[expect(
     clippy::single_call_fn,
-    reason = "the listener step of validate, separate for readability"
+    reason = "the listener step of validate, separate for readability",
 )]
 fn validate_listener(agent: &Agent) -> Result<(), CliError> {
     let runner = agent.runner.as_deref().map_or("", str::trim);
@@ -106,7 +106,7 @@ fn validate_listener(agent: &Agent) -> Result<(), CliError> {
 /// Reject an agent port that is badly named, numbered 0, or named twice.
 #[expect(
     clippy::single_call_fn,
-    reason = "the port step of validate, separate for readability"
+    reason = "the port step of validate, separate for readability",
 )]
 fn validate_agent_ports(agent: &Agent) -> Result<(), CliError> {
     for (index, exposed) in agent.expose.iter().enumerate() {
@@ -148,7 +148,7 @@ fn validate_agent_ports(agent: &Agent) -> Result<(), CliError> {
 /// Reject a `services.hub.expose` naming a port the hub does not have, or one twice.
 #[expect(
     clippy::single_call_fn,
-    reason = "the hub step of validate, separate for readability"
+    reason = "the hub step of validate, separate for readability",
 )]
 fn validate_hub(cluster: &ClusterInput) -> Result<(), CliError> {
     let listed = &cluster.services.hub.expose;
@@ -187,7 +187,7 @@ fn validate_hub(cluster: &ClusterInput) -> Result<(), CliError> {
 /// they are bound either way.
 #[expect(
     clippy::single_call_fn,
-    reason = "the collision step of validate, separate for readability"
+    reason = "the collision step of validate, separate for readability",
 )]
 fn validate_collisions(cluster: &ClusterInput) -> Result<(), CliError> {
     let mut taken: BTreeMap<(String, u16, Protocol), String> = BTreeMap::new();

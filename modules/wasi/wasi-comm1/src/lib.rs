@@ -38,7 +38,7 @@ struct Component;
 impl Guest for Component {
     #[expect(
         clippy::unused_async_trait_impl,
-        reason = "entry.run is an async export of the WIT world, so the generated trait fixes the signature"
+        reason = "entry.run is an async export of the WIT world, so the generated trait fixes the signature",
     )]
     async fn run() -> Result<(), EntryError> {
         let agent_id = start(LOG_CONTEXT)?;
@@ -46,10 +46,9 @@ impl Guest for Component {
 
         let response = wait_for_list_agents_response(LIST_AGENTS_TIMEOUT_MS)
             .ok_or_else(|| EntryError::Runtime("no list-agents-response within timeout".to_string()))?;
-        info(&format!(
-            "list-agents-response: {} agent(s) registered",
-            response.agents.len(),
-        ));
+        info(
+            &format!("list-agents-response: {} agent(s) registered", response.agents.len(),),
+        );
 
         let self_listed = response.agents.iter().any(|agent| agent.agent_id == agent_id);
         if !self_listed {
@@ -86,7 +85,7 @@ impl Guest for Component {
 /// get the message we want.
 #[expect(
     clippy::single_call_fn,
-    reason = "the inbox-draining step of run, named for what it waits on"
+    reason = "the inbox-draining step of run, named for what it waits on",
 )]
 fn wait_for_list_agents_response(
     total_timeout_ms: u32,

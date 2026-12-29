@@ -34,13 +34,10 @@ fn request(method: Method, from: IpAddr) -> actix_test::TestRequest {
 /// The registry holds `agent-1`, connected from `ALLOWED`.
 #[expect(
     clippy::future_not_send,
-    reason = "actix-web test services are Rc-backed and !Send; runs on actix's single-threaded test rt"
+    reason = "actix-web test services are Rc-backed and !Send; runs on actix's single-threaded test rt",
 )]
-async fn storage_app() -> (
-    AgentRegistry<()>,
-    impl Service<Request, Response = ServiceResponse, Error = actix_web::Error>,
-    TempDir,
-) {
+async fn storage_app()
+-> (AgentRegistry<()>, impl Service<Request, Response = ServiceResponse, Error = actix_web::Error>, TempDir) {
     let agents = BTreeMap::from([(
         "agent-1".to_owned(),
         AgentRecord::new(AgentConnectionState::Connected, ALLOWED, Some(())),
@@ -52,8 +49,7 @@ async fn storage_app() -> (
         App::new()
             .app_data(web::Data::new(registry.clone()))
             .configure(|cfg| configure::<()>(cfg, &config)),
-    )
-    .await;
+    ).await;
     (registry, app, root)
 }
 

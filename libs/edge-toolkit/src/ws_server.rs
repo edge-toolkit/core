@@ -286,7 +286,7 @@ where
 #[cfg(feature = "std")]
 #[expect(
     clippy::single_call_fn,
-    reason = "the parsing step of read_registry_file, kept apart from its file handling and logging"
+    reason = "the parsing step of read_registry_file, kept apart from its file handling and logging",
 )]
 fn parse_registry<R>(yaml: &str) -> Result<RegistryFile<BTreeMap<String, R>>, RegistryError>
 where

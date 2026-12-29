@@ -28,7 +28,7 @@ fn an_evicted_agents_address_is_reported_and_a_wrong_token_is_refused() {
     let (_socket, agent_id) = runtime().block_on(connect_agent(&server.ws_url));
 
     assert!(is_unauthorized(
-        &evict_agent(&server.base_url, &agent_id, "wrong-token").unwrap_err()
+        &evict_agent(&server.base_url, &agent_id, "wrong-token").unwrap_err(),
     ));
 
     let evicted = evict_agent(&format!("{}/", server.base_url), &agent_id, ADMIN_TOKEN).unwrap();
@@ -48,7 +48,7 @@ fn a_blocked_address_is_refused_storage_and_a_wrong_token_is_refused() {
     let status = || runtime().block_on(async { reqwest::get(&stored).await.unwrap().status() });
 
     assert!(is_unauthorized(
-        &block_ip(&server.base_url, loopback, "wrong-token").unwrap_err()
+        &block_ip(&server.base_url, loopback, "wrong-token").unwrap_err(),
     ));
     assert_ne!(status(), StatusCode::FORBIDDEN);
 

@@ -19,14 +19,13 @@ const SYNC: [u8; 2] = [SYNC_FIRST, 0x55];
 /// Any sample the protocol can carry.
 #[expect(
     clippy::single_call_fn,
-    reason = "names what a packet's samples range over, beside the other strategies"
+    reason = "names what a packet's samples range over, beside the other strategies",
 )]
 fn any_sample() -> impl Strategy<Value = Sample> {
-    (0..FULL_TURN, 0..=MAX_DISTANCE_MM, any::<u8>(), any::<bool>()).prop_map(
-        |(angle, distance_mm, intensity, high_reflectivity)| {
+    (0..FULL_TURN, 0..=MAX_DISTANCE_MM, any::<u8>(), any::<bool>())
+        .prop_map(|(angle, distance_mm, intensity, high_reflectivity)| {
             Sample::new(angle, distance_mm, intensity, high_reflectivity)
-        },
-    )
+        })
 }
 
 /// Any packet the protocol can carry, of every sample count it allows.
@@ -38,7 +37,7 @@ fn any_packet() -> impl Strategy<Value = Packet> {
 /// Bytes that start no header anywhere in them, whatever bytes come before or after.
 #[expect(
     clippy::single_call_fn,
-    reason = "names what lies between packets, beside the other strategies"
+    reason = "names what lies between packets, beside the other strategies",
 )]
 fn noise() -> impl Strategy<Value = Vec<u8>> {
     vec(

@@ -113,7 +113,7 @@ pub fn check(config: &Config) -> Result<(), RecoveryError> {
 /// Require a live owner before reading the session identity; a stale lock file is not proof of liveness.
 #[expect(
     clippy::single_call_fn,
-    reason = "lease ownership is checked separately from completed-cycle evidence"
+    reason = "lease ownership is checked separately from completed-cycle evidence",
 )]
 fn current_session(config: &Config) -> Result<String, RecoveryError> {
     let lock_path = config.state_file.with_extension("lock");

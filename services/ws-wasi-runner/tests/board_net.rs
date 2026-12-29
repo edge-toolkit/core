@@ -126,10 +126,9 @@ async fn a_hub_that_cannot_be_reached_is_said_to_be() {
             let mut transport = transport_to(address, Board::default());
             let refused = transport.connect().await.unwrap_err();
             assert!(refused.to_string().starts_with("could not reach the hub: "));
-            assert!(matches!(
-                transport.load("bucket", "key").await,
-                Err(NetError::Connect(_)),
-            ));
+            assert!(
+                matches!(transport.load("bucket", "key").await, Err(NetError::Connect(_)),)
+            );
         })
         .await;
 }
@@ -194,8 +193,7 @@ async fn frames_cross_both_ways_and_a_ping_is_answered() {
                 let binary = read_frame(&mut socket).await;
                 let close = read_frame(&mut socket).await;
                 seen_tx.send([pong, text, binary, close]).unwrap();
-            })
-            .await;
+            }).await;
             let mut transport = transport_to(address, Board::default());
             transport.connect().await.unwrap();
             assert_eq!(
@@ -227,8 +225,7 @@ async fn a_hub_that_closes_or_refuses_the_upgrade_is_reported() {
         .run_until(async {
             let closing = scripted(UPGRADED, |mut socket| async move {
                 socket.write_all(&frame(0x8, false, b"")).await.unwrap();
-            })
-            .await;
+            }).await;
             let mut transport = transport_to(closing, Board::default());
             transport.connect().await.unwrap();
             assert_eq!(transport.recv(5000).await, Err(NetError::Closed));

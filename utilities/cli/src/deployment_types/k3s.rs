@@ -56,8 +56,8 @@ use crate::limits::{CpuCap, Limits, MAX_CPU_SHARES, ResolvedLimits, k8s_bytes, k
 use crate::placement::{Hub, MACHINE_LABEL, Site, hub_site, hubs, shares_hubs};
 use crate::schedule::Schedule;
 use crate::{
-    COLLECTOR_SETTINGS, COLLECTOR_USERNAME, OutputType, RunnerInstance, cluster_module_names,
-    docker_image_module_paths, hub_service_ws_url_named, image_prefix, module_registry, resolve_cluster_runners,
+    COLLECTOR_SETTINGS, COLLECTOR_USERNAME, OutputType, RunnerInstance, cluster_module_names, docker_image_module_paths,
+    hub_service_ws_url_named, image_prefix, module_registry, resolve_cluster_runners,
 };
 
 /// Pull policy that lets an image built from this repository and imported into the node satisfy a manifest.
@@ -235,21 +235,13 @@ pub fn generate_k3s_deployment(cluster: &ClusterInput, output_dir: &Path) -> Res
     for mut runner in runners {
         let supervised = k3s_recovery::configure_runner(cluster, &mut runner);
         let hub = runner.site.hub_name(cluster);
-        docs.push(runner_document(
-            &namespace,
-            &runner,
-            &hub,
-            cluster.artifact_source,
-            supervised,
-        )?);
+        docs.push(
+            runner_document(&namespace, &runner, &hub, cluster.artifact_source, supervised)?,
+        );
         if !runner.expose.is_empty() {
-            docs.push(document(&exposed_service(
-                &namespace,
-                &runner.name,
-                &runner.name,
-                &runner.expose,
-                &runner.site,
-            ))?);
+            docs.push(document(
+                &exposed_service(&namespace, &runner.name, &runner.name, &runner.expose, &runner.site),
+            )?);
         }
     }
     docs.extend(k3s_recovery::documents(cluster, &namespace)?);
@@ -286,11 +278,9 @@ fn fixed_documents(
         document(&namespace_object(namespace))?,
         document(&collector_config(namespace))?,
         document(&claim(namespace, "openobserve-data"))?,
-        document(&collector_deployment(
-            namespace,
-            site,
-            &cluster.services.collector.limits,
-        ))?,
+        document(
+            &collector_deployment(namespace, site, &cluster.services.collector.limits),
+        )?,
         document(&collector_service(namespace))?,
     ];
     if shared {
@@ -306,12 +296,9 @@ fn fixed_documents(
     };
     let exposed = hub_ports(cluster);
     for hub in hubs(cluster) {
-        docs.push(document(&hub_deployment(
-            namespace,
-            &hub_image,
-            &hub,
-            &cluster.services.hub.limits,
-        ))?);
+        docs.push(document(
+            &hub_deployment(namespace, &hub_image, &hub, &cluster.services.hub.limits),
+        )?);
         docs.push(document(&hub_service(namespace, &hub.name))?);
         if !exposed.is_empty() {
             docs.push(document(&exposed_service(
@@ -333,20 +320,16 @@ fn shared_documents(namespace: &str, cluster: &ClusterInput, site: &Site) -> Res
     let storage_data = format!("{SHARED_STORAGE_TASK}-data");
     Ok(vec![
         document(&ConfigMap {
-            data: Some(BTreeMap::from([(
-                BACKPLANE_CONFIG_FILE.to_string(),
-                backplane_config(),
-            )])),
+            data: Some(BTreeMap::from([
+                (BACKPLANE_CONFIG_FILE.to_string(), backplane_config()),
+            ])),
             metadata: plain_meta(namespace, BACKPLANE_CONFIG_MAP),
             ..ConfigMap::default()
         })?,
         document(&claim(namespace, &backplane_data))?,
-        document(&backplane_deployment(
-            namespace,
-            &backplane_data,
-            site,
-            &cluster.services.backplane.limits,
-        ))?,
+        document(
+            &backplane_deployment(namespace, &backplane_data, site, &cluster.services.backplane.limits),
+        )?,
         document(&service(
             namespace,
             BACKPLANE_TASK,
@@ -356,12 +339,9 @@ fn shared_documents(namespace: &str, cluster: &ClusterInput, site: &Site) -> Res
             ],
         ))?,
         document(&claim(namespace, &storage_data))?,
-        document(&shared_storage_deployment(
-            namespace,
-            &storage_data,
-            site,
-            &cluster.services.storage.limits,
-        ))?,
+        document(
+            &shared_storage_deployment(namespace, &storage_data, site, &cluster.services.storage.limits),
+        )?,
         document(&service(
             namespace,
             SHARED_STORAGE_TASK,
@@ -642,7 +622,7 @@ fn container_resources(limits: &ResolvedLimits) -> ResourceRequirements {
     clippy::cast_possible_truncation,
     clippy::cast_sign_loss,
     clippy::float_arithmetic,
-    reason = "runc's conversion is defined in floating point; its result is in 1..=10000, so the cast back is exact"
+    reason = "runc's conversion is defined in floating point; its result is in 1..=10000, so the cast back is exact",
 )]
 fn cpu_weight(shares: u64) -> u64 {
     if shares <= 2 {
@@ -799,10 +779,9 @@ fn memory_qos_config(name: &str) -> ConfigMap {
         files
     });
     ConfigMap {
-        data: Some(BTreeMap::from([(
-            "config.yaml".to_string(),
-            format!("unifiedannotations:\n{files}"),
-        )])),
+        data: Some(BTreeMap::from([
+            ("config.yaml".to_string(), format!("unifiedannotations:\n{files}")),
+        ])),
         metadata: plain_meta(PLUGIN_NAMESPACE, name),
         ..ConfigMap::default()
     }

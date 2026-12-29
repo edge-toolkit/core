@@ -258,8 +258,7 @@ name = "et-ws-python-module"
 et-model-face1 = "*"
 onnxruntime-web = "*"
 "#,
-    )
-    .unwrap();
+    ).unwrap();
 
     let package = module_package_json(&module_dir).unwrap();
 
@@ -289,8 +288,7 @@ edition = "2024"
 [package.metadata.ws-module.dependencies]
 et-model-har-motion1 = "*"
 "#,
-    )
-    .unwrap();
+    ).unwrap();
 
     let package = module_package_json(&module_dir).unwrap();
 
@@ -894,16 +892,14 @@ fn regenerate_verification_scans_multiple_verification_subfolders() {
 deployment_type: "mise"
 agents: []
 "#,
-    )
-    .unwrap();
+    ).unwrap();
     fs::write(
         &ci_input,
         r#"cluster_name: "ci-cluster"
 deployment_type: "mise"
 agents: []
 "#,
-    )
-    .unwrap();
+    ).unwrap();
 
     let regenerated = regenerate_verification(&verification_root, None).unwrap();
 

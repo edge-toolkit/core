@@ -35,7 +35,7 @@ pub enum Bucket {
 /// passed to `get` is what addresses a file inside the bucket.
 #[expect(
     clippy::single_call_fn,
-    reason = "named predicate; used once by bucket_from_identifier and kept separate so the shape is readable"
+    reason = "named predicate; used once by bucket_from_identifier and kept separate so the shape is readable",
 )]
 fn names_one_module(candidate: &str) -> bool {
     let Some(scoped) = candidate.strip_prefix('@') else {

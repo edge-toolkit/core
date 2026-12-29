@@ -17,8 +17,7 @@ async fn list_modules_api() {
             .app_data(web::Data::new(AgentRegistry::<()>::default()))
             .app_data(web::Data::new(config.clone()))
             .configure(|cfg| configure(cfg, &config)),
-    )
-    .await;
+    ).await;
 
     let req = actix_test::TestRequest::get().uri("/modules/").to_request();
     let resp: Vec<String> = actix_test::call_and_read_body_json(&app, req).await;

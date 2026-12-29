@@ -12,7 +12,7 @@
 #![expect(
     clippy::future_not_send,
     clippy::single_call_fn,
-    reason = "browser WASM module: JsFuture is !Send; module-local helpers like wait_for_* are single-use by design"
+    reason = "browser WASM module: JsFuture is !Send; module-local helpers like wait_for_* are single-use by design",
 )]
 
 use std::cell::{Cell, RefCell};
@@ -97,7 +97,7 @@ pub async fn run() -> Result<(), JsValue> {
 /// Connect the WebSocket client and poll announced captures until an idle/runtime limit or `stop()`.
 #[expect(
     clippy::too_many_lines,
-    reason = "one sequence of DOM and websocket wiring sharing the same JS handles"
+    reason = "one sequence of DOM and websocket wiring sharing the same JS handles",
 )]
 async fn view_workflow(stop_requested: &Rc<Cell<bool>>) -> Result<(), JsValue> {
     log("entered run()");
@@ -211,7 +211,9 @@ fn queue_capture_notification(pending: &Rc<RefCell<VecDeque<CaptureNotification>
 #[must_use]
 pub fn parse_capture_notification(data: &str) -> Option<CaptureNotification> {
     let Ok(ServerMessage::AgentMessage {
-        from_agent_id, message, ..
+        from_agent_id,
+        message,
+        ..
     }) = serde_json::from_str::<ServerMessage>(data)
     else {
         return None;

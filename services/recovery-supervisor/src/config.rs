@@ -196,7 +196,7 @@ impl Config {
 /// Validate transport syntax without forbidding trusted-cluster deployments that terminate TLS elsewhere.
 #[expect(
     clippy::single_call_fn,
-    reason = "connection syntax is independent of recovery identity and timing"
+    reason = "connection syntax is independent of recovery identity and timing",
 )]
 fn validate_endpoint(value: &str) -> Result<(), RecoveryError> {
     let endpoint = url::Url::parse(value)?;
@@ -220,8 +220,7 @@ impl Policy {
             self.restart_after_seconds,
             self.stall_seconds,
             self.deadline_seconds,
-        ]
-        .contains(&0)
+        ].contains(&0)
             || self.deadline_seconds <= self.detection_grace_seconds.saturating_add(self.restart_after_seconds)
         {
             return Err(RecoveryError::Invalid(

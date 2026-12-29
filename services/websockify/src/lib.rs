@@ -50,7 +50,7 @@ struct RelayTarget(SocketAddr);
 /// before any catch-all `Files::new("/")` mount so the explicit route wins.
 #[expect(
     clippy::literal_string_with_formatting_args,
-    reason = "`{tail:.*}` is an actix-web route path pattern, not a format string"
+    reason = "`{tail:.*}` is an actix-web route path pattern, not a format string",
 )]
 pub fn configure(cfg: &mut web::ServiceConfig, target: SocketAddr) {
     // Match a trailing path too: Emscripten may append the connect target to the configured WebSocket URL
@@ -75,7 +75,7 @@ fn preview(bytes: &[u8]) -> String {
 #[expect(
     clippy::future_not_send,
     clippy::single_call_fn,
-    reason = "actix handler: HttpRequest/Payload are Rc-backed and !Send; registered once in configure"
+    reason = "actix handler: HttpRequest/Payload are Rc-backed and !Send; registered once in configure",
 )]
 async fn relay_handler(
     req: HttpRequest,
@@ -116,7 +116,7 @@ async fn relay_handler(
 /// Read from the WebSocket into `buf` until it holds at least `need` bytes; false if the socket closed/errored.
 #[expect(
     clippy::future_not_send,
-    reason = "actix-ws Session/stream are Rc-backed and !Send; runs on the current-thread actix runtime"
+    reason = "actix-ws Session/stream are Rc-backed and !Send; runs on the current-thread actix runtime",
 )]
 async fn fill(stream: &mut AggregatedMessageStream, session: &mut Session, buf: &mut Vec<u8>, need: usize) -> bool {
     while buf.len() < need {
@@ -143,7 +143,7 @@ async fn fill(stream: &mut AggregatedMessageStream, session: &mut Session, buf: 
     clippy::cognitive_complexity,
     clippy::future_not_send,
     clippy::single_call_fn,
-    reason = "!Send actix-ws types; one call site; an awaited read per SOCKS5 field, each with an early return"
+    reason = "!Send actix-ws types; one call site; an awaited read per SOCKS5 field, each with an early return",
 )]
 async fn socks5_handshake(
     stream: &mut AggregatedMessageStream,
@@ -218,7 +218,7 @@ async fn socks5_handshake(
     clippy::cognitive_complexity,
     clippy::future_not_send,
     clippy::single_call_fn,
-    reason = "Rc-backed !Send actix-ws types; called once from relay_handler; score is tracing-macro expansion"
+    reason = "Rc-backed !Send actix-ws types; called once from relay_handler; score is tracing-macro expansion",
 )]
 async fn relay(mut session: Session, stream: MessageStream, target: SocketAddr) {
     let mut stream = stream
@@ -251,7 +251,7 @@ async fn relay(mut session: Session, stream: MessageStream, target: SocketAddr) 
     clippy::cognitive_complexity,
     clippy::future_not_send,
     clippy::single_call_fn,
-    reason = "Rc-backed !Send actix-ws types; the client-recognition step of relay; score is tracing-macro expansion"
+    reason = "Rc-backed !Send actix-ws types; the client-recognition step of relay; score is tracing-macro expansion",
 )]
 async fn accept_client(
     stream: &mut AggregatedMessageStream,
@@ -284,7 +284,7 @@ async fn accept_client(
     clippy::future_not_send,
     clippy::single_call_fn,
     clippy::too_many_lines,
-    reason = "Rc-backed !Send actix-ws types; one call site; one select! loop is the bridge"
+    reason = "Rc-backed !Send actix-ws types; one call site; one select! loop is the bridge",
 )]
 async fn bridge(mut session: Session, mut stream: AggregatedMessageStream, tcp: TcpStream, head: Vec<u8>) {
     let (mut tcp_read, mut tcp_write) = tcp.into_split();

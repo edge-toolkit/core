@@ -168,8 +168,7 @@ fn it_embeds_a_module_the_scenario_keeps_beside_it() {
     fs::write(
         module_dir.join("package.json"),
         r#"{"name": "mine", "main": "mine.js"}"#,
-    )
-    .unwrap();
+    ).unwrap();
     // Named relative to the scenario, as `module_paths:` is meant to be; the temporary directory holding both, which on
     // Windows runs through `RUNNER~1`, is not the scenario author's to name.
     let input = format!("{BROWSER}module_paths: [\"mine\"]\n").replace(r#"type: "math1""#, r#"type: "mine""#);
@@ -452,9 +451,17 @@ fn a_board_as_a_machine_refuses_what_its_firmware_cannot_run() {
                 .to_owned(),
         ),
         (limited, OutputType::Mise, format!("{plus} sets limits on a runner")),
-        (scheduled, OutputType::ProcessCompose, format!("{plus} schedules a runner")),
+        (
+            scheduled,
+            OutputType::ProcessCompose,
+            format!("{plus} schedules a runner"),
+        ),
         (published, OutputType::Mise, format!("{plus} uses published artifacts")),
-        (shared, OutputType::Mise, format!("{plus} runs a hub on another machine too")),
+        (
+            shared,
+            OutputType::Mise,
+            format!("{plus} runs a hub on another machine too"),
+        ),
     ] {
         let (_root, output_dir, outcome) = generate_in(tempdir().unwrap(), &input, format);
         assert!(outcome.starts_with(&refusal));

@@ -39,7 +39,7 @@ impl From<et_rest_client::types::error::ConversionError> for KvError {
 ///     wire never delivered cleanly -- and lands in `WsError::Transport`.
 #[expect(
     clippy::wildcard_enum_match_arm,
-    reason = "tungstenite::Error is non_exhaustive; the wildcard absorbs every non-ConnectionClosed variant"
+    reason = "tungstenite::Error is non_exhaustive; the wildcard absorbs every non-ConnectionClosed variant",
 )]
 impl From<tokio_tungstenite::tungstenite::Error> for WsError {
     fn from(err: tokio_tungstenite::tungstenite::Error) -> Self {

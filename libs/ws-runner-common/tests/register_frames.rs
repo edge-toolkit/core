@@ -28,14 +28,13 @@ use tokio_tungstenite::tungstenite::Message;
 /// instead of quietly making it test nothing.
 #[expect(
     clippy::single_call_fn,
-    reason = "the wire fixture for the stub hub; named so the handshake body reads as a sequence of frames"
+    reason = "the wire fixture for the stub hub; named so the handshake body reads as a sequence of frames",
 )]
 fn ack_frame(agent_id: &str) -> String {
     serde_json::to_string(&ServerMessage::ConnectAck {
         agent_id: agent_id.to_owned(),
         status: ConnectStatus::Assigned,
-    })
-    .unwrap()
+    }).unwrap()
 }
 
 /// A listener on a free port for a stub hub to accept on, with the port it took.

@@ -111,7 +111,7 @@ pub fn generate_process_compose_deployment(cluster: &ClusterInput, output_dir: &
 /// A hub off the server cannot wait on the services it shares there, so it restarts until they answer instead.
 #[expect(
     clippy::single_call_fn,
-    reason = "the per-hub step of generate_process_compose_deployment"
+    reason = "the per-hub step of generate_process_compose_deployment",
 )]
 fn insert_hub_processes(processes: &mut Mapping, cluster: &ClusterInput, server_deps: &[&str]) {
     for hub in hubs(cluster) {

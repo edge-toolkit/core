@@ -39,7 +39,7 @@ pub trait Storage {
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 #[expect(
     clippy::exhaustive_structs,
-    reason = "a marker with nothing to add, which every Storage outside this crate has to construct"
+    reason = "a marker with nothing to add, which every Storage outside this crate has to construct",
 )]
 pub struct NotStored;
 
@@ -124,7 +124,7 @@ where
     /// A `GET` or `HEAD` reads it, and a `PUT` stores the request's body as it.
     #[expect(
         clippy::future_not_send,
-        reason = "picoserve's futures hold Cells; its executors run each connection on one thread"
+        reason = "picoserve's futures hold Cells; its executors run each connection on one thread",
     )]
     async fn call_method_handler_service<R, W>(
         &self,

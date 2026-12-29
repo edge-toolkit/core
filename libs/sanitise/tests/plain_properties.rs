@@ -31,7 +31,7 @@ fn any_name() -> impl Strategy<Value = String> {
 /// Any path, often of the characters a shell gives a meaning to inside double quotes, or that separate a path.
 #[expect(
     clippy::single_call_fn,
-    reason = "names what a quotable path ranges over, beside the strategy for names"
+    reason = "names what a quotable path ranges over, beside the strategy for names",
 )]
 fn any_path() -> impl Strategy<Value = String> {
     prop_oneof![any::<String>(), "[A-Za-z0-9 ./\\\\:~$`\",;'\n\t-]{0,12}",]

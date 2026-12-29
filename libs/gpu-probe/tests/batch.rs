@@ -30,9 +30,11 @@ fn picked(shader: &str) -> Vec<&str> {
 fn counting(widths: &mut Vec<usize>) -> impl FnMut(&str, usize) -> Result<Vec<u32>, Batch<Never>> + '_ {
     move |_, width| {
         widths.push(width);
-        Ok((0..width)
-            .map(|pixel| 0xb0_u32.saturating_add(u32::try_from(pixel).unwrap()))
-            .collect())
+        Ok(
+            (0..width)
+                .map(|pixel| 0xb0_u32.saturating_add(u32::try_from(pixel).unwrap()))
+                .collect(),
+        )
     }
 }
 
@@ -204,8 +206,7 @@ fn a_batch_read_back_short_or_long_answers_for_its_own_probes_alone() {
             2 => vec![0xb2, 0xff],
             _ => vec![0xb0],
         })
-    })
-    .unwrap();
+    }).unwrap();
     let results = signature.results();
     assert_eq!(results.len(), PROBE_COUNT);
     assert_eq!(results.first().map(|result| result.1.as_str()), Some("????????"));

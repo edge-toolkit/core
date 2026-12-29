@@ -7,7 +7,7 @@
 //! is filed under the one interface. GLSL ES 1.00 has no `tanh` either, and the browser refuses that probe.
 #![expect(
     clippy::single_call_fn,
-    reason = "each step of opening WebGL 1 and measuring through it is a named function of its own"
+    reason = "each step of opening WebGL 1 and measuring through it is a named function of its own",
 )]
 
 use et_gpu_probe::{Glsl, PROBE_COUNT, Signature, WEBGL1, WEBGL1_COMBINED, batched};

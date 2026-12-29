@@ -39,7 +39,7 @@ pub fn render_bytes(bytes: &[u8]) -> image::ImageResult<()> {
     // constant keeps the result comfortably within u32 for any real image.
     #[expect(
         clippy::float_arithmetic,
-        reason = "aspect-ratio scaling to a row count needs float math"
+        reason = "aspect-ratio scaling to a row count needs float math",
     )]
     let aspect = f64::from(source.height()) / f64::from(source.width());
     #[expect(
@@ -47,7 +47,7 @@ pub fn render_bytes(bytes: &[u8]) -> image::ImageResult<()> {
         clippy::cast_possible_truncation,
         clippy::cast_sign_loss,
         clippy::float_arithmetic,
-        reason = "converting the aspect-scaled row count (always small and non-negative) back to u32"
+        reason = "converting the aspect-scaled row count (always small and non-negative) back to u32",
     )]
     let rows = ((aspect * f64::from(TARGET_COLUMNS) / 2.0).round().max(1.0)) as u32;
     let sample_height = rows.saturating_mul(2).max(2);

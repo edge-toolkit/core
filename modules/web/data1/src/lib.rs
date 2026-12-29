@@ -1,7 +1,7 @@
 #![expect(
     clippy::future_not_send,
     clippy::single_call_fn,
-    reason = "browser WASM module: JsFuture is !Send; module-local helpers like wait_for_* are single-use by design"
+    reason = "browser WASM module: JsFuture is !Send; module-local helpers like wait_for_* are single-use by design",
 )]
 
 use edge_toolkit::ws::ServerMessage;
@@ -28,7 +28,7 @@ pub async fn run() -> Result<(), JsValue> {
 
     #[expect(
         clippy::as_conversions,
-        reason = "wasm-bindgen's Closure::wrap takes a `Box<dyn FnMut(...)>`; the cast is required to unsize the Box"
+        reason = "wasm-bindgen's Closure::wrap takes a `Box<dyn FnMut(...)>`; the cast is required to unsize the Box",
     )]
     let on_message = Closure::wrap(Box::new(move |value: JsValue| {
         let Some(data) = value.as_string() else {

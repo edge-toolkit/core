@@ -80,8 +80,7 @@ impl BluetoothAccess {
             return Err(JsValue::from_str("Selected device has no GATT server"));
         }
 
-        let connect =
-            js_sys::Reflect::get(&gatt, &JsValue::from_str("connect"))?.into_function("device.gatt.connect")?;
+        let connect = js_sys::Reflect::get(&gatt, &JsValue::from_str("connect"))?.into_function("device.gatt.connect")?;
         let promise = connect.call0(&gatt)?.into_promise("device.gatt.connect")?;
         let _server: JsValue = JsFuture::from(promise).await?;
         info!("Connected to Bluetooth GATT server for {}", self.name());
@@ -99,7 +98,7 @@ pub fn init() {
 #[wasm_bindgen]
 #[expect(
     clippy::missing_const_for_fn,
-    reason = "wasm_bindgen rejects const fns; cannot be marked const"
+    reason = "wasm_bindgen rejects const fns; cannot be marked const",
 )]
 pub fn is_running() -> bool {
     false
@@ -137,8 +136,7 @@ pub async fn run() -> Result<(), JsValue> {
 
         client.disconnect();
         Ok(())
-    }
-    .await;
+    }.await;
 
     if let Err(error) = &outcome {
         let message = describe_js_error(error);

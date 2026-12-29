@@ -11,7 +11,7 @@
 //! already has, so its comments and every other entry stay byte for byte as they were.
 #![expect(
     clippy::single_call_fn,
-    reason = "each step of Registry::register is a named function for readability; most are called from one place"
+    reason = "each step of Registry::register is a named function for readability; most are called from one place",
 )]
 
 use std::collections::BTreeMap;
@@ -1063,10 +1063,11 @@ fn changes(file: &File) -> Vec<Change> {
     }
     for (index, entry) in file.signatures.iter().enumerate() {
         for (dropped, row) in entry.seen.iter().enumerate() {
-            let recorded =
-                entry.seen.iter().enumerate().any(|(other, held)| {
-                    other != dropped && covers(held, row) && (!covers(row, held) || other < dropped)
-                });
+            let recorded = entry
+                .seen
+                .iter()
+                .enumerate()
+                .any(|(other, held)| other != dropped && covers(held, row) && (!covers(row, held) || other < dropped));
             if recorded {
                 found.push(Change::Duplicate { index, dropped });
             }
@@ -1653,18 +1654,15 @@ fn append_entry(text: &str, submission: &Submission, row: &str) -> String {
         updated.push('\n');
     }
     let label = folded("    label: ", &quoted(&submission.label), CONTINUED);
-    updated.push_str(
-        &[
-            ENTRY_START,
-            " ",
-            &submission.interface,
-            "\n",
-            &label,
-            "    seen:\n",
-            row,
-        ]
-        .concat(),
-    );
+    updated.push_str(&[
+        ENTRY_START,
+        " ",
+        &submission.interface,
+        "\n",
+        &label,
+        "    seen:\n",
+        row,
+    ].concat());
     if submission.blocked {
         updated.push_str("    blocked: true\n");
         updated.push_str(&folded("    reason: ", &quoted(&submission.reason), CONTINUED));

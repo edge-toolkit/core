@@ -1,7 +1,7 @@
 #![expect(
     clippy::future_not_send,
     clippy::single_call_fn,
-    reason = "browser WASM module: JsFuture is !Send; module-local helpers like wait_for_* are single-use by design"
+    reason = "browser WASM module: JsFuture is !Send; module-local helpers like wait_for_* are single-use by design",
 )]
 
 use et_web::{JsFunctionExt as _, JsPromiseExt as _, websocket_url};
@@ -29,7 +29,7 @@ impl NfcScanResult {
     #[wasm_bindgen(js_name = scanOnceWithTimeout)]
     #[expect(
         clippy::too_many_lines,
-        reason = "one Web NFC scan: reading and error callbacks raced against a timeout"
+        reason = "one Web NFC scan: reading and error callbacks raced against a timeout",
     )]
     pub async fn scan_once_with_timeout(timeout_ms: u32) -> Result<Self, JsValue> {
         let window = web_sys::window().ok_or_else(|| JsValue::from_str("No window available"))?;
@@ -50,7 +50,7 @@ impl NfcScanResult {
             #[expect(
                 clippy::integer_division,
                 clippy::integer_division_remainder_used,
-                reason = "convert ms timeout to seconds for human-readable error message; not a crypto context"
+                reason = "convert ms timeout to seconds for human-readable error message; not a crypto context",
             )]
             let timeout_seconds = timeout_ms / 1000_u32;
             let timeout_box: Box<dyn FnOnce()> = Box::new(move || {
@@ -82,14 +82,12 @@ impl NfcScanResult {
                     &payload,
                     &JsValue::from_str("serialNumber"),
                     &JsValue::from_str(&serial_number),
-                )
-                .unwrap_or(false);
+                ).unwrap_or(false);
                 let _: bool = js_sys::Reflect::set(
                     &payload,
                     &JsValue::from_str("recordSummary"),
                     &JsValue::from_str(&record_summary),
-                )
-                .unwrap_or(false);
+                ).unwrap_or(false);
                 et_web::ignore(resolve.call1(&JsValue::NULL, &payload));
             });
             let on_reading = Closure::once(on_reading_box);
@@ -107,14 +105,12 @@ impl NfcScanResult {
                 &reader,
                 &JsValue::from_str("onreading"),
                 on_reading.as_ref().unchecked_ref(),
-            )
-            .unwrap_or(false);
+            ).unwrap_or(false);
             let _: bool = js_sys::Reflect::set(
                 &reader,
                 &JsValue::from_str("onreadingerror"),
                 on_reading_error.as_ref().unchecked_ref(),
-            )
-            .unwrap_or(false);
+            ).unwrap_or(false);
 
             on_reading.forget();
             on_reading_error.forget();
@@ -157,7 +153,7 @@ impl NfcScanResult {
     clippy::as_conversions,
     clippy::cast_possible_truncation,
     clippy::cast_sign_loss,
-    reason = "JS number->u32 array length conversion via f64; no native u32 type"
+    reason = "JS number->u32 array length conversion via f64; no native u32 type",
 )]
 fn summarize_ndef_records(event: &JsValue) -> String {
     let Ok(message) = js_sys::Reflect::get(event, &JsValue::from_str("message")) else {
@@ -219,7 +215,7 @@ pub fn init() {
 #[wasm_bindgen]
 #[expect(
     clippy::missing_const_for_fn,
-    reason = "wasm_bindgen rejects const fns; cannot be marked const"
+    reason = "wasm_bindgen rejects const fns; cannot be marked const",
 )]
 pub fn is_running() -> bool {
     false
@@ -259,8 +255,7 @@ pub async fn run() -> Result<(), JsValue> {
 
         client.disconnect();
         Ok(())
-    }
-    .await;
+    }.await;
 
     if let Err(error) = &outcome {
         let message = describe_js_error(error);

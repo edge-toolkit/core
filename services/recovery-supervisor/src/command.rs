@@ -43,8 +43,7 @@ pub async fn output(command: &mut Command, timeout: Duration) -> Result<Output, 
             stdout.read_to_end(&mut stdout_bytes),
             capture_stderr(&mut stderr, &mut stderr_bytes),
         )
-    })
-    .await;
+    }).await;
     match result {
         Ok(outcome) => {
             let (status, _, ()) = outcome?;
@@ -61,7 +60,7 @@ pub async fn output(command: &mut Command, timeout: Duration) -> Result<Output, 
 /// Start the child with owned pipes and record startup timing before collecting its output.
 #[expect(
     clippy::single_call_fn,
-    reason = "process setup is distinct from deadline-bound output collection"
+    reason = "process setup is distinct from deadline-bound output collection",
 )]
 fn spawn_piped(command: &mut Command, started: Instant) -> Result<(Child, ChildStdout, ChildStderr), RecoveryError> {
     let mut child = command
@@ -87,7 +86,7 @@ fn spawn_piped(command: &mut Command, started: Instant) -> Result<(Child, ChildS
 /// Preserve timeout semantics even if the operating system cannot report the child's current state.
 #[expect(
     clippy::single_call_fn,
-    reason = "timeout diagnostics are distinct from concurrent output collection"
+    reason = "timeout diagnostics are distinct from concurrent output collection",
 )]
 fn timeout_error(
     child: &mut Child,

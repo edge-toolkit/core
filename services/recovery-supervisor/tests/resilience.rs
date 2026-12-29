@@ -115,8 +115,7 @@ fn transitive_policy() -> (Supervisor, Workload, Workload) {
     settings.resilience.dependencies = [
         ("example-worker".into(), vec!["dependency".into()]),
         ("dependency".into(), vec!["storage".into()]),
-    ]
-    .into();
+    ].into();
     let (policy, worker) = detected_policy(settings);
     (policy, worker, dependency)
 }
@@ -430,10 +429,9 @@ fn early_progress_and_completion_wait_for_the_full_stability_window() {
             .unwrap();
         for now in [6, 9] {
             let _early = policy.observe(&worker, Health::Ready, now).unwrap();
-            assert!(matches!(
-                policy.incidents()[0].stability,
-                Stability::Pending { since: 5, .. }
-            ));
+            assert!(
+                matches!(policy.incidents()[0].stability, Stability::Pending { since: 5, .. })
+            );
         }
         let _boundary = policy.observe(&worker, Health::Ready, 10).unwrap();
         assert_eq!(policy.incidents()[0].stability, Stability::Stable { verified_at: 10 });

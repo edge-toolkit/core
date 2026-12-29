@@ -353,8 +353,7 @@ name = "et-ws-missing-module"
 version = "0.1.0"
 edition = "2024"
 "#,
-    )
-    .unwrap();
+    ).unwrap();
 
     let error = generate_module_package_json(module_dir).unwrap_err();
     assert!(error.to_string().contains("No main file"), "unexpected error: {error}");

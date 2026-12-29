@@ -17,7 +17,7 @@
     clippy::suboptimal_flops,
     let_underscore_drop,
     unused_results,
-    reason = "browser WASM CV module: tensor math, JsFuture, Reflect::set discards, inline f64 literals are inherent"
+    reason = "browser WASM CV module: tensor math, JsFuture, Reflect::set discards, inline f64 literals are inherent",
 )]
 
 use std::cell::{Cell, RefCell};
@@ -183,7 +183,7 @@ pub fn is_running() -> bool {
 
 #[expect(
     clippy::too_many_lines,
-    reason = "single-method wiring of model load, capture, inference + render timers; splitting fragments closures"
+    reason = "single-method wiring of model load, capture, inference + render timers; splitting fragments closures",
 )]
 #[wasm_bindgen]
 pub async fn run() -> Result<(), JsValue> {
@@ -712,7 +712,7 @@ pub fn softmax(values: &[f64]) -> Vec<f64> {
 /// Constrain a value to the inclusive bounds.
 #[expect(
     clippy::missing_const_for_fn,
-    reason = "f64::clamp is not yet const-stable as of Rust 1.95"
+    reason = "f64::clamp is not yet const-stable as of Rust 1.95",
 )]
 #[must_use]
 pub fn clamp(value: f64, min: f64, max: f64) -> f64 {

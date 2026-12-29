@@ -2,7 +2,7 @@
 #![expect(
     clippy::exhaustive_enums,
     clippy::impl_trait_in_params,
-    reason = "nutype generates `FilenameError` as an exhaustive enum, and `try_new` taking an `impl Into<String>`"
+    reason = "nutype generates `FilenameError` as an exhaustive enum, and `try_new` taking an `impl Into<String>`",
 )]
 
 use et_sanitise::is_plain_name;
@@ -30,7 +30,7 @@ const DESCRIPTION: &str =
 /// every filesystem and in a URL path.
 #[nutype(
     validate(predicate = |name| is_plain_name(name)),
-    derive(AsRef, Clone, Debug, Display, Eq, PartialEq, TryFrom)
+    derive(AsRef, Clone, Debug, Display, Eq, PartialEq, TryFrom),
 )]
 pub struct Filename(String);
 

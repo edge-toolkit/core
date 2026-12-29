@@ -4,8 +4,8 @@
 
 use et_gpu_probe::{
     Answer, BLENDS, CLEAR_COUNT, CLEARS, FILTERS, FIXED_FUNCTION_COUNT, Format, Operation, RASTER_FORMAT, RASTER_WIDTH,
-    RASTERS, Side, Signature, WEBGL2_CLEAR, WEBGL2_FIXED_FUNCTION, WEBGPU_CLEAR, WEBGPU_FIXED_FUNCTION,
-    clear_reference, coverage, fixed_function_reference,
+    RASTERS, Side, Signature, WEBGL2_CLEAR, WEBGL2_FIXED_FUNCTION, WEBGPU_CLEAR, WEBGPU_FIXED_FUNCTION, clear_reference,
+    coverage, fixed_function_reference,
 };
 use pretty_assertions::assert_eq;
 use pretty_assertions::assert_ne;
@@ -56,7 +56,7 @@ fn a_texel_holds_its_code_in_red_and_reads_back_the_same() {
 #[test]
 #[expect(
     clippy::little_endian_bytes,
-    reason = "WebGPU lays a texel out in little-endian order on every platform"
+    reason = "WebGPU lays a texel out in little-endian order on every platform",
 )]
 fn a_texel_has_zero_green_and_blue_and_an_opaque_alpha() {
     assert_eq!(Format::Rgba8Unorm.texel(7), [7, 0, 0, 0xff]);
@@ -395,7 +395,7 @@ fn galaxy_s10_row(chrome: &str, gpu_version: &str, backend: &str) -> serde_json:
 #[test]
 #[expect(
     clippy::too_many_lines,
-    reason = "the reviewed clear entries and their rows are listed in full by design"
+    reason = "the reviewed clear entries and their rows are listed in full by design",
 )]
 fn the_registry_holds_the_exact_clear_answers_only_in_the_entries_reviewed() {
     // Mesa's Intel Vulkan driver packs a fast clear's colour on the CPU, correctly rounded, so the UHD 630 gives the

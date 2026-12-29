@@ -3,7 +3,7 @@
 #![expect(
     clippy::default_numeric_fallback,
     clippy::float_cmp,
-    reason = "test code: inline f64 fixtures are intentional, and each is compared exactly against what it must equal"
+    reason = "test code: inline f64 fixtures are intentional, and each is compared exactly against what it must equal",
 )]
 
 use et_ws_face_detection::{

@@ -25,7 +25,7 @@ fn int_point(value: i64) -> NumberDataPoint {
 /// A floating-point data point, which the flattener counts but must not add into the summed value.
 #[expect(
     clippy::single_call_fn,
-    reason = "the float twin of int_point above; kept beside it so the pair reads as one fixture vocabulary"
+    reason = "the float twin of int_point above; kept beside it so the pair reads as one fixture vocabulary",
 )]
 fn double_point(value: f64) -> NumberDataPoint {
     NumberDataPoint {
@@ -49,7 +49,7 @@ fn metric(name: &str, data: Option<Data>) -> Metric {
 /// and one metric of every `Data` variant, including a data-less one.
 #[expect(
     clippy::single_call_fn,
-    reason = "distinct fixture builder for the metric-shape matrix; kept separate"
+    reason = "distinct fixture builder for the metric-shape matrix; kept separate",
 )]
 fn sample_request() -> ExportMetricsServiceRequest {
     let resource = Resource {
@@ -136,8 +136,7 @@ async fn metrics_endpoint_decodes_json_protobuf_and_flattens_every_shape() {
         &json_mock,
         "application/json",
         b"this is not a metrics payload".to_vec(),
-    )
-    .await;
+    ).await;
     assert_eq!(bad_status, 400, "undecodable body must be rejected");
 
     // Both good posts landed -- one per server -- so every metric appears twice across the pair.

@@ -97,8 +97,7 @@ async fn a_client_event_at_an_unsupported_specversion_is_dropped_without_a_reply
     send_json(
         &mut agent,
         &client_event("0.3", "et.app.loaded", &serde_json::json!({})),
-    )
-    .await;
+    ).await;
     assert_still_serving(&mut agent).await;
 }
 
@@ -117,8 +116,7 @@ async fn an_ack_for_an_unknown_message_is_answered_invalid() {
     send_json(
         &mut agent,
         &serde_json::json!({"type": "et-message-ack", "message_id": "no-such-message"}),
-    )
-    .await;
+    ).await;
 
     let reply = server_message(&next_payload(&mut agent).await);
     let ServerMessage::Invalid { message_id, .. } = reply else {
@@ -158,8 +156,7 @@ async fn a_binary_relay_sent_as_text_reaches_peers_as_binary() {
     send_json(
         &mut sender,
         &serde_json::json!({"type": "et-relay-binary", "content": [1_u8, 2_u8, 3_u8]}),
-    )
-    .await;
+    ).await;
 
     assert_eq!(
         next_payload(&mut peer).await,
@@ -170,7 +167,7 @@ async fn a_binary_relay_sent_as_text_reaches_peers_as_binary() {
 /// Ask the hub for its roster until it lists `agent_id` as disconnected.
 #[expect(
     clippy::single_call_fn,
-    reason = "a named wait step of the queued-delivery test, kept out of its body"
+    reason = "a named wait step of the queued-delivery test, kept out of its body",
 )]
 async fn wait_until_disconnected(socket: &mut Socket, agent_id: &str) {
     for _ in 0_u32..50 {
@@ -205,7 +202,7 @@ async fn next_text(socket: &mut Socket) -> Message {
 /// The delivery status the hub reports next on `socket`.
 #[expect(
     clippy::single_call_fn,
-    reason = "a named read step of the queued-delivery test, kept out of its body"
+    reason = "a named read step of the queued-delivery test, kept out of its body",
 )]
 async fn next_status(socket: &mut Socket) -> MessageDeliveryStatus {
     loop {

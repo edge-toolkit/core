@@ -12,7 +12,7 @@
 
 #![expect(
     clippy::float_arithmetic,
-    reason = "verifying FedAvg model floats against the expected constants is float math by design"
+    reason = "verifying FedAvg model floats against the expected constants is float math by design",
 )]
 
 use std::path::Path;

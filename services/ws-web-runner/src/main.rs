@@ -39,7 +39,7 @@ async fn main() -> Result<(), Box<dyn std::error::Error + Send + Sync>> {
 /// WASM crash in dotnet-data1 by selecting the WASM compile tier (e.g. `--no-liftoff`, `--liftoff-only`, `--jitless`).
 #[expect(
     clippy::single_call_fn,
-    reason = "a distinct step that must run before the runtime starts; named so its ordering is legible"
+    reason = "a distinct step that must run before the runtime starts; named so its ordering is legible",
 )]
 fn apply_v8_flags(config: &Config) {
     let v8_flags = config.v8_flags.as_deref().unwrap_or_default();

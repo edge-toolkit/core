@@ -419,7 +419,7 @@ struct MmaCase {
 /// Every tensor-core case, each chosen so that how the sum is aligned, truncated or rounded shows in its answer.
 #[expect(
     clippy::too_many_lines,
-    reason = "a table of cases, one row each, which reads as one list rather than split across functions"
+    reason = "a table of cases, one row each, which reads as one list rather than split across functions",
 )]
 fn mma_cases() -> Vec<MmaCase> {
     let pow2 = |exponent: i32| 2.0_f32.powi(exponent);
@@ -576,7 +576,7 @@ fn placed(placements: &[(usize, (f32, f32))]) -> Vec<(f32, f32)> {
 #[expect(
     clippy::as_conversions,
     clippy::cast_possible_truncation,
-    reason = "rounding the host's f64 answer to f32 is the point: the reference each probe is scored against"
+    reason = "rounding the host's f64 answer to f32 is the point: the reference each probe is scored against",
 )]
 const fn narrow(value: f64) -> f32 {
     value as f32
@@ -586,7 +586,7 @@ const fn narrow(value: f64) -> f32 {
 #[expect(
     clippy::float_arithmetic,
     clippy::single_call_fn,
-    reason = "the reference is the host's exact arithmetic, a step of its own beside the measurement it scores"
+    reason = "the reference is the host's exact arithmetic, a step of its own beside the measurement it scores",
 )]
 fn mma_exact(kind: Mma, case: &MmaCase) -> f64 {
     let products: f64 = case
@@ -624,8 +624,7 @@ fn mma_input(kind: Mma, case: &MmaCase) -> Vec<u32> {
         side(|product| product.0),
         side(|product| product.1),
         vec![kind.accumulator(case.accumulator)],
-    ]
-    .concat()
+    ].concat()
 }
 
 /// The PTX module holding `entry` for `sm_<arch>`, written to PTX ISA `version`.
@@ -694,7 +693,7 @@ fn fnv(words: &[u64]) -> u64 {
 /// Load `ptx` and run its `probe` once, `threads` wide, over `input`, giving back `out_len` elements.
 #[expect(
     unsafe_code,
-    reason = "launching a kernel is unsafe in cuda-core; the block says why this launch is sound"
+    reason = "launching a kernel is unsafe in cuda-core; the block says why this launch is sound",
 )]
 fn run<In, Out>(
     ctx: &Arc<Context>,
@@ -729,14 +728,16 @@ fn measure(ctx: &Arc<Context>, stream: &Arc<Stream>, op: &Probe) -> Result<Vec<(
         .collect();
     let answers: Vec<u64> = run(ctx, stream, &elementwise(op), &input, input.len(), 32)?;
     let sign = op.kind.sign();
-    Ok(answers
-        .iter()
-        .zip(&input)
-        .map(|(answer, operand)| {
-            let want = op.kind.encode((op.reference)(op.kind.decode(*operand)));
-            (*answer, ordered(*answer, sign).saturating_sub(ordered(want, sign)))
-        })
-        .collect())
+    Ok(
+        answers
+            .iter()
+            .zip(&input)
+            .map(|(answer, operand)| {
+                let want = op.kind.encode((op.reference)(op.kind.decode(*operand)));
+                (*answer, ordered(*answer, sign).saturating_sub(ordered(want, sign)))
+            })
+            .collect(),
+    )
 }
 
 /// Write each elementwise probe's answers: a hash of them, how many are exact, the worst error, and every error.
@@ -860,7 +861,7 @@ fn report_device(out: &mut StdoutLock<'_>, ordinal: usize) -> Result<(), Box<dyn
 #[expect(
     clippy::single_call_fn,
     unsafe_code,
-    reason = "the one question put to the driver itself, whose API is unsafe to call; the block says why it is sound"
+    reason = "the one question put to the driver itself, whose API is unsafe to call; the block says why it is sound",
 )]
 fn driver_version() -> Result<i32, DriverError> {
     let mut version = 0_i32;

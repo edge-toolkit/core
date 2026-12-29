@@ -57,7 +57,7 @@ pub fn client_frame(message: WitClientMessage) -> Result<Frame, WsError> {
 pub fn frame_of(message: ClientMessage) -> Result<Frame, WsError> {
     #[expect(
         clippy::wildcard_enum_match_arm,
-        reason = "every non-relay ClientMessage variant takes the standard tagged-JSON path"
+        reason = "every non-relay ClientMessage variant takes the standard tagged-JSON path",
     )]
     Ok(match message {
         ClientMessage::RelayText { content } => Frame::Text(content),
@@ -141,11 +141,9 @@ pub fn server_message_to_wit(msg: ServerMessage) -> Result<WitServerMessage, WsE
             agent_id,
             status: et_connect_status(status),
         }),
-        ServerMessage::ListAgentsResponse { agents } => {
-            WitServerMessage::ListAgentsResponse(ListAgentsResponsePayload {
-                agents: agents.into_iter().map(et_agent_summary).collect(),
-            })
-        }
+        ServerMessage::ListAgentsResponse { agents } => WitServerMessage::ListAgentsResponse(ListAgentsResponsePayload {
+            agents: agents.into_iter().map(et_agent_summary).collect(),
+        }),
         ServerMessage::AgentMessage {
             message_id,
             from_agent_id,
@@ -183,7 +181,7 @@ pub fn server_message_to_wit(msg: ServerMessage) -> Result<WitServerMessage, WsE
 #[expect(
     clippy::needless_pass_by_value,
     clippy::single_call_fn,
-    reason = "WIT/edge-toolkit enum bridge; Copy enum, by value keeps call sites uniform"
+    reason = "WIT/edge-toolkit enum bridge; Copy enum, by value keeps call sites uniform",
 )]
 const fn et_connect_status(value: EtConnectStatus) -> WitConnectStatus {
     match value {
@@ -195,7 +193,7 @@ const fn et_connect_status(value: EtConnectStatus) -> WitConnectStatus {
 #[expect(
     clippy::needless_pass_by_value,
     clippy::single_call_fn,
-    reason = "WIT/edge-toolkit enum bridge; Copy enum, by value keeps call sites uniform"
+    reason = "WIT/edge-toolkit enum bridge; Copy enum, by value keeps call sites uniform",
 )]
 const fn et_message_scope(value: EtMessageScope) -> WitMessageScope {
     match value {
@@ -207,7 +205,7 @@ const fn et_message_scope(value: EtMessageScope) -> WitMessageScope {
 #[expect(
     clippy::needless_pass_by_value,
     clippy::single_call_fn,
-    reason = "WIT/edge-toolkit enum bridge; Copy enum, by value keeps call sites uniform"
+    reason = "WIT/edge-toolkit enum bridge; Copy enum, by value keeps call sites uniform",
 )]
 const fn et_delivery_status(value: EtMessageDeliveryStatus) -> WitMessageDeliveryStatus {
     match value {
@@ -221,7 +219,7 @@ const fn et_delivery_status(value: EtMessageDeliveryStatus) -> WitMessageDeliver
 #[expect(
     clippy::needless_pass_by_value,
     clippy::single_call_fn,
-    reason = "WIT/edge-toolkit enum bridge; Copy enum, by value keeps call sites uniform"
+    reason = "WIT/edge-toolkit enum bridge; Copy enum, by value keeps call sites uniform",
 )]
 const fn et_agent_connection_state(value: EtAgentConnectionState) -> WitAgentConnectionState {
     match value {
@@ -232,7 +230,7 @@ const fn et_agent_connection_state(value: EtAgentConnectionState) -> WitAgentCon
 
 #[expect(
     clippy::single_call_fn,
-    reason = "summary converter; one call site in server_message_to_wit"
+    reason = "summary converter; one call site in server_message_to_wit",
 )]
 fn et_agent_summary(value: EtAgentSummary) -> WitAgentSummary {
     WitAgentSummary {
@@ -244,7 +242,7 @@ fn et_agent_summary(value: EtAgentSummary) -> WitAgentSummary {
 
 #[expect(
     clippy::single_call_fn,
-    reason = "address converter; one call site in et_agent_summary"
+    reason = "address converter; one call site in et_agent_summary",
 )]
 fn et_ip_address(value: IpAddr) -> WitIpAddress {
     match value {

@@ -10,7 +10,7 @@
 #![expect(
     clippy::future_not_send,
     clippy::single_call_fn,
-    reason = "browser WASM module: JsFuture is !Send; module-local helpers like wait_for_* are single-use by design"
+    reason = "browser WASM module: JsFuture is !Send; module-local helpers like wait_for_* are single-use by design",
 )]
 
 use core::fmt;
@@ -33,7 +33,7 @@ struct DivideError;
 impl fmt::Display for DivideError {
     #[expect(
         clippy::renamed_function_params,
-        reason = "the trait names it `f`, which the workspace's min_ident_chars rejects"
+        reason = "the trait names it `f`, which the workspace's min_ident_chars rejects",
     )]
     fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
         formatter.write_str("quotient is unrepresentable (zero divisor or i32::MIN / -1)")

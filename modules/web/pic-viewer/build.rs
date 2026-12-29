@@ -9,7 +9,7 @@ use std::path::PathBuf;
 
 #[expect(
     clippy::unwrap_used,
-    reason = "build script: failing the build loudly is exactly right when the fixture can't stage"
+    reason = "build script: failing the build loudly is exactly right when the fixture can't stage",
 )]
 fn main() {
     let favicon = et_path::find_project_root_from_manifest().join("services/ws-server/static/favicon.png");

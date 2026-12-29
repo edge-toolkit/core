@@ -5,7 +5,7 @@
 #![cfg(test)]
 #![expect(
     clippy::similar_names,
-    reason = "integration tests: idiomatic test-time control flow"
+    reason = "integration tests: idiomatic test-time control flow",
 )]
 
 use std::time::Duration;

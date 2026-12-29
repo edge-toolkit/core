@@ -156,7 +156,7 @@ fn spawn_runner(scenario: &str, task: &str, runner_timeout: &str) -> Runner {
 /// Both halves are named, because a scenario's trigger and twin can run on different runners.
 #[expect(
     clippy::single_call_fn,
-    reason = "distinct setup step; separate so the test body reads as hub, runners, exchange"
+    reason = "distinct setup step; separate so the test body reads as hub, runners, exchange",
 )]
 fn prebuild_runners(trigger_crate: &str, twin_crate: &str) {
     for package in [trigger_crate, twin_crate] {
@@ -186,7 +186,7 @@ fn captured(buffer: &Arc<Mutex<String>>) -> String {
 /// like a silent one across several CI rounds. Ending it first closes the pipes so there is something to read.
 #[expect(
     clippy::single_call_fn,
-    reason = "paired with quoted_now on purpose: inlining it invites a future path to quote a still-running runner"
+    reason = "paired with quoted_now on purpose: inlining it invites a future path to quote a still-running runner",
 )]
 fn quoted(label: &str, runner: &mut Runner) -> String {
     runner.guard.shutdown();
@@ -221,7 +221,7 @@ fn quoted_now(label: &str, runner: &Runner) -> String {
 /// about a second, and the budget above is measured in minutes.
 #[expect(
     clippy::single_call_fn,
-    reason = "distinct step of the exchange; separate so the test body reads as hub, runners, exchange"
+    reason = "distinct step of the exchange; separate so the test body reads as hub, runners, exchange",
 )]
 fn wait_for_registration(ws_url: &str, runner: &mut Runner) -> Vec<String> {
     // Elapsed-versus-budget rather than a computed deadline: comparing two `Duration`s needs no arithmetic on an
@@ -242,7 +242,7 @@ fn wait_for_registration(ws_url: &str, runner: &mut Runner) -> Vec<String> {
 /// Return the first stored `math1-output.json` as `(weight, bias)`, or `None` until the twin has written one.
 #[expect(
     clippy::single_call_fn,
-    reason = "distinct step of the exchange, kept out of the poll loop for readability"
+    reason = "distinct step of the exchange, kept out of the poll loop for readability",
 )]
 fn stored_model(storage_dir: &std::path::Path) -> Option<(f64, f64)> {
     for bucket in fs::read_dir(storage_dir).ok()?.flatten() {
@@ -279,7 +279,7 @@ fn stored_model(storage_dir: &std::path::Path) -> Option<(f64, f64)> {
 #[test]
 #[cfg_attr(
     windows,
-    ignore = "Windows CI excludes et-ws-web-runner, the crate the generated runner task builds"
+    ignore = "Windows CI excludes et-ws-web-runner, the crate the generated runner task builds",
 )]
 fn math1_scenario_generated_runner_tasks_compute_the_model() {
     run_scenario("math1", "math1-twin", "et-ws-web-runner", "et-ws-web-runner");
@@ -297,7 +297,7 @@ fn math1_scenario_generated_runner_tasks_compute_the_model() {
 #[test]
 #[cfg_attr(
     windows,
-    ignore = "Windows CI excludes et-ws-web-runner, the crate the generated runner task builds"
+    ignore = "Windows CI excludes et-ws-web-runner, the crate the generated runner task builds",
 )]
 fn math1_multi_scenario_machine_tasks_compute_the_model() {
     run_scenario("math1-multi", "machine-edge", "et-ws-web-runner", "et-ws-web-runner");
@@ -354,7 +354,7 @@ fn math1_multi_scenario_machine_tasks_compute_the_model() {
 #[test]
 #[cfg_attr(
     all(windows, target_env = "gnu", not(target_abi = "llvm")),
-    ignore = "et-ws-wasi-runner aborts on x86_64-pc-windows-gnu; gnullvm and msvc pass"
+    ignore = "et-ws-wasi-runner aborts on x86_64-pc-windows-gnu; gnullvm and msvc pass",
 )]
 fn wasi_math1_scenario_generated_runner_tasks_compute_the_model() {
     run_scenario(
@@ -372,7 +372,7 @@ fn wasi_math1_scenario_generated_runner_tasks_compute_the_model() {
 #[test]
 #[cfg_attr(
     all(windows, target_env = "gnu", not(target_abi = "llvm")),
-    ignore = "trigger et-ws-wasi-runner aborts on x86_64-pc-windows-gnu; gnullvm and msvc pass"
+    ignore = "trigger et-ws-wasi-runner aborts on x86_64-pc-windows-gnu; gnullvm and msvc pass",
 )]
 fn pyo3_math1_scenario_generated_runner_tasks_compute_the_model() {
     run_scenario(

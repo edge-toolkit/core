@@ -1,7 +1,7 @@
 #![expect(
     clippy::future_not_send,
     clippy::single_call_fn,
-    reason = "browser WASM module: JsFuture is !Send; module-local helpers like wait_for_* are single-use by design"
+    reason = "browser WASM module: JsFuture is !Send; module-local helpers like wait_for_* are single-use by design",
 )]
 
 use std::cell::RefCell;
@@ -26,7 +26,7 @@ pub fn init() {
 #[wasm_bindgen]
 #[expect(
     clippy::too_many_lines,
-    reason = "one module workflow: connect, exchange, report, sharing the JS handles"
+    reason = "one module workflow: connect, exchange, report, sharing the JS handles",
 )]
 pub async fn run() -> Result<(), JsValue> {
     log("comm1: entered run()");

@@ -5,7 +5,7 @@
 //! its results are this machine's own; the rest measure the CPU alone.
 #![expect(
     clippy::single_call_fn,
-    reason = "criterion calls each benchmark group once, through criterion_group!, and each helper serves one group"
+    reason = "criterion calls each benchmark group once, through criterion_group!, and each helper serves one group",
 )]
 
 use std::hint::black_box;
@@ -15,10 +15,10 @@ use criterion::measurement::WallTime;
 use criterion::{BenchmarkGroup, Criterion, criterion_group, criterion_main};
 use et_gpu_probe::native::{Gpu, NativeError};
 use et_gpu_probe::{
-    Answer, BLENDS, FILTERS, Format, GpuVendor, HOST, RASTER_FORMAT, RASTER_WIDTH, RASTERS, Sighting, Signature,
-    WEBGL2, WEBGPU, WEBGPU_CLEAR, WEBGPU_F16, WEBGPU_FIXED_FUNCTION, clear_reference, combined_shader, coverage,
-    every_sighting, f16_combined_shader, f16_reference, f16_shaders, fixed_function_reference, fragment_shaders, host,
-    reference, shaders,
+    Answer, BLENDS, FILTERS, Format, GpuVendor, HOST, RASTER_FORMAT, RASTER_WIDTH, RASTERS, Sighting, Signature, WEBGL2,
+    WEBGPU, WEBGPU_CLEAR, WEBGPU_F16, WEBGPU_FIXED_FUNCTION, clear_reference, combined_shader, coverage, every_sighting,
+    f16_combined_shader, f16_reference, f16_shaders, fixed_function_reference, fragment_shaders, host, reference,
+    shaders,
 };
 use futures_executor::block_on;
 use serde::Deserialize;
@@ -242,7 +242,7 @@ struct BenchEnv {
 /// since its results would then say nothing of the GPUs they were taken on.
 #[expect(
     clippy::unwrap_used,
-    reason = "a bench has no caller to hand the error to, and results that cannot name their GPUs are not worth keeping"
+    reason = "a bench has no caller to hand the error to, and results that cannot name their GPUs are not worth keeping",
 )]
 fn record_adapters(opened: &[Result<Gpu, NativeError>]) {
     let BenchEnv {
@@ -275,8 +275,7 @@ fn record_adapters(opened: &[Result<Gpu, NativeError>]) {
     fs_err::write(
         home.join("adapters.json"),
         serde_json::to_string_pretty(&adapters).unwrap(),
-    )
-    .unwrap();
+    ).unwrap();
 }
 
 criterion_group!(benches, probe_sets, formats, signatures, registry, gpus);

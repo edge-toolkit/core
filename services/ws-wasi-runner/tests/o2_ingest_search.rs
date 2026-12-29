@@ -96,8 +96,7 @@ fn openobserve_serves_back_a_span_ingested_over_otlp() {
     let ingest = format!("{base}/api/{ORG}/v1/traces");
     retry(Fixed::from_millis(500).take(40), || {
         et_test_otlp::emit_span(&ingest, headers.clone(), SERVICE_NAME, MARKER)
-    })
-    .unwrap_or_else(|err| {
+    }).unwrap_or_else(|err| {
         panic!(
             "openobserve never accepted the OTLP span: {err:?}\n{}",
             stop_and_read(&mut server, &log),
@@ -128,8 +127,7 @@ fn wait_for_healthy(client: &reqwest::blocking::Client, base: &str) -> bool {
             Ok(resp) if resp.status().is_success() => Ok(()),
             _ => Err(()),
         }
-    })
-    .is_ok()
+    }).is_ok()
 }
 
 /// Poll o2's trace search API until a hit carrying [`MARKER`] appears, returning it; ~60s ceiling.
@@ -144,8 +142,7 @@ fn wait_for_marker(client: &reqwest::blocking::Client, base: &str) -> Option<ser
             .as_array()
             .and_then(|hits| hits.iter().find(|hit| hit.to_string().contains(MARKER)).cloned())
             .ok_or(())
-    })
-    .ok()
+    }).ok()
 }
 
 /// Run one trace search over the `default` traces stream; `Ok` only on a parseable success response.

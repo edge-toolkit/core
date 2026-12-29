@@ -241,7 +241,7 @@ pub fn generate_mise_deployment(
 /// The tasks every deployment has whatever its agents: the collector and the hub.
 #[expect(
     clippy::single_call_fn,
-    reason = "the fixed-services step of generate_mise_deployment"
+    reason = "the fixed-services step of generate_mise_deployment",
 )]
 fn service_tasks(
     cluster: &ClusterInput,
@@ -360,7 +360,7 @@ fn shared_storage_run_body(cluster_name: &str) -> String {
 /// scenario with modules of its own, which [`published_module_paths`] covers.
 #[expect(
     clippy::single_call_fn,
-    reason = "distinct step of generate_mise_deployment, split out to keep it readable"
+    reason = "distinct step of generate_mise_deployment, split out to keep it readable",
 )]
 fn ws_server_run_body(
     scenario: &ScenarioModules<'_>,
@@ -392,7 +392,7 @@ fn ws_server_run_body(
 /// instead.
 #[expect(
     clippy::single_call_fn,
-    reason = "distinct step of generate_mise_deployment, split out to keep it readable"
+    reason = "distinct step of generate_mise_deployment, split out to keep it readable",
 )]
 fn ws_server_env(scenario: &ScenarioModules<'_>, artifacts: ArtifactSource, shared: bool) -> Table {
     let mut env = hub_root_env(scenario.ws_server_dir, scenario.serves_a_page);
@@ -470,17 +470,19 @@ fn hub_root_env(ws_server_dir: &Path, serves_a_page: bool) -> Table {
 /// release, and is served from its directory instead.
 pub(crate) fn staged_modules(scenario: &ScenarioModules<'_>) -> Result<Vec<String>, CliError> {
     let (registry, modules) = registry_and_modules(scenario);
-    Ok(resolve_cluster_modules(&registry, &modules)?
-        .into_iter()
-        .filter_map(|entry| match entry.source {
-            ModuleSource::Repo(_) => {
-                let declared = entry.package_name.unwrap_or_default();
-                Some(format!("{STAGED_PREFIX}{declared}"))
-            }
-            ModuleSource::MiseTool { tool, .. } => Some(tool),
-            ModuleSource::Scenario { .. } => None,
-        })
-        .collect())
+    Ok(
+        resolve_cluster_modules(&registry, &modules)?
+            .into_iter()
+            .filter_map(|entry| match entry.source {
+                ModuleSource::Repo(_) => {
+                    let declared = entry.package_name.unwrap_or_default();
+                    Some(format!("{STAGED_PREFIX}{declared}"))
+                }
+                ModuleSource::MiseTool { tool, .. } => Some(tool),
+                ModuleSource::Scenario { .. } => None,
+            })
+            .collect(),
+    )
 }
 
 /// The `MODULES_PATHS` a published hub is started with, in resolution order; empty when it needs none.

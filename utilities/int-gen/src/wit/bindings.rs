@@ -146,7 +146,7 @@ pub fn join_string_continuations(tokens: TokenStream) -> TokenStream {
 /// The same string value as `literal`, without the continuation, or `literal` untouched when it has none.
 #[expect(
     clippy::single_call_fn,
-    reason = "the literal case of join_string_continuations' walk; kept separate so the walk reads as a match"
+    reason = "the literal case of join_string_continuations' walk; kept separate so the walk reads as a match",
 )]
 fn join_literal(literal: Literal) -> Literal {
     if !literal.to_string().contains("\\\n") {

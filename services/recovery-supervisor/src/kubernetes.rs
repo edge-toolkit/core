@@ -40,13 +40,10 @@ impl Pod {
     /// Refuse to supervise unless kubectl will use the pod's service account, as no context pins it to one cluster.
     pub fn validate(&self) -> Result<(), RecoveryError> {
         if self.kubernetes_service_host.is_empty() || self.kubernetes_service_port.is_empty() {
-            return Err(RecoveryError::Invalid(
-                concat!(
-                    "refusing to start outside a pod: KUBERNETES_SERVICE_HOST or KUBERNETES_SERVICE_PORT is unset, ",
-                    "so kubectl would use the current kubeconfig context rather than the pod's service account",
-                )
-                .into(),
-            ));
+            return Err(RecoveryError::Invalid(concat!(
+                "refusing to start outside a pod: KUBERNETES_SERVICE_HOST or KUBERNETES_SERVICE_PORT is unset, ",
+                "so kubectl would use the current kubeconfig context rather than the pod's service account",
+            ).into()));
         }
         if !self.kubeconfig.is_empty() {
             return Err(RecoveryError::Invalid(
@@ -159,19 +156,17 @@ fn readiness(bytes: &[u8], single_writer: bool) -> Result<Health, RecoveryError>
         ));
     }
     let status = deployment.status;
-    Ok(
-        if status.observed_generation >= deployment.metadata.generation
-            && deployment.spec.replicas > 0
-            && status.available_replicas == deployment.spec.replicas
-            && status.updated_replicas == deployment.spec.replicas
-            && status.replicas == deployment.spec.replicas
-            && status.unavailable_replicas == 0
-        {
-            Health::Ready
-        } else {
-            Health::Unready
-        },
-    )
+    Ok(if status.observed_generation >= deployment.metadata.generation
+        && deployment.spec.replicas > 0
+        && status.available_replicas == deployment.spec.replicas
+        && status.updated_replicas == deployment.spec.replicas
+        && status.replicas == deployment.spec.replicas
+        && status.unavailable_replicas == 0
+    {
+        Health::Ready
+    } else {
+        Health::Unready
+    })
 }
 
 impl Backend for Kubernetes {

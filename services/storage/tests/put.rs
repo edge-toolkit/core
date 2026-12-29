@@ -53,7 +53,7 @@ fn put_from_agent(uri: &str) -> actix_test::TestRequest {
 /// Send `reqs` in turn to a fresh app over `registry` that stores under `tmp`, returning their responses.
 #[expect(
     clippy::future_not_send,
-    reason = "actix test requests and services are Rc-backed and !Send; they run on actix's single-threaded runtime"
+    reason = "actix test requests and services are Rc-backed and !Send; they run on actix's single-threaded runtime",
 )]
 async fn send<const N: usize>(
     registry: AgentRegistry<()>,
@@ -66,8 +66,7 @@ async fn send<const N: usize>(
             .app_data(web::Data::new(registry))
             .app_data(web::Data::new(config.clone()))
             .configure(|cfg| configure::<()>(cfg, &config)),
-    )
-    .await;
+    ).await;
     let mut responses = Vec::with_capacity(N);
     for req in reqs {
         responses.push(actix_test::call_service(&app, req.to_request()).await);
@@ -88,8 +87,7 @@ async fn rejects_unknown_agent_with_404() {
     let (status, _tmp) = put_into(
         AgentRegistry::default(),
         put_from_agent("/storage/missing-agent/file.txt"),
-    )
-    .await;
+    ).await;
     assert_eq!(status, StatusCode::NOT_FOUND);
 }
 

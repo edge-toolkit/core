@@ -1,7 +1,7 @@
 //! Shared inputs for recovery supervisor integration tests.
 #![expect(
     clippy::unwrap_used,
-    reason = "invalid test fixtures must fail the calling integration test"
+    reason = "invalid test fixtures must fail the calling integration test",
 )]
 
 use std::collections::BTreeMap;

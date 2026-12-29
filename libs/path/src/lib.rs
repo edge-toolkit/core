@@ -71,7 +71,7 @@ pub fn repo_file_env_directives(var: &str, repo_relative: &str) -> [String; 3] {
 /// verbatim across the crates that embed the same committed data file.
 #[expect(
     clippy::print_stdout,
-    reason = "a build script's directives to cargo are its stdout; there is no other channel"
+    reason = "a build script's directives to cargo are its stdout; there is no other channel",
 )]
 pub fn emit_repo_file_env(var: &str, repo_relative: &str) {
     for directive in repo_file_env_directives(var, repo_relative) {

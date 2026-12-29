@@ -4,7 +4,7 @@
 #![expect(
     clippy::single_call_fn,
     unused_results,
-    reason = "load_/store_ helpers each called once but kept named; Reflect::set's bool result discarded by design"
+    reason = "load_/store_ helpers each called once but kept named; Reflect::set's bool result discarded by design",
 )]
 
 use std::cell::RefCell;
@@ -42,7 +42,7 @@ pub fn init_tracing() {
 // Connection state
 #[expect(
     clippy::exhaustive_enums,
-    reason = "ConnectionState enumerates the WebSocket client's lifecycle; downstream code matches exhaustively"
+    reason = "ConnectionState enumerates the WebSocket client's lifecycle; downstream code matches exhaustively",
 )]
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub enum ConnectionState {
@@ -65,7 +65,7 @@ pub struct WsClientConfig {
 #[wasm_bindgen]
 #[expect(
     clippy::missing_const_for_fn,
-    reason = "wasm_bindgen rejects const fns; methods cannot be marked const"
+    reason = "wasm_bindgen rejects const fns; methods cannot be marked const",
 )]
 impl WsClientConfig {
     #[must_use]
@@ -166,7 +166,7 @@ impl WsClient {
     #[expect(
         clippy::cognitive_complexity,
         clippy::too_many_lines,
-        reason = "single-method connect+wire-up; on_message closure dispatches all ServerMessage variants inline"
+        reason = "single-method connect+wire-up; on_message closure dispatches all ServerMessage variants inline",
     )]
     pub fn connect(&mut self) -> Result<(), JsValue> {
         info!("Connecting to WebSocket server: {}", self.config.server_url);
@@ -371,7 +371,7 @@ impl WsClient {
     #[wasm_bindgen]
     #[expect(
         clippy::cognitive_complexity,
-        reason = "the score is info!/warn! expansion; the body branches twice"
+        reason = "the score is info!/warn! expansion; the body branches twice",
     )]
     pub fn send(&self, message: &str) -> Result<(), JsValue> {
         let should_queue = {
@@ -452,7 +452,7 @@ pub fn create_and_connect(server_url: String) -> Result<WsClient, JsValue> {
 /// Poll `client` until it reports `connected`, for up to ten seconds.
 #[expect(
     clippy::future_not_send,
-    reason = "awaits et_web::sleep_ms, whose JsFuture is Rc-backed and never Send; single-threaded browser WASM"
+    reason = "awaits et_web::sleep_ms, whose JsFuture is Rc-backed and never Send; single-threaded browser WASM",
 )]
 pub async fn wait_for_connected(client: &WsClient) -> Result<(), JsValue> {
     for _ in 0_u32..100 {

@@ -15,7 +15,7 @@ pub struct Cli {
 #[derive(Subcommand)]
 #[expect(
     clippy::exhaustive_enums,
-    reason = "the binary matches every subcommand, so adding one has to fail that match rather than fall through"
+    reason = "the binary matches every subcommand, so adding one has to fail that match rather than fall through",
 )]
 pub enum Commands {
     /// Generate deployment config from a cluster input YAML.

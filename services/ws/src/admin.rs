@@ -8,8 +8,8 @@
     feature = "openapi-spec",
     expect(
         clippy::exhaustive_structs,
-        reason = "utoipa emits sibling pub structs without #[non_exhaustive]; only file scope can silence the lint"
-    )
+        reason = "utoipa emits sibling pub structs without #[non_exhaustive]; only file scope can silence the lint",
+    ),
 )]
 
 use std::future::{Ready, ready};
@@ -180,7 +180,7 @@ impl FromRequest for AdminRequest {
 /// The comparison is constant-time in the token's content, so a caller cannot recover it a byte at a time.
 #[expect(
     clippy::single_call_fn,
-    reason = "the token check of AdminRequest, kept apart from the extractor plumbing around it"
+    reason = "the token check of AdminRequest, kept apart from the extractor plumbing around it",
 )]
 fn authorize(req: &HttpRequest, token: &AdminToken) -> Result<(), AdminError> {
     let AdminToken::Token(expected) = token else {
@@ -223,15 +223,15 @@ fn authorize(req: &HttpRequest, token: &AdminToken) -> Result<(), AdminError> {
             (status = 403, description = "Admin API disabled"),
             (status = 404, description = "Not an IP address"),
             (status = 503, description = "Hub backplane unavailable")
-        )
-    )
+        ),
+    ),
 )]
 #[cfg_attr(
     not(feature = "nats"),
     expect(
         unused_variables,
-        reason = "the admin token is all a request carries without a backplane"
-    )
+        reason = "the admin token is all a request carries without a backplane",
+    ),
 )]
 pub async fn block_ip(
     admin: AdminRequest,
@@ -265,15 +265,15 @@ pub async fn block_ip(
             (status = 403, description = "Admin API disabled"),
             (status = 404, description = "Agent not found"),
             (status = 503, description = "Hub backplane unavailable")
-        )
-    )
+        ),
+    ),
 )]
 #[cfg_attr(
     not(feature = "nats"),
     expect(
         unused_variables,
-        reason = "the admin token is all a request carries without a backplane"
-    )
+        reason = "the admin token is all a request carries without a backplane",
+    ),
 )]
 pub async fn evict_agent(
     admin: AdminRequest,
@@ -300,8 +300,8 @@ pub async fn evict_agent(
     not(feature = "nats"),
     expect(
         clippy::single_call_fn,
-        reason = "shared by the local and backplane evictions, which are one without nats"
-    )
+        reason = "shared by the local and backplane evictions, which are one without nats",
+    ),
 )]
 fn evicted(agent_id: String, blocked_ip: IpAddr, dropped: usize) -> HttpResponse {
     info!("Evicted agent {agent_id}; blocked IP {blocked_ip}; dropped {dropped} queued messages it sent");

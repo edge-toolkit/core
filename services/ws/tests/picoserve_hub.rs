@@ -50,7 +50,7 @@ impl Stamps for Counter {
 /// Run the test `body` makes on one thread, as an embedded executor runs the hub's connections.
 #[expect(
     clippy::future_not_send,
-    reason = "a LocalSet is one thread by design, as picoserve's connections need"
+    reason = "a LocalSet is one thread by design, as picoserve's connections need",
 )]
 async fn on_one_thread<B, F>(body: B)
 where
@@ -62,12 +62,9 @@ where
 
 /// A hub served on a fresh loopback port, one task per connection as an embedder would, and its address.
 async fn served_hub() -> (Arc<Hub<Counter>>, SocketAddr) {
-    let hub = Arc::new(Hub::new(
-        Counter::default(),
-        MessageRetention::All,
-        MAX_FRAME_SIZE,
-        MAX_QUEUED,
-    ));
+    let hub = Arc::new(
+        Hub::new(Counter::default(), MessageRetention::All, MAX_FRAME_SIZE, MAX_QUEUED),
+    );
     let listener = TcpListener::bind((Ipv4Addr::LOCALHOST, 0)).await.unwrap();
     let address = listener.local_addr().unwrap();
     let serving = Arc::clone(&hub);
@@ -170,8 +167,7 @@ async fn agents_on_separate_sockets_reach_each_other() {
         assert_eq!(next_frame(&mut alice).await, Message::text("raw text"));
         bob.send(Message::binary(vec![1, 2, 3])).await.unwrap();
         assert_eq!(next_frame(&mut alice).await, Message::binary(vec![1, 2, 3]));
-    })
-    .await;
+    }).await;
 }
 
 #[test_log::test(tokio::test)]
@@ -192,8 +188,7 @@ async fn a_message_waits_for_a_recipient_that_has_gone() {
             receive(&mut bob).await,
             ServerMessage::AgentMessage { from_agent_id, .. } if from_agent_id == "alice"
         ));
-    })
-    .await;
+    }).await;
 }
 
 #[test_log::test(tokio::test)]
@@ -215,8 +210,7 @@ async fn control_frames_and_undecodable_frames_leave_the_connection_open() {
             receive(&mut alice).await,
             ServerMessage::ListAgentsResponse { agents } if agents.len() == 1,
         ));
-    })
-    .await;
+    }).await;
 }
 
 #[test_log::test(tokio::test)]
@@ -227,8 +221,7 @@ async fn a_frame_larger_than_the_hub_reads_ends_its_connection() {
         client.send(Message::binary(vec![0; MAX_FRAME_SIZE + 1])).await.unwrap();
         let ended = tokio::time::timeout(PATIENCE, client.next()).await.unwrap();
         assert!(!matches!(ended, Some(Ok(Message::Text(_) | Message::Binary(_)))));
-    })
-    .await;
+    }).await;
 }
 
 #[test_log::test(tokio::test)]
@@ -241,8 +234,7 @@ async fn a_blocked_address_is_refused_and_other_paths_are_not_found() {
         assert!(hub.registry().blocklist.block(IpAddr::V4(Ipv4Addr::LOCALHOST)));
         let refused = connect_async(format!("ws://{address}/ws")).await.unwrap_err();
         assert!(matches!(refused, WsError::Http(response) if response.status() == 403));
-    })
-    .await;
+    }).await;
 }
 
 /// The next message `link`'s agent is sent, as a protocol message.
@@ -302,8 +294,7 @@ async fn an_agent_in_process_reaches_one_on_a_socket_and_leaves_when_dropped() {
             .find(|agent| agent.agent_id == "board")
             .map(|agent| &agent.state);
         assert_eq!(board_state, Some(&AgentConnectionState::Disconnected));
-    })
-    .await;
+    }).await;
 }
 
 #[test_log::test(tokio::test)]
@@ -323,10 +314,9 @@ async fn an_agent_in_process_is_held_to_the_frames_a_connection_may_send() {
     board.send_text("not a message").unwrap();
     let connect = serde_json::to_string(&ClientMessage::Connect { agent_id: None }).unwrap();
     board.send_text(&connect).unwrap();
-    assert!(matches!(
-        local_receive(&mut board).await,
-        ServerMessage::ConnectAck { .. },
-    ));
+    assert!(
+        matches!(local_receive(&mut board).await, ServerMessage::ConnectAck { .. },)
+    );
 }
 
 #[test_log::test(tokio::test)]
@@ -341,10 +331,9 @@ async fn an_agent_in_process_that_never_reads_keeps_only_its_latest_replies() {
     }
     board.send(ClientMessage::ListAgents);
     for _ in 1..MAX_QUEUED {
-        assert!(matches!(
-            local_receive(&mut board).await,
-            ServerMessage::Response { .. },
-        ));
+        assert!(
+            matches!(local_receive(&mut board).await, ServerMessage::Response { .. },)
+        );
     }
     assert!(matches!(
         local_receive(&mut board).await,
@@ -387,8 +376,7 @@ async fn an_agent_in_process_reconnecting_to_more_than_its_outbox_holds_is_still
                 ServerMessage::AgentMessage { from_agent_id, .. } if from_agent_id == "alice"
             ));
         }
-    })
-    .await;
+    }).await;
 }
 
 #[test_log::test(tokio::test)]

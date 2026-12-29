@@ -50,7 +50,7 @@ const SECRET_KEY: &str = "et-test-secret-key";
 
 #[expect(
     clippy::single_call_fn,
-    reason = "mirrors put.rs's helper of the same name; kept for symmetry"
+    reason = "mirrors put.rs's helper of the same name; kept for symmetry",
 )]
 fn registry_with_agent(agent_id: &str) -> AgentRegistry<()> {
     let mut agents = BTreeMap::new();
@@ -73,7 +73,7 @@ fn registry_with_agent(agent_id: &str) -> AgentRegistry<()> {
 /// <https://github.com/edge-toolkit/core/actions/runs/31659062139/job/94361390116> (build (ubuntu:26.04) rerun).
 #[expect(
     clippy::single_call_fn,
-    reason = "distinct setup step; kept separate for readability"
+    reason = "distinct setup step; kept separate for readability",
 )]
 fn start_rustfs(volume: &Path, port: u16, log_path: &Path) -> ChildGuard {
     let log_file = fs_err::File::create(log_path).unwrap();
@@ -107,7 +107,7 @@ fn start_rustfs(volume: &Path, port: u16, log_path: &Path) -> ChildGuard {
 /// Wait for storage and IAM initialization, which can finish after the HTTP listener opens.
 #[expect(
     clippy::single_call_fn,
-    reason = "server readiness is distinct from accepting a TCP connection"
+    reason = "server readiness is distinct from accepting a TCP connection",
 )]
 async fn wait_for_ready(port: u16, log_path: &Path) {
     let client = reqwest::Client::builder()
@@ -129,8 +129,7 @@ async fn wait_for_ready(port: u16, log_path: &Path) {
             }
             actix_rt::time::sleep(Duration::from_millis(50)).await;
         }
-    })
-    .await;
+    }).await;
     assert!(
         ready.is_ok(),
         "rustfs storage did not become ready: {last_response}\n--- rustfs output ---\n{}",
@@ -144,7 +143,7 @@ async fn wait_for_ready(port: u16, log_path: &Path) {
 /// `object_store`'s default and the only style rustfs serves unless `--server-domains` is set.
 #[expect(
     clippy::single_call_fn,
-    reason = "names the env contract under test; kept separate for readability"
+    reason = "names the env contract under test; kept separate for readability",
 )]
 fn aws_env(port: u16) -> Vec<(&'static str, Option<String>)> {
     vec![
@@ -175,7 +174,7 @@ fn aws_env(port: u16) -> Vec<(&'static str, Option<String>)> {
 #[test_log::test(actix_rt::test)]
 #[cfg_attr(
     windows,
-    ignore = "rustfs beta.12 cannot init storage on Windows (ERROR_SHARING_VIOLATION) -- see above"
+    ignore = "rustfs beta.12 cannot init storage on Windows (ERROR_SHARING_VIOLATION) -- see above",
 )]
 async fn round_trips_put_and_get_through_the_s3_backend() {
     let volume = tempfile::tempdir().unwrap();
@@ -196,8 +195,7 @@ async fn round_trips_put_and_get_through_the_s3_backend() {
             App::new()
                 .app_data(web::Data::new(registry_with_agent(AGENT)))
                 .configure(|cfg| configure::<()>(cfg, &config)),
-        )
-        .await;
+        ).await;
 
         let put = actix_test::TestRequest::put()
             .uri(&format!("/storage/{AGENT}/{FILENAME}"))
@@ -216,8 +214,7 @@ async fn round_trips_put_and_get_through_the_s3_backend() {
         let body = actix_test::read_body(get_resp).await;
 
         (put_status, put_body, get_status, body)
-    })
-    .await;
+    }).await;
 
     rustfs.shutdown();
 

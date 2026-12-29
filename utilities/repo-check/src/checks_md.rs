@@ -31,7 +31,7 @@ fn git(args: &[&str]) -> Result<String, Error> {
 /// Whether the commit that last changed the document already held the generator as it is now.
 #[expect(
     clippy::single_call_fn,
-    reason = "one of the two ways the document is current; kept apart from the other"
+    reason = "one of the two ways the document is current; kept apart from the other",
 )]
 fn committed_since() -> Result<bool, Error> {
     let document = git(&["log", "-1", "--format=%H", "--", DOCUMENT])?;
@@ -43,7 +43,7 @@ fn committed_since() -> Result<bool, Error> {
 /// The UTC date the generator last changed: its commit's, or its file's when it has uncommitted changes.
 #[expect(
     clippy::single_call_fn,
-    reason = "a named step of the check; kept separate for readability"
+    reason = "a named step of the check; kept separate for readability",
 )]
 fn generator_date(edited: bool) -> Result<Date, Error> {
     let changed = if edited {
@@ -60,7 +60,7 @@ fn generator_date(edited: bool) -> Result<Date, Error> {
 #[expect(
     clippy::print_stdout,
     clippy::single_call_fn,
-    reason = "one check of the repo-check CLI, called once by main; its findings on stdout are the tool's output"
+    reason = "one check of the repo-check CLI, called once by main; its findings on stdout are the tool's output",
 )]
 pub(crate) fn run(allow_shallow: bool) -> Result<usize, Error> {
     let is_edited = |path: &str| Ok::<_, Error>(!git(&["status", "--porcelain", "--", path])?.is_empty());

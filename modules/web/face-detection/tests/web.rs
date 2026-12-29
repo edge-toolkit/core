@@ -5,7 +5,7 @@
 #![expect(
     clippy::future_not_send,
     clippy::single_call_fn,
-    reason = "#[wasm_bindgen_test] calls each test once from its generated wrapper; browser futures are !Send"
+    reason = "#[wasm_bindgen_test] calls each test once from its generated wrapper; browser futures are !Send",
 )]
 
 use et_ws_face_detection::{VideoCapture, init, is_running, run, start, stop};

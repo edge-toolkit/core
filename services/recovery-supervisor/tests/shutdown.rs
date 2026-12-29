@@ -20,7 +20,7 @@ use tokio_tungstenite::tungstenite::Message;
 /// With no kubeconfig and no kubectl on its PATH, every observation is unknown.
 #[expect(
     clippy::single_call_fn,
-    reason = "keep subprocess setup separate from shutdown assertions"
+    reason = "keep subprocess setup separate from shutdown assertions",
 )]
 fn launch(config: &Config, empty: &Path) -> Child {
     Command::new(env!("CARGO_BIN_EXE_et-recovery-supervisor"))
@@ -41,7 +41,7 @@ fn launch(config: &Config, empty: &Path) -> Child {
 /// Wait for the first completed poll so later evidence cannot be saved by a scheduled cycle.
 #[expect(
     clippy::single_call_fn,
-    reason = "isolate the bounded startup wait from the termination test"
+    reason = "isolate the bounded startup wait from the termination test",
 )]
 async fn wait_for_initial_poll(config: &Config, child: &mut Child) {
     tokio::time::timeout(Duration::from_secs(20), async {
@@ -60,7 +60,7 @@ async fn wait_for_initial_poll(config: &Config, child: &mut Child) {
 /// Require the child to process a replay after the valid checkpoint, rather than relying on queue admission alone.
 #[expect(
     clippy::single_call_fn,
-    reason = "log synchronization proves evidence was applied before signaling"
+    reason = "log synchronization proves evidence was applied before signaling",
 )]
 async fn wait_for_replay_rejection(child: &mut Child) {
     let stdout = child.stdout.take().unwrap();

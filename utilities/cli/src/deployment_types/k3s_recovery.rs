@@ -66,7 +66,7 @@ pub(super) fn documents(cluster: &ClusterInput, namespace: &str) -> Result<Vec<S
 /// Grant access only to named workloads, with mutation reserved for controller-assisted mode.
 #[expect(
     clippy::single_call_fn,
-    reason = "keep the least-privilege authorization definition explicit"
+    reason = "keep the least-privilege authorization definition explicit",
 )]
 fn role(settings: &RecoverySettings, namespace: &str) -> Role {
     let verbs = if settings.mode == Mode::ControllerAssisted {
@@ -105,7 +105,7 @@ fn role(settings: &RecoverySettings, namespace: &str) -> Role {
 /// Bind the scoped role to this supervisor's service account.
 #[expect(
     clippy::single_call_fn,
-    reason = "separate role binding from configuration and deployment generation"
+    reason = "separate role binding from configuration and deployment generation",
 )]
 fn binding(namespace: &str) -> RoleBinding {
     RoleBinding {
@@ -169,7 +169,7 @@ fn supervisor_deployment(
 /// Allow registration and a full bounded cycle before liveness checks can restart a starting supervisor.
 #[expect(
     clippy::single_call_fn,
-    reason = "probe construction is a distinct deployment-hardening step"
+    reason = "probe construction is a distinct deployment-hardening step",
 )]
 fn health_probes(config: &et_recovery_supervisor::config::Config) -> Result<(Probe, Probe), CliError> {
     let probe = Probe {

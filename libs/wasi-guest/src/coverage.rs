@@ -9,7 +9,7 @@
 /// Dump the calling guest's coverage profile to the runner's `/cov` preopen, under `profraw_name`.
 #[expect(
     unsafe_code,
-    reason = "minicov::capture_coverage is an unsafe fn; reading the counters is this function's whole purpose"
+    reason = "minicov::capture_coverage is an unsafe fn; reading the counters is this function's whole purpose",
 )]
 pub fn dump_coverage(profraw_name: &str) {
     let mut coverage = Vec::new();

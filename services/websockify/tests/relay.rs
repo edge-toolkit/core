@@ -26,7 +26,7 @@ type WsStream = WebSocketStream<MaybeTlsStream<TcpStream>>;
 /// Start the relay app bridging to `target`, on an ephemeral port; return that port once it accepts.
 #[expect(
     clippy::future_not_send,
-    reason = "test helper; the actix App factory is !Send and runs on the current-thread test runtime"
+    reason = "test helper; the actix App factory is !Send and runs on the current-thread test runtime",
 )]
 async fn start_relay(target: SocketAddr) -> u16 {
     let server = HttpServer::new(move || App::new().configure(|cfg| et_websockify_service::configure(cfg, target)))
@@ -127,8 +127,7 @@ async fn recv_bytes(ws: &mut WsStream, want: usize) -> Vec<u8> {
                 Some(Err(err)) => panic!("websocket error: {err}"),
             }
         }
-    })
-    .await;
+    }).await;
     collected.unwrap();
     acc
 }

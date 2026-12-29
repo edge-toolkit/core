@@ -62,7 +62,7 @@ fn scheduled_container(cluster_name: &str, runner: &str) -> String {
 /// The [`HUB_IMAGE_BUILD`] service, building the hub from `context`.
 #[expect(
     clippy::single_call_fn,
-    reason = "the hub-build step of generate_docker_compose_deployment"
+    reason = "the hub-build step of generate_docker_compose_deployment",
 )]
 fn hub_build_service(context: String) -> ComposeService {
     ComposeService {
@@ -95,7 +95,7 @@ fn healthy(service: &str) -> (String, ComposeDependsOnCondition) {
 /// exists.
 #[expect(
     clippy::single_call_fn,
-    reason = "the healthcheck step of generate_docker_compose_deployment"
+    reason = "the healthcheck step of generate_docker_compose_deployment",
 )]
 fn hub_healthcheck() -> ComposeHealthcheck {
     curl_healthcheck(&format!("{}/health", hub_http_base()))
@@ -123,7 +123,7 @@ fn healthcheck(test: &[&str]) -> ComposeHealthcheck {
 /// modules never are: they come from their releases, read with the token the secret carries.
 #[expect(
     clippy::single_call_fn,
-    reason = "the scenario-image step of generate_docker_compose_deployment"
+    reason = "the scenario-image step of generate_docker_compose_deployment",
 )]
 fn scenario_hub_service(
     cluster: &ClusterInput,
@@ -206,7 +206,7 @@ fn scenario_hub_service(
 /// healthcheck reads it and NATS has no setting that binds that listener apart from the client one.
 #[expect(
     clippy::single_call_fn,
-    reason = "the shared-services step of generate_docker_compose_deployment"
+    reason = "the shared-services step of generate_docker_compose_deployment",
 )]
 fn shared_services(cluster: &ClusterInput, profiles: &[String]) -> [(String, ComposeService); 2] {
     let backplane = ComposeService {
@@ -256,7 +256,7 @@ fn shared_services(cluster: &ClusterInput, profiles: &[String]) -> [(String, Com
 /// The image ships no `curl`, so the request is written by hand and sent with its `nc`, and the status line read back.
 #[expect(
     clippy::single_call_fn,
-    reason = "the NATS step of shared_services, separate to keep the request out of the literal"
+    reason = "the NATS step of shared_services, separate to keep the request out of the literal",
 )]
 fn backplane_healthcheck() -> ComposeHealthcheck {
     let probe = format!(
@@ -272,7 +272,7 @@ fn backplane_healthcheck() -> ComposeHealthcheck {
 /// published scenario's Dockerfile names the released image itself.
 #[expect(
     clippy::single_call_fn,
-    reason = "the hub step of generate_docker_compose_deployment"
+    reason = "the hub step of generate_docker_compose_deployment",
 )]
 fn hub_services(
     cluster: &ClusterInput,
@@ -523,10 +523,9 @@ fn openobserve_service() -> ComposeService {
         // Bound to loopback, not every interface. A collector published on 0.0.0.0 would hand its root login to anyone
         // who can reach the host and read the scenario's generated env file. Nothing outside the developer's machine
         // needs to talk to it: the ws-server exports to 127.0.0.1:5080 and the UI is opened locally.
-        ports: vec![format!(
-            "127.0.0.1:{port}:{port}",
-            port = Services::OtlpCollector.port(),
-        )],
+        ports: vec![
+            format!("127.0.0.1:{port}:{port}", port = Services::OtlpCollector.port(),),
+        ],
         // The scenario's own file is the only one, and it carries only the credential. Per-scenario credentials mean
         // two stacks running side by side cannot authenticate against each other's collector.
         env_file: vec![SECRETS_ENV_FILE.to_string()],
@@ -548,7 +547,7 @@ fn openobserve_service() -> ComposeService {
 /// writes too.
 #[expect(
     clippy::single_call_fn,
-    reason = "distinct step of the hub service; separate so the root's two spellings are not inlined mid-literal"
+    reason = "distinct step of the hub service; separate so the root's two spellings are not inlined mid-literal",
 )]
 fn hub_environment(
     module_paths: &[String],
@@ -706,8 +705,7 @@ impl Serialize for ComposeBuild {
             context,
             dockerfile,
             secrets: &self.secrets,
-        }
-        .serialize(serializer)
+        }.serialize(serializer)
     }
 }
 
@@ -731,7 +729,7 @@ struct ComposeDependsOnCondition {
 /// Whether `value` is set, which leaves a field that only ever says `false` out of the file.
 #[expect(
     clippy::trivially_copy_pass_by_ref,
-    reason = "serde's skip_serializing_if passes the field by reference"
+    reason = "serde's skip_serializing_if passes the field by reference",
 )]
 const fn is_true(value: &bool) -> bool {
     *value

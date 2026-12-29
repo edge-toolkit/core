@@ -54,7 +54,7 @@ const CONFIRM_TIMEOUT: Duration = Duration::from_secs(10);
 #[derive(Clone, Debug, Default)]
 #[expect(
     clippy::exhaustive_enums,
-    reason = "the hub routes on each mode; a new one must make it say how"
+    reason = "the hub routes on each mode; a new one must make it say how",
 )]
 pub enum Backplane {
     /// Also what an app that never joined a backplane -- any embedding that predates them -- runs as.
@@ -87,7 +87,7 @@ impl Backplane {
 #[derive(Clone, Debug, Eq, PartialEq)]
 #[expect(
     clippy::exhaustive_enums,
-    reason = "the hub routes on each placement; a new one must make it say how"
+    reason = "the hub routes on each placement; a new one must make it say how",
 )]
 pub enum Presence {
     /// No hub has ever registered it.
@@ -102,7 +102,7 @@ pub enum Presence {
 #[derive(Clone, Debug, Eq, PartialEq)]
 #[expect(
     clippy::exhaustive_enums,
-    reason = "mirrors the two websocket data frame types, which are fixed"
+    reason = "mirrors the two websocket data frame types, which are fixed",
 )]
 pub enum Frame {
     Text(String),
@@ -137,7 +137,7 @@ impl Frame {
 #[derive(Clone, Debug, Eq, PartialEq)]
 #[expect(
     clippy::exhaustive_enums,
-    reason = "the hub delivers each kind; a new one must make it say how"
+    reason = "the hub delivers each kind; a new one must make it say how",
 )]
 pub enum Inbound {
     /// For the one local agent `to_agent_id`.
@@ -151,7 +151,7 @@ pub enum Inbound {
 impl Inbound {
     #[expect(
         clippy::single_call_fn,
-        reason = "the decoder for one subscription; named beside its broadcast twin"
+        reason = "the decoder for one subscription; named beside its broadcast twin",
     )]
     fn decode_direct(message: &Message) -> Result<Self, BackplaneError> {
         Ok(Self::Direct {
@@ -162,7 +162,7 @@ impl Inbound {
 
     #[expect(
         clippy::single_call_fn,
-        reason = "the decoder for one subscription; named beside its direct twin"
+        reason = "the decoder for one subscription; named beside its direct twin",
     )]
     fn decode_broadcast(message: &Message) -> Result<Self, BackplaneError> {
         Ok(Self::Broadcast {
@@ -173,7 +173,7 @@ impl Inbound {
 
     #[expect(
         clippy::single_call_fn,
-        reason = "the decoder for the blocklist watch; named beside the frame decoders"
+        reason = "the decoder for the blocklist watch; named beside the frame decoders",
     )]
     fn decode_blocked(entry: Result<kv::Entry, kv::WatcherError>) -> Result<Self, BackplaneError> {
         let entry = entry.map_nats_err("watch the blocklist")?;
@@ -400,14 +400,15 @@ impl NatsBackplane {
             .try_collect()
             .await
             .map_nats_err("read the blocklist")?;
-        Ok(keys
-            .iter()
-            .filter_map(|encoded| {
-                blocked_ip(encoded)
-                    .inspect_err(|error| warn!("Skipping blocklist key {encoded:?}: {error}"))
-                    .ok()
-            })
-            .collect())
+        Ok(
+            keys.iter()
+                .filter_map(|encoded| {
+                    blocked_ip(encoded)
+                        .inspect_err(|error| warn!("Skipping blocklist key {encoded:?}: {error}"))
+                        .ok()
+                })
+                .collect(),
+        )
     }
 
     /// Put `message` in `to_agent_id`'s mailbox, replacing an earlier one from the same sender if `retention` says to.
@@ -420,8 +421,7 @@ impl NatsBackplane {
         self.modify_mailbox(&key(to_agent_id), |mailbox| {
             let _previous = mailbox.insert(retention.key(&message), message.clone());
             Ok(())
-        })
-        .await
+        }).await
     }
 
     /// Everything waiting in `agent_id`'s mailbox, oldest message id first.
@@ -443,8 +443,7 @@ impl NatsBackplane {
                 .ok_or_else(|| BackplaneError::NoPendingMessage(message_id.to_owned()))?;
             let _acknowledged = mailbox.remove(&key);
             Ok(sender)
-        })
-        .await
+        }).await
     }
 
     /// Drop every message `from_agent_id` sent from every mailbox, returning how many were dropped.

@@ -23,7 +23,7 @@ per-agent storage, and the admin routes that block client addresses and evict ag
 anonymous S3-compatible interface, addressed path-style as /storage/{agent_id}/{filename} (bucket = agent_id,
 key = filename), they answer PUT/GET/HEAD with an ETag, so a standard S3 client can read and write objects without
 credentials. A client address the hub has blocked is refused by them with 403. The admin routes take the hub's
-WS_ADMIN_TOKEN as a bearer token."
+WS_ADMIN_TOKEN as a bearer token.",
     ),
     servers(
         (url = "http://localhost:8080", description = "Default ws-server bind address")
@@ -43,9 +43,9 @@ WS_ADMIN_TOKEN as a bearer token."
         et_path::Filename,
         et_ws_service::health::HealthResponse,
         et_ws_server::routes::BuildInfo,
-        et_ws_service::admin::EvictedAgent
+        et_ws_service::admin::EvictedAgent,
     )),
-    modifiers(&AdminTokenScheme)
+    modifiers(&AdminTokenScheme),
 )]
 struct ApiDoc;
 
@@ -70,7 +70,7 @@ impl utoipa::Modify for AdminTokenScheme {
 /// downgrade those before serializing.
 #[expect(
     clippy::unwrap_used,
-    reason = "all conversions are between serde-derived types; the only way these expect calls fire is a serde_json bug"
+    reason = "all conversions are between serde-derived types; the only way these expect calls fire is a serde_json bug",
 )]
 fn build_spec() -> openapiv3::OpenAPI {
     let mut doc = ApiDoc::openapi();
@@ -86,7 +86,7 @@ fn build_spec() -> openapiv3::OpenAPI {
 #[must_use]
 #[expect(
     clippy::unwrap_used,
-    reason = "openapiv3::OpenAPI is serde-derived and round-trips through serde_yaml unconditionally"
+    reason = "openapiv3::OpenAPI is serde-derived and round-trips through serde_yaml unconditionally",
 )]
 pub fn render_yaml() -> String {
     serde_yaml::to_string(&build_spec()).unwrap()
@@ -98,7 +98,7 @@ pub fn render_yaml() -> String {
 #[must_use]
 #[expect(
     clippy::unwrap_used,
-    reason = "openapiv3::OpenAPI is serde-derived and round-trips through serde_json unconditionally"
+    reason = "openapiv3::OpenAPI is serde-derived and round-trips through serde_json unconditionally",
 )]
 pub fn render_json() -> String {
     serde_json::to_string_pretty(&build_spec()).unwrap()
@@ -118,7 +118,7 @@ pub fn render_json() -> String {
 #[expect(
     clippy::unwrap_in_result,
     clippy::unwrap_used,
-    reason = "progenitor's emit feeds straight into syn::parse2; a parse failure means progenitor produced invalid Rust"
+    reason = "progenitor's emit feeds straight into syn::parse2; a parse failure means progenitor produced invalid Rust",
 )]
 pub fn render_rust_client() -> Result<String, Error> {
     let spec = build_spec();
@@ -191,7 +191,7 @@ pub fn render_rust_client() -> Result<String, Error> {
 #[expect(
     clippy::unwrap_in_result,
     clippy::unwrap_used,
-    reason = "progenitor's emit feeds straight into syn::parse2; a parse failure means progenitor produced invalid Rust"
+    reason = "progenitor's emit feeds straight into syn::parse2; a parse failure means progenitor produced invalid Rust",
 )]
 pub fn render_rust_mock() -> Result<String, Error> {
     let spec = build_spec();
@@ -219,7 +219,7 @@ pub fn render_rust_mock() -> Result<String, Error> {
 /// otherwise fail every request with "Communication Error: builder error" before any fetch leaves the wasm.
 #[expect(
     clippy::single_call_fn,
-    reason = "post-process step kept separate for readability; the named function documents intent"
+    reason = "post-process step kept separate for readability; the named function documents intent",
 )]
 fn inject_wasm_baseurl_fallback(body: &str) -> String {
     // Anchor on progenitor's exact emitted prologue for `Client::new` so a mismatch (e.g. upstream changing the cfg
@@ -253,7 +253,7 @@ fn inject_wasm_baseurl_fallback(body: &str) -> String {
 /// retains progenitor's default execution because the native policy uses Tokio time.
 #[expect(
     clippy::single_call_fn,
-    reason = "post-process step kept separate for readability; the named function documents intent"
+    reason = "post-process step kept separate for readability; the named function documents intent",
 )]
 fn inject_retry_exec(body: &str) -> String {
     // progenitor emits an empty `impl ClientHooks` that takes the trait defaults; we swap it for one carrying a custom

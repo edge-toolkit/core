@@ -13,7 +13,7 @@ pub fn executable_name() -> String {
 #[must_use]
 #[expect(
     clippy::unwrap_used,
-    reason = "argv[0] and file_stem are guaranteed under a std environment"
+    reason = "argv[0] and file_stem are guaranteed under a std environment",
 )]
 pub fn executable_name_inner(args: &[String]) -> String {
     let path = args.first().unwrap();

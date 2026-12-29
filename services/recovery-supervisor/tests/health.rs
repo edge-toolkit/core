@@ -301,7 +301,7 @@ async fn graceful_and_abrupt_hub_loss_invalidate_health_even_with_a_fresh_heartb
 /// Verify owner shutdown and probe failure after one chosen hub-disconnection mode.
 #[expect(
     clippy::single_call_fn,
-    reason = "one transport-failure fixture exercises both connection shutdown modes"
+    reason = "one transport-failure fixture exercises both connection shutdown modes",
 )]
 async fn assert_transport_failure(graceful: bool) {
     let directory = tempfile::tempdir().unwrap();

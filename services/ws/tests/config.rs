@@ -4,7 +4,7 @@
 #![cfg(test)]
 #![expect(
     clippy::decimal_literal_representation,
-    reason = "test code: byte sizes read clearer as decimal MiB math than hex"
+    reason = "test code: byte sizes read clearer as decimal MiB math than hex",
 )]
 
 use et_test_helpers::temp_env;

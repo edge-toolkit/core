@@ -7,7 +7,7 @@
 
 #![expect(
     clippy::single_call_fn,
-    reason = "each step of driving the sockets, the handshake, the two directions and the response, is named apart"
+    reason = "each step of driving the sockets, the handshake, the two directions and the response, is named apart",
 )]
 
 #[cfg(not(feature = "std"))]
@@ -86,7 +86,10 @@ enum Request {
     /// Close the websocket.
     Close,
     /// Read `key` in `bucket` from the hub's storage.
-    Load { bucket: String, key: String },
+    Load {
+        bucket: String,
+        key: String,
+    },
     /// Write `value` under `key` in `bucket` to the hub's storage.
     Store {
         bucket: String,
@@ -577,6 +580,5 @@ where
             return Poll::Ready(Won::First(output));
         }
         second.as_mut().poll(context).map(Won::Second)
-    })
-    .await
+    }).await
 }

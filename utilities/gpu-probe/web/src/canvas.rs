@@ -4,7 +4,7 @@
 //! fingerprint whose reads disagree is withheld, with the reason, rather than given as a signature.
 #![expect(
     clippy::single_call_fn,
-    reason = "each step of drawing and reading a canvas is a named function"
+    reason = "each step of drawing and reading a canvas is a named function",
 )]
 
 use core::f64::consts::TAU;
@@ -286,10 +286,12 @@ fn decode_png(png: &[u8]) -> Result<Vec<u8>, CanvasError> {
         png::ColorType::Rgba => Ok(bytes.to_vec()),
         png::ColorType::Rgb => {
             let (pixels, _rest) = bytes.as_chunks::<3>();
-            Ok(pixels
-                .iter()
-                .flat_map(|&[red, green, blue]| [red, green, blue, u8::MAX])
-                .collect())
+            Ok(
+                pixels
+                    .iter()
+                    .flat_map(|&[red, green, blue]| [red, green, blue, u8::MAX])
+                    .collect(),
+            )
         }
         png::ColorType::Grayscale | png::ColorType::Indexed | png::ColorType::GrayscaleAlpha => Err(CanvasError::Png),
     }
@@ -507,7 +509,7 @@ fn set_font(context: &CanvasRenderingContext2d, font: &str) -> Result<(), Canvas
 /// The MD5 of `bytes`, as 32 lowercase hex digits.
 #[expect(
     clippy::big_endian_bytes,
-    reason = "an MD5 digest is written out first byte first, which is big-endian"
+    reason = "an MD5 digest is written out first byte first, which is big-endian",
 )]
 fn md5_hex(bytes: &[u8]) -> String {
     let digest: [u8; 16] = Md5::digest(bytes).into();

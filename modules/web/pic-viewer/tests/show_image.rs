@@ -10,7 +10,7 @@
 #![expect(
     clippy::future_not_send,
     clippy::single_call_fn,
-    reason = "#[wasm_bindgen_test] calls each test once from its generated wrapper; browser futures are !Send"
+    reason = "#[wasm_bindgen_test] calls each test once from its generated wrapper; browser futures are !Send",
 )]
 
 use et_ws_pic_viewer::{is_running, run, show_image, stop};
@@ -214,7 +214,7 @@ async fn missing_or_wrong_canvas_returns_a_specific_error() {
 /// Read the big-endian `u32` that the PNG header carries at byte `offset`.
 #[expect(
     clippy::big_endian_bytes,
-    reason = "the PNG specification stores every IHDR field big-endian"
+    reason = "the PNG specification stores every IHDR field big-endian",
 )]
 const fn ihdr_u32(offset: usize) -> u32 {
     let (_, field) = FAVICON_PNG.split_at(offset);

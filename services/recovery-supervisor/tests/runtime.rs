@@ -180,7 +180,7 @@ async fn cycle_persists_budget_before_action_and_retains_failed_attempts() {
     assert_eq!(
         supervisor.incidents()[0].actions.last(),
         Some(&Action::RestartFailed {
-            error: "restart denied".into()
+            error: "restart denied".into(),
         }),
     );
     assert_eq!(
@@ -497,16 +497,15 @@ async fn a_lease_held_for_a_moment_is_waited_for() {
 async fn a_lease_held_by_another_supervisor_ends_the_start() {
     let outcome = run_with_lease_held(Duration::from_secs(3)).await;
 
-    assert!(matches!(
-        outcome,
-        Err(RecoveryError::Lease(std::fs::TryLockError::WouldBlock)),
-    ));
+    assert!(
+        matches!(outcome, Err(RecoveryError::Lease(std::fs::TryLockError::WouldBlock)),)
+    );
 }
 
 /// Leave the hub unavailable across bounded registration attempts and observe their persisted gap.
 #[expect(
     clippy::single_call_fn,
-    reason = "registration retry waiting is distinct from sequence advancement"
+    reason = "registration retry waiting is distinct from sequence advancement",
 )]
 async fn wait_for_registration_retries(config: &et_recovery_supervisor::config::Config) {
     tokio::time::timeout(Duration::from_secs(10), async {
@@ -546,7 +545,7 @@ async fn wait_for_sequence(config: &et_recovery_supervisor::config::Config, expe
 /// Complete registration and the initial poll before sending events that must be handled by the idle control loop.
 #[expect(
     clippy::single_call_fn,
-    reason = "completed-cycle waiting separates poll and idle-receive coverage"
+    reason = "completed-cycle waiting separates poll and idle-receive coverage",
 )]
 async fn wait_for_completed_cycle(config: &et_recovery_supervisor::config::Config) {
     tokio::time::timeout(Duration::from_secs(5), async {
@@ -639,7 +638,7 @@ async fn service_consumes_lifecycle_evidence_and_excludes_a_second_budget_owner(
 /// Require evidence queued during the blocked observation to appear in the first persisted cycle.
 #[expect(
     clippy::single_call_fn,
-    reason = "bounded report waiting is separate from transport and ownership assertions"
+    reason = "bounded report waiting is separate from transport and ownership assertions",
 )]
 async fn wait_for_checkpoint(config: &et_recovery_supervisor::config::Config) {
     tokio::time::timeout(Duration::from_secs(5), async {

@@ -8,7 +8,7 @@
     clippy::future_not_send,
     clippy::single_call_fn,
     clippy::unwrap_used,
-    reason = "embassy's thread-mode executor runs every task on the one core; each is spawned once, or bring-up panics"
+    reason = "embassy's thread-mode executor runs every task on the one core; each is spawned once, or bring-up panics",
 )]
 
 use cyw43::JoinOptions;
@@ -60,7 +60,7 @@ async fn net_task(mut runner: embassy_net::Runner<'static, cyw43::NetDriver<'sta
 async fn main(spawner: Spawner) {
     #[expect(
         unsafe_code,
-        reason = "handing the allocator its memory is unsafe by nature: nothing else may own that memory"
+        reason = "handing the allocator its memory is unsafe by nature: nothing else may own that memory",
     )]
     // SAFETY: this runs once, first, before anything allocates, and `init!` declares the memory it hands over.
     #[cfg(not(feature = "pico-plus2w"))]
@@ -81,7 +81,7 @@ async fn main(spawner: Spawner) {
         let psram = Psram::new(QmiCs1::new(peripherals.QMI_CS1, peripherals.PIN_47), config).unwrap();
         #[expect(
             unsafe_code,
-            reason = "handing the allocator its memory is unsafe by nature: nothing else may own that memory"
+            reason = "handing the allocator its memory is unsafe by nature: nothing else may own that memory",
         )]
         // SAFETY: nothing has allocated yet, and the PSRAM window is mapped and belongs to nothing else.
         unsafe {

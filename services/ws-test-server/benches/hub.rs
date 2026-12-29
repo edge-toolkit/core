@@ -14,7 +14,7 @@
     clippy::panic,
     clippy::single_call_fn,
     clippy::unwrap_used,
-    reason = "criterion calls each helper once; a bench has no caller to take an error, so a failure stops the run"
+    reason = "criterion calls each helper once; a bench has no caller to take an error, so a failure stops the run",
 )]
 
 use std::cell::{OnceCell, RefCell};
@@ -257,8 +257,7 @@ impl Fleet {
 async fn alive(probe: &mut Socket) {
     let request = serde_json::to_string(&ClientMessage::Alive {
         timestamp: String::from("bench"),
-    })
-    .unwrap();
+    }).unwrap();
     probe.send(Message::text(request)).await.unwrap();
     loop {
         match probe.next().await {

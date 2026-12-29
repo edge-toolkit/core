@@ -30,7 +30,7 @@ pub fn ignore<T>(_value: T) {}
 #[wasm_bindgen]
 #[expect(
     unsafe_code,
-    reason = "minicov::capture_coverage is unsafe; the browser wasm module is single-threaded"
+    reason = "minicov::capture_coverage is unsafe; the browser wasm module is single-threaded",
 )]
 #[must_use]
 pub fn __et_capture_coverage() -> Vec<u8> {
@@ -56,7 +56,7 @@ pub fn get_media_devices(navigator: &web_sys::Navigator) -> Result<web_sys::Medi
 
 #[expect(
     clippy::future_not_send,
-    reason = "wasm_bindgen_futures::JsFuture is Rc-backed and never Send; runs in single-threaded browser WASM"
+    reason = "wasm_bindgen_futures::JsFuture is Rc-backed and never Send; runs in single-threaded browser WASM",
 )]
 pub async fn request_sensor_permission(target: JsValue) -> Result<String, JsValue> {
     if target.is_null() || target.is_undefined() {
@@ -71,9 +71,11 @@ pub async fn request_sensor_permission(target: JsValue) -> Result<String, JsValu
     let request_permission = request_permission.into_function("requestPermission")?;
     let promise = request_permission.call0(&target)?.into_promise("requestPermission")?;
     let result = wasm_bindgen_futures::JsFuture::from(promise).await?;
-    Ok(result
-        .as_string()
-        .unwrap_or_else(|| SENSOR_PERMISSION_GRANTED.to_string()))
+    Ok(
+        result
+            .as_string()
+            .unwrap_or_else(|| SENSOR_PERMISSION_GRANTED.to_string()),
+    )
 }
 
 /// Convert a millisecond delay into the type the browser's timer calls take.
@@ -112,7 +114,7 @@ pub fn set_timeout_ms(window: &web_sys::Window, callback: &js_sys::Function, del
 /// Resolve after `duration_ms` milliseconds via `window.setTimeout`.
 #[expect(
     clippy::future_not_send,
-    reason = "wasm_bindgen_futures::JsFuture is Rc-backed and never Send; runs in single-threaded browser WASM"
+    reason = "wasm_bindgen_futures::JsFuture is Rc-backed and never Send; runs in single-threaded browser WASM",
 )]
 pub async fn sleep_ms(duration_ms: u32) -> Result<(), JsValue> {
     let window = web_sys::window().ok_or_else(|| JsValue::from_str("No window available"))?;
@@ -126,7 +128,7 @@ pub async fn sleep_ms(duration_ms: u32) -> Result<(), JsValue> {
 /// only be asserted against a window handed in.
 #[expect(
     clippy::future_not_send,
-    reason = "wasm_bindgen_futures::JsFuture is Rc-backed and never Send; runs in single-threaded browser WASM"
+    reason = "wasm_bindgen_futures::JsFuture is Rc-backed and never Send; runs in single-threaded browser WASM",
 )]
 pub async fn sleep_ms_on(window: &web_sys::Window, duration_ms: u32) -> Result<(), JsValue> {
     let duration_ms = timer_delay(duration_ms)?;

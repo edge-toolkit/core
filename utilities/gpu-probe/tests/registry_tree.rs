@@ -105,8 +105,7 @@ fn new_through(interface: &str) -> Submission {
         r#"{{"interface": "{interface}", "label": "New", "results": {{"a": "1"}},
         "seen": {{"browser": "firefox", "os": "linux", "cpu_arch": "x86_64", "gpu": "intel", "backend": "vulkan",
         "window": "normal"}}}}"#
-    ))
-    .unwrap()
+    )).unwrap()
 }
 
 #[test]
@@ -153,8 +152,7 @@ fn the_registry_reads_as_one_document_of_its_header_then_each_file_in_name_order
         "signatures:\n",
         CANVAS.trim_start_matches("signatures:\n"),
         SPLIT.trim_start_matches("signatures:\n"),
-    ]
-    .concat();
+    ].concat();
     assert_eq!(registry.text().unwrap(), expected);
     // A header with no last newline is given one before the entries start.
     fs_err::write(dir.path().join("header.yaml"), HEADER.trim_end()).unwrap();

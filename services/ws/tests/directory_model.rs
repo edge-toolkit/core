@@ -362,7 +362,7 @@ impl DirectoryModel {
     /// Connection `session`'s socket closes: it releases the agent, withdrawing it if it was the current connection.
     #[expect(
         clippy::single_call_fn,
-        reason = "one action's step, named beside the other steps of a connection"
+        reason = "one action's step, named beside the other steps of a connection",
     )]
     fn close(state: &mut State, registry: &AgentRegistry<Session>, session: Session) {
         let Step::Idle { holds } = *state.step_mut(session) else {
@@ -405,7 +405,7 @@ impl DirectoryModel {
     /// Connection `session` asks its hub's registry whether its announcement or withdrawal goes ahead.
     #[expect(
         clippy::single_call_fn,
-        reason = "one action's step, named beside the other steps of a connection"
+        reason = "one action's step, named beside the other steps of a connection",
     )]
     fn check(state: &mut State, registry: &AgentRegistry<Session>, session: Session) {
         let Step::Checking { op, revision } = *state.step_mut(session) else {

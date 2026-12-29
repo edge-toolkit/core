@@ -90,8 +90,7 @@ fn resolves_mise_two_hop_symlink_layout() {
     symlink(
         std::path::Path::new(".mise/onnxruntime-web@1.27.0/node_modules/onnxruntime-web"),
         modules.join("onnxruntime-web"),
-    )
-    .unwrap();
+    ).unwrap();
 
     let found = find_npm_modules_path_in(install.path(), "onnxruntime-web");
     assert_eq!(found.as_deref(), Some(modules.as_path()));

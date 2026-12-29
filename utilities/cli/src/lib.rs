@@ -1,6 +1,6 @@
 #![expect(
     clippy::single_call_fn,
-    reason = "et-cli decomposes scenario generation into named pipeline stages; each invoked once for readability"
+    reason = "et-cli decomposes scenario generation into named pipeline stages; each invoked once for readability",
 )]
 
 use std::collections::{BTreeMap, BTreeSet, VecDeque};
@@ -36,9 +36,7 @@ mod templates;
 // the generators share among themselves is `pub(crate)`, so what remains below is the whole of the surface anyone could
 // depend on -- short enough to read, which is what makes an accidental addition to it visible.
 pub use self::admin::{EvictedAgent, block_ip, evict_agent};
-pub use self::deployment_types::{
-    ScenarioModules, docker_image_module_paths, scenario_module_paths, wrap_module_paths,
-};
+pub use self::deployment_types::{ScenarioModules, docker_image_module_paths, scenario_module_paths, wrap_module_paths};
 pub(crate) use self::deployment_types::{
     generate_dekit_deployment, generate_docker_compose_deployment, generate_firmware_deployment,
     generate_k3s_deployment, generate_mise_deployment, generate_process_compose_deployment, generate_scenario_image,
@@ -257,7 +255,10 @@ pub(crate) enum ModuleSource {
     /// name rather than a path because the npm backend has no single layout: a package lands under `lib/node_modules/`,
     /// `node_modules/`, or an aube virtual store keyed by a content hash, depending on backend and platform, so the
     /// directory has to be found rather than assumed.
-    MiseTool { tool: String, package: String },
+    MiseTool {
+        tool: String,
+        package: String,
+    },
     /// A module directory the scenario names in its own `module_paths:`, wherever that directory is.
     ///
     /// It belongs to whoever wrote the scenario, so there is no release of it to stage. A deployment that runs where
@@ -691,7 +692,7 @@ fn discover_verification_scenarios(verification_root: &Path) -> Result<Vec<(Path
             let path = entry.path();
             #[expect(
                 clippy::filetype_is_file,
-                reason = "scenario inputs are regular files only; dirs and symlinks are intentionally skipped"
+                reason = "scenario inputs are regular files only; dirs and symlinks are intentionally skipped",
             )]
             let is_regular_file = entry.file_type()?.is_file();
             if !is_regular_file {
@@ -1144,16 +1145,18 @@ pub(crate) fn resolve_cluster_modules(
         .iter()
         .any(|entry| module_installs_wheels(&project_root, entry));
 
-    Ok(resolved
-        .into_iter()
-        .map(|entry| {
-            if entry.docker_path == PYODIDE_DOCKER_PATH && !needs_full_pyodide {
-                external_module_entry("pyodide", "npm:pyodide", PYODIDE_DOCKER_PATH)
-            } else {
-                entry.clone()
-            }
-        })
-        .collect())
+    Ok(
+        resolved
+            .into_iter()
+            .map(|entry| {
+                if entry.docker_path == PYODIDE_DOCKER_PATH && !needs_full_pyodide {
+                    external_module_entry("pyodide", "npm:pyodide", PYODIDE_DOCKER_PATH)
+                } else {
+                    entry.clone()
+                }
+            })
+            .collect(),
+    )
 }
 
 /// Whether a module pulls a non-stdlib wheel at runtime.
@@ -1306,10 +1309,12 @@ pub(crate) fn scenario_runners(cluster: &ClusterInput) -> Result<Vec<RunnerInsta
 
 /// The runners a format starts as tasks of its own: every runner but those on a board, which its firmware runs.
 pub(crate) fn task_runners(cluster: &ClusterInput) -> Result<Vec<RunnerInstance>, CliError> {
-    Ok(scenario_runners(cluster)?
-        .into_iter()
-        .filter(|runner| placement::delivery_at(cluster, &runner.site) == Delivery::Tasks)
-        .collect())
+    Ok(
+        scenario_runners(cluster)?
+            .into_iter()
+            .filter(|runner| placement::delivery_at(cluster, &runner.site) == Delivery::Tasks)
+            .collect(),
+    )
 }
 
 /// Base HTTP URL a generated deployment reaches the hub on.
@@ -1332,7 +1337,7 @@ pub(crate) fn hub_http_base() -> String {
 /// scenario could lose its hub and only find out when the runners had nothing to talk to.
 #[expect(
     clippy::single_call_fn,
-    reason = "distinct step of resolve_cluster_runners; separate to keep that function within its complexity budget"
+    reason = "distinct step of resolve_cluster_runners; separate to keep that function within its complexity budget",
 )]
 fn runner_name(
     agent_name: &str,

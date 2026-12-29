@@ -4,7 +4,7 @@
 #[derive(Debug, thiserror::Error)]
 #[expect(
     clippy::error_impl_error,
-    reason = "one internal binary with a single error type; every check returns it, so `Error` names it plainly"
+    reason = "one internal binary with a single error type; every check returns it, so `Error` names it plainly",
 )]
 pub enum Error {
     /// Carries the count so the process exits non-zero once, after every check has had its say.

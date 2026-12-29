@@ -8,7 +8,7 @@
 #[expect(
     clippy::error_impl_error,
     clippy::exhaustive_enums,
-    reason = "internal crate (no SemVer); new variants land with their change, and crate::Error is the sole error type"
+    reason = "internal crate (no SemVer); new variants land with their change, and crate::Error is the sole error type",
 )]
 #[derive(Debug, thiserror::Error)]
 pub enum Error {

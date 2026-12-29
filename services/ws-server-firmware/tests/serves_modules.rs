@@ -121,7 +121,7 @@ impl Response {
 /// Fetch what a page loads of the module `name`, whose `package.json` came back as `package`.
 #[expect(
     clippy::single_call_fn,
-    reason = "the built-in branch of the exploration, kept apart from the walk"
+    reason = "the built-in branch of the exploration, kept apart from the walk",
 )]
 fn explore_embedded(server: &Server, name: &str, package: &Response) {
     let manifest: serde_json::Value = serde_json::from_slice(&package.body).unwrap();

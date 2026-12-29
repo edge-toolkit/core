@@ -8,14 +8,14 @@
 //! where nothing beneath WebGPU can be reached.
 #![expect(
     clippy::single_call_fn,
-    reason = "reading each API, and allocating one buffer of the walk, are named steps of their own"
+    reason = "reading each API, and allocating one buffer of the walk, are named steps of their own",
 )]
 #![cfg_attr(
     target_arch = "wasm32",
     expect(
         clippy::future_not_send,
-        reason = "a page's WebGPU objects are JavaScript's, which stay on the one thread a page has"
-    )
+        reason = "a page's WebGPU objects are JavaScript's, which stay on the one thread a page has",
+    ),
 )]
 
 use std::sync::atomic::{AtomicBool, Ordering};
@@ -142,7 +142,7 @@ pub(crate) fn api_memory(
     adapter: &wgpu::Adapter,
     #[cfg_attr(
         not(target_vendor = "apple"),
-        expect(unused_variables, reason = "only Metal is read from the device")
+        expect(unused_variables, reason = "only Metal is read from the device"),
     )]
     device: &wgpu::Device,
 ) -> Result<ApiMemory, NoApiMemory> {

@@ -66,8 +66,7 @@ async fn acknowledge(socket: &mut Socket, message_id: &str) {
     send_json(
         socket,
         &serde_json::json!({"type": "et-message-ack", "message_id": message_id}),
-    )
-    .await;
+    ).await;
 }
 
 /// The next protocol message the hub sends on `socket`, skipping control frames.
@@ -196,7 +195,7 @@ async fn wait_for_state(socket: &mut Socket, agent_id: &str, state: &AgentConnec
 /// Returns the id of the message this socket sent and the id of the one it received.
 #[expect(
     clippy::single_call_fn,
-    reason = "the per-socket read step of the load test, kept out of its body"
+    reason = "the per-socket read step of the load test, kept out of its body",
 )]
 async fn delivered_and_received(socket: &mut Socket, sender: &str) -> (String, String) {
     let (mut sent, mut received) = (None, None);
@@ -229,7 +228,7 @@ async fn delivered_and_received(socket: &mut Socket, sender: &str) -> (String, S
 /// The two message ids `socket` next hears acknowledged: its own ack confirmed, and the receipt for what it sent.
 #[expect(
     clippy::single_call_fn,
-    reason = "the per-socket ack step of the load test, kept out of its body"
+    reason = "the per-socket ack step of the load test, kept out of its body",
 )]
 async fn two_acknowledged(socket: &mut Socket) -> BTreeSet<String> {
     let mut acknowledged = BTreeSet::new();
@@ -270,8 +269,7 @@ async fn a_connection_holding_an_agent_id_cannot_take_another() {
     send_json(
         &mut alice,
         &serde_json::json!({"type": "et-connect", "agent_id": "agent-other"}),
-    )
-    .await;
+    ).await;
     assert_eq!(
         next_invalid(&mut alice).await,
         "a connection holds one agent id; connect as another agent on a connection of its own",

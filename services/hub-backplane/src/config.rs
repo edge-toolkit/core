@@ -66,7 +66,7 @@ pub(crate) fn redact_userinfo(urls: &str) -> String {
 /// One URL with its userinfo, if it has any, shown as `***`; a value with no scheme is read as starting at its host.
 #[expect(
     clippy::single_call_fn,
-    reason = "the per-URL step of redact_userinfo, mapped over a comma-separated list"
+    reason = "the per-URL step of redact_userinfo, mapped over a comma-separated list",
 )]
 fn redact_one(url: &str) -> String {
     let (scheme, rest) = url.split_once("://").unwrap_or(("", url));

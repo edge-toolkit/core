@@ -24,7 +24,7 @@
 #![expect(
     clippy::needless_collect,
     clippy::uninlined_format_args,
-    reason = "test code: assertion-helper format/collect idioms"
+    reason = "test code: assertion-helper format/collect idioms",
 )]
 
 use std::collections::HashSet;
@@ -43,7 +43,7 @@ use tokio::runtime::Runtime;
 #[cfg_attr(windows, ignore = "pkg/package.json 404 on Windows -- see comment above")]
 #[expect(
     clippy::too_many_lines,
-    reason = "one end-to-end scenario: build, start collector, run, then match trace ids"
+    reason = "one end-to-end scenario: build, start collector, run, then match trace ids",
 )]
 fn rust_trace_ids_propagate_between_runner_and_server() {
     // wasi-data1 lives in the rust env; without it, build-ws-wasi-data1-module

@@ -5,7 +5,7 @@
 //! the day, every driver setting in force, and where the run that measured it is on record.
 #![expect(
     clippy::single_call_fn,
-    reason = "each source of a machine's fields is a named function, read in one place"
+    reason = "each source of a machine's fields is a named function, read in one place",
 )]
 
 use std::collections::BTreeMap;
@@ -202,10 +202,12 @@ pub fn is_own_address(address: IpAddr) -> Result<bool, MachineError> {
     if address.is_loopback() {
         return Ok(true);
     }
-    Ok(Networks::new_with_refreshed_list()?
-        .values()
-        .flat_map(sysinfo::NetworkData::ip_networks)
-        .any(|network| network.addr == address))
+    Ok(
+        Networks::new_with_refreshed_list()?
+            .values()
+            .flat_map(sysinfo::NetworkData::ip_networks)
+            .any(|network| network.addr == address),
+    )
 }
 
 /// This machine's make and model as its system names it, or empty where it names none, read once.

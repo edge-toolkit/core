@@ -37,7 +37,7 @@ impl Port {
     /// Open the port `device` names, at `baud_rate` when it is a device.
     #[expect(
         clippy::single_call_fn,
-        reason = "the blocking half of `open`, run on the blocking pool"
+        reason = "the blocking half of `open`, run on the blocking pool",
     )]
     fn open(device: &str, baud_rate: u32) -> Result<Self, SerialError> {
         Ok(match device.strip_prefix(TCP_PREFIX) {
@@ -123,7 +123,7 @@ impl HostPort for HostState {
 
     #[expect(
         clippy::unused_async_trait_impl,
-        reason = "the generated HostPort trait declares every method async; the impl cannot drop it"
+        reason = "the generated HostPort trait declares every method async; the impl cannot drop it",
     )]
     async fn drop(&mut self, rep: Resource<Port>) -> wasmtime::Result<()> {
         let _closed: Port = self.resource_table.delete(rep)?;

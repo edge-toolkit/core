@@ -60,7 +60,7 @@ pub async fn start_backplane(
 /// Say, at startup, when the broker cannot carry a frame as large as this hub accepts.
 #[expect(
     clippy::single_call_fn,
-    reason = "the startup check of start_backplane, kept out of its body"
+    reason = "the startup check of start_backplane, kept out of its body",
 )]
 fn warn_if_broker_payload_too_small(max_payload: usize, max_frame_size: usize) {
     if max_payload < max_frame_size {
@@ -90,7 +90,7 @@ async fn deliver_until_stopped(
 /// Hand one frame from another hub to the local agents it is for.
 #[expect(
     clippy::single_call_fn,
-    reason = "the per-frame step of the delivery loop, kept out of the select!"
+    reason = "the per-frame step of the delivery loop, kept out of the select!",
 )]
 fn deliver_inbound(registry: &WsAgentRegistry, inbound: Inbound) {
     match inbound {

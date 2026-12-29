@@ -82,7 +82,7 @@ impl Sample {
     #[must_use]
     #[expect(
         clippy::float_arithmetic,
-        reason = "degrees are a float for whoever reads them; the protocol's angles are fixed-point"
+        reason = "degrees are a float for whoever reads them; the protocol's angles are fixed-point",
     )]
     pub fn degrees(self) -> f64 {
         f64::from(self.angle) / 64.0
@@ -198,7 +198,7 @@ impl Scan {
     #[must_use]
     #[expect(
         clippy::float_arithmetic,
-        reason = "hertz are a float for whoever reads them; the protocol's frequency is fixed-point"
+        reason = "hertz are a float for whoever reads them; the protocol's frequency is fixed-point",
     )]
     pub fn frequency_hz(&self) -> f64 {
         f64::from(self.frequency_dhz) / 10.0
@@ -387,7 +387,7 @@ pub fn parse(bytes: &[u8]) -> Parse {
 /// The samples `chunks` encode, spaced evenly in angle from `first` to `last`.
 #[expect(
     clippy::single_call_fn,
-    reason = "the sample decoding of a packet, kept apart from its framing"
+    reason = "the sample decoding of a packet, kept apart from its framing",
 )]
 fn spread(first: u16, last: u16, chunks: &[[u8; SAMPLE_LEN]]) -> Vec<Sample> {
     let turn = u32::from(FULL_TURN);

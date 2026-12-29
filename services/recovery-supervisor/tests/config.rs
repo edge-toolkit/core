@@ -19,15 +19,13 @@ fn dependency_cycles_are_rejected_without_rejecting_shared_dependencies() {
     settings.resilience.dependencies = [
         ("example-worker".into(), vec!["second-worker".into()]),
         ("second-worker".into(), vec!["example-worker".into()]),
-    ]
-    .into();
+    ].into();
     let error = settings.validate().unwrap_err();
     assert!(error.to_string().contains("cycle"));
     settings.resilience.dependencies = [
         ("example-worker".into(), vec!["second-worker".into(), "storage".into()]),
         ("second-worker".into(), vec!["storage".into()]),
-    ]
-    .into();
+    ].into();
     settings.validate().unwrap();
 }
 

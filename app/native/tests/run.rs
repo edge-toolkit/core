@@ -83,11 +83,9 @@ fn a_core_module_on_a_thread_of_its_own_logs_to_its_run() {
             .enable_all()
             .build()
             .unwrap()
-            .block_on(et_ws_test_server::math1::drive_math1_exchange(
-                &ws_url,
-                &storage,
-                Duration::from_secs(90),
-            ))
+            .block_on(
+                et_ws_test_server::math1::drive_math1_exchange(&ws_url, &storage, Duration::from_secs(90)),
+            )
     });
 
     run(&server.ws_url, &served("et-ws-core-math1"), "", &sink, &Stop::default()).unwrap();
@@ -113,8 +111,7 @@ fn a_module_runs_as_the_agent_it_is_given() {
         "app-tab-agent",
         &sink,
         &Stop::default(),
-    )
-    .unwrap();
+    ).unwrap();
 
     // wasi-data1 stores its file in its own agent's bucket.
     assert!(
@@ -149,8 +146,7 @@ fn a_twin_trains_on_what_a_sender_run_beside_it_sends() {
         "sender-agent",
         &sender_sink,
         &Stop::default(),
-    )
-    .unwrap();
+    ).unwrap();
     twin.join().unwrap().unwrap();
 
     // Each run's log reaches its own sink and no other.
@@ -405,7 +401,7 @@ fn take(text: *mut c_char) -> String {
 
 #[expect(
     clippy::single_call_fn,
-    reason = "a callback handed to the bridge, which calls it once a line"
+    reason = "a callback handed to the bridge, which calls it once a line",
 )]
 extern "C" fn on_line(stream: u8, line: *mut c_char) {
     let line = take(line);
@@ -414,7 +410,7 @@ extern "C" fn on_line(stream: u8, line: *mut c_char) {
 
 #[expect(
     clippy::single_call_fn,
-    reason = "a callback handed to the bridge, which calls it once a run"
+    reason = "a callback handed to the bridge, which calls it once a run",
 )]
 extern "C" fn on_done(error: *mut c_char) {
     let outcome = if error.is_null() {

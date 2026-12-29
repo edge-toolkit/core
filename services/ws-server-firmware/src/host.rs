@@ -157,7 +157,7 @@ async fn start() -> Result<(), Box<dyn Error>> {
 #[expect(
     clippy::future_not_send,
     clippy::single_call_fn,
-    reason = "picoserve's futures hold Cells, run on one thread as on the board; a step apart from the runtime's setup"
+    reason = "picoserve's futures hold Cells, run on one thread as on the board; a step apart from the runtime's setup",
 )]
 async fn start() -> Result<(), Box<dyn Error>> {
     let address: SocketAddr = std::env::args()

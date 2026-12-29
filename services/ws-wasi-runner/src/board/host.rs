@@ -13,9 +13,7 @@ use wasmtime::component::{Resource, ResourceTable};
 
 use super::memory::{Allowance, MemoryBudget};
 use super::platform::{Platform, Transport};
-use crate::bindings::et::ws_messages::messages::{
-    ClientMessage as WitClientMessage, ServerMessage as WitServerMessage,
-};
+use crate::bindings::et::ws_messages::messages::{ClientMessage as WitClientMessage, ServerMessage as WitServerMessage};
 use crate::bindings::et::ws_wasi::ws::{State, WsError};
 use crate::bindings::wasi::keyvalue::store::{Error as StoreError, KeyResponse};
 use crate::bindings::wasi::logging::logging::Level;
@@ -56,8 +54,8 @@ impl<P, T> BoardHost<P, T> {
         not(any(test, feature = "core-modules")),
         expect(
             clippy::single_call_fn,
-            reason = "the store data's constructor, called where run makes the store"
-        )
+            reason = "the store data's constructor, called where run makes the store",
+        ),
     )]
     pub(super) fn new(platform: P, transport: T, memory: MemoryBudget) -> Self {
         Self {
@@ -149,8 +147,8 @@ impl<P, T: Transport> BoardHost<P, T> {
     not(feature = "core-modules"),
     expect(
         clippy::single_call_fn,
-        reason = "shared with a core module's kv_get when the crate hosts one"
-    )
+        reason = "shared with a core module's kv_get when the crate hosts one",
+    ),
 )]
 async fn load<T>(transport: &mut T, bucket: &Bucket, key: &str) -> Result<Option<Vec<u8>>, StoreError>
 where
@@ -170,8 +168,8 @@ where
     not(feature = "core-modules"),
     expect(
         clippy::single_call_fn,
-        reason = "shared with a core module's kv_set when the crate hosts one"
-    )
+        reason = "shared with a core module's kv_set when the crate hosts one",
+    ),
 )]
 async fn store<T>(transport: &mut T, bucket: &Bucket, key: &str, value: Vec<u8>) -> Result<(), StoreError>
 where
@@ -194,7 +192,7 @@ impl<P: Platform, T: Transport> wasi::logging::logging::Host for BoardHost<P, T>
 
 #[expect(
     clippy::unused_async_trait_impl,
-    reason = "the generated Host trait declares open async, and the buckets are in memory"
+    reason = "the generated Host trait declares open async, and the buckets are in memory",
 )]
 impl<P: Platform, T: Transport> wasi::keyvalue::store::Host for BoardHost<P, T> {
     async fn open(&mut self, identifier: String) -> Result<Resource<Bucket>, StoreError> {
@@ -214,7 +212,7 @@ impl<P: Platform, T: Transport> wasi::keyvalue::store::HostBucket for BoardHost<
 
     #[expect(
         clippy::unused_async_trait_impl,
-        reason = "the generated HostBucket trait declares every method async, and a board refuses this one at once"
+        reason = "the generated HostBucket trait declares every method async, and a board refuses this one at once",
     )]
     async fn delete(&mut self, _bucket: Resource<Bucket>, _key: String) -> Result<(), StoreError> {
         Err(kv_not_implemented("delete"))
@@ -222,7 +220,7 @@ impl<P: Platform, T: Transport> wasi::keyvalue::store::HostBucket for BoardHost<
 
     #[expect(
         clippy::unused_async_trait_impl,
-        reason = "the generated HostBucket trait declares every method async, and a board refuses this one at once"
+        reason = "the generated HostBucket trait declares every method async, and a board refuses this one at once",
     )]
     async fn exists(&mut self, _bucket: Resource<Bucket>, _key: String) -> Result<bool, StoreError> {
         Err(kv_not_implemented("exists"))
@@ -230,7 +228,7 @@ impl<P: Platform, T: Transport> wasi::keyvalue::store::HostBucket for BoardHost<
 
     #[expect(
         clippy::unused_async_trait_impl,
-        reason = "the generated HostBucket trait declares every method async, and a board refuses this one at once"
+        reason = "the generated HostBucket trait declares every method async, and a board refuses this one at once",
     )]
     async fn list_keys(
         &mut self,
@@ -242,7 +240,7 @@ impl<P: Platform, T: Transport> wasi::keyvalue::store::HostBucket for BoardHost<
 
     #[expect(
         clippy::unused_async_trait_impl,
-        reason = "the generated HostBucket trait declares every method async, and a bucket handle is in memory"
+        reason = "the generated HostBucket trait declares every method async, and a bucket handle is in memory",
     )]
     async fn drop(&mut self, rep: Resource<Bucket>) -> wasmtime::Result<()> {
         let _dropped: Bucket = self.table.delete(rep)?;
@@ -272,7 +270,7 @@ impl<P: Platform, T: Transport> et::ws_wasi::ws::Host for BoardHost<P, T> {
 
     #[expect(
         clippy::unused_async_trait_impl,
-        reason = "the generated Host trait declares get-state async, and the state is a field"
+        reason = "the generated Host trait declares get-state async, and the state is a field",
     )]
     async fn get_state(&mut self) -> State {
         self.state
@@ -280,7 +278,7 @@ impl<P: Platform, T: Transport> et::ws_wasi::ws::Host for BoardHost<P, T> {
 
     #[expect(
         clippy::unused_async_trait_impl,
-        reason = "the generated Host trait declares agent-id async, and the id is a field"
+        reason = "the generated Host trait declares agent-id async, and the id is a field",
     )]
     async fn agent_id(&mut self) -> String {
         self.agent_id.clone()

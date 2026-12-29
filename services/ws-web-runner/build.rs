@@ -46,7 +46,7 @@ fn main() {
 #[expect(
     clippy::single_call_fn,
     clippy::unwrap_used,
-    reason = "windows-gnu link setup: single call site, and unwraps assert build invariants"
+    reason = "windows-gnu link setup: single call site, and unwraps assert build invariants",
 )]
 fn link_mingw_shim() {
     let target_os = std::env::var(CARGO_CFG_TARGET_OS).unwrap_or_default();
@@ -106,13 +106,17 @@ fn link_mingw_shim() {
         "{}\\System32",
         std::env::var(SYSTEM_ROOT).unwrap_or_else(|_| "C:\\Windows".into()),
     );
-    run(std::process::Command::new("gendef")
-        .arg(format!("{system32}\\msvcp140.dll"))
-        .current_dir(&out_dir));
+    run(
+        std::process::Command::new("gendef")
+            .arg(format!("{system32}\\msvcp140.dll"))
+            .current_dir(&out_dir),
+    );
     let dlltool_args = ["-d", "msvcp140.def", "-l", "libmsvcp140.a", "-D", "msvcp140.dll"];
-    run(std::process::Command::new("dlltool")
-        .args(dlltool_args)
-        .current_dir(&out_dir));
+    run(
+        std::process::Command::new("dlltool")
+            .args(dlltool_args)
+            .current_dir(&out_dir),
+    );
 
     println!("cargo:rustc-link-arg={locale_obj}");
     println!("cargo:rustc-link-arg={locale_cache_obj}");
@@ -127,7 +131,7 @@ fn link_mingw_shim() {
 #[cfg(windows)]
 #[expect(
     clippy::unwrap_used,
-    reason = "build script: a panic is cargo's only failure channel for a failed command"
+    reason = "build script: a panic is cargo's only failure channel for a failed command",
 )]
 fn run(command: &mut std::process::Command) {
     // Scoped `use` to inherit "Windows only".

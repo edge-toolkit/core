@@ -8,7 +8,11 @@
 //! runs until the port closes, which a lidar on a serial port never does, so a runner bounds it with its timeout.
 
 #![cfg(target_os = "wasi")]
-#![cfg_attr(feature = "docs", doc = "## Feature flags", doc = document_features::document_features!())]
+#![cfg_attr(
+    feature = "docs",
+    doc = "## Feature flags",
+    doc = document_features::document_features!(),
+)]
 
 use et_lidar::coin_d6::{BAUD_RATE, START_SCAN, Scan, Scanner};
 use et_wasi_guest::et::ws_wasi::serial::{self, SerialError};
@@ -37,7 +41,7 @@ impl Guest for Component {
     /// Store each revolution the lidar sends in this agent's bucket, until its port closes.
     #[expect(
         clippy::unused_async_trait_impl,
-        reason = "entry.run is an async export of the WIT world, so the generated trait fixes the signature"
+        reason = "entry.run is an async export of the WIT world, so the generated trait fixes the signature",
     )]
     async fn run() -> Result<(), EntryError> {
         let bucket = et_wasi_guest::wasi::keyvalue::store::open(&start(LOG_CONTEXT)?)?;
@@ -82,7 +86,7 @@ impl Guest for Component {
 /// The JSON a revolution is stored as.
 #[expect(
     clippy::single_call_fn,
-    reason = "the stored form of a revolution, named apart from the read loop"
+    reason = "the stored form of a revolution, named apart from the read loop",
 )]
 fn scan_json(scan: &Scan) -> String {
     let samples = &scan.samples;
@@ -92,8 +96,7 @@ fn scan_json(scan: &Scan) -> String {
         "distance_mm": samples.iter().map(|sample| sample.distance_mm).collect::<Vec<_>>(),
         "intensity": samples.iter().map(|sample| sample.intensity).collect::<Vec<_>>(),
         "high_reflectivity": samples.iter().map(|sample| sample.high_reflectivity).collect::<Vec<_>>(),
-    })
-    .to_string()
+    }).to_string()
 }
 
 et_wasi_guest::export!(Component);

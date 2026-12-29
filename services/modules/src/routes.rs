@@ -15,8 +15,8 @@
     feature = "openapi-spec",
     expect(
         clippy::exhaustive_structs,
-        reason = "utoipa emits sibling pub structs without #[non_exhaustive]; only file scope can silence the lint"
-    )
+        reason = "utoipa emits sibling pub structs without #[non_exhaustive]; only file scope can silence the lint",
+    ),
 )]
 
 use actix_web::{HttpResponse, web};
@@ -30,8 +30,8 @@ use crate::{ModulesConfig, list_modules};
         get,
         path = "/modules/",
         tag = "modules",
-        responses((status = 200, description = "Names of available modules", body = Vec<String>))
-    )
+        responses((status = 200, description = "Names of available modules", body = Vec<String>)),
+    ),
 )]
 pub async fn list_modules_handler(config: web::Data<ModulesConfig>) -> HttpResponse {
     let names: Vec<String> = list_modules(&config).into_iter().map(|(name, _)| name).collect();
@@ -59,7 +59,7 @@ pub async fn list_modules_handler(config: web::Data<ModulesConfig>) -> HttpRespo
     responses(
         (status = 200, description = "Static module asset", content_type = "application/octet-stream"),
         (status = 404, description = "No such module or file")
-    )
+    ),
 )]
 #[must_use]
 pub fn get_module_file() -> HttpResponse {

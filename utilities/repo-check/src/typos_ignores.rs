@@ -58,7 +58,7 @@ struct Entry {
 /// Every suppressing entry in `config`, in file order within each key.
 #[expect(
     clippy::single_call_fn,
-    reason = "distinct step of the check; kept separate for readability"
+    reason = "distinct step of the check; kept separate for readability",
 )]
 fn entries(config: &Table) -> Vec<Entry> {
     let mut containers: Vec<(Vec<String>, &[&str])> = vec![
@@ -124,7 +124,7 @@ fn entries(config: &Table) -> Vec<Entry> {
 /// unneeded rather than silently passed.
 #[expect(
     clippy::single_call_fn,
-    reason = "distinct step of the check; kept separate for readability"
+    reason = "distinct step of the check; kept separate for readability",
 )]
 fn without(config: &Table, entry: &Entry) -> Table {
     let mut copy = config.clone();
@@ -166,7 +166,7 @@ fn typos_clean(config: &Table) -> Result<bool, Error> {
 #[expect(
     clippy::print_stdout,
     clippy::single_call_fn,
-    reason = "one check of the repo-check CLI, called once by main; its findings on stdout are the tool's output"
+    reason = "one check of the repo-check CLI, called once by main; its findings on stdout are the tool's output",
 )]
 pub(crate) fn run() -> Result<usize, Error> {
     let config: Table = toml::from_str(&fs::read_to_string(CONFIG)?)?;

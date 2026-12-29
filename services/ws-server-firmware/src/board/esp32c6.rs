@@ -5,7 +5,7 @@
     clippy::future_not_send,
     clippy::single_call_fn,
     clippy::unwrap_used,
-    reason = "esp-rtos runs embassy's executor on the one core; each task is spawned once, or bring-up panics"
+    reason = "esp-rtos runs embassy's executor on the one core; each task is spawned once, or bring-up panics",
 )]
 
 use core::future;
@@ -71,8 +71,7 @@ async fn main(spawner: Spawner) -> ! {
     let controller = WifiController::new(
         peripherals.WIFI,
         ControllerConfig::default().with_initial_config(Config::Station(station)),
-    )
-    .unwrap();
+    ).unwrap();
 
     let rng = Rng::new();
     let seed = (u64::from(rng.random()) << 32_u32) | u64::from(rng.random());

@@ -14,7 +14,7 @@
 //! probe of a shape it does not offer.
 #![expect(
     clippy::single_call_fn,
-    reason = "each step of writing a probe's shader and reading its answers is a named function"
+    reason = "each step of writing a probe's shader and reading its answers is a named function",
 )]
 
 use half::f16;

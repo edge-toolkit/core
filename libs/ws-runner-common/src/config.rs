@@ -87,7 +87,7 @@ pub struct WsConfig {
     /// `none`/`off`/`disabled` waits forever (retry until the server answers).
     #[serde(
         default = "default_connect_ack_timeout",
-        deserialize_with = "edge_toolkit::config::deserialize_optional_duration"
+        deserialize_with = "edge_toolkit::config::deserialize_optional_duration",
     )]
     #[cfg_attr(feature = "env-schema", schemars(with = "Option<String>", extend("default" = "5s")))]
     pub connect_ack_timeout: Option<Duration>,
@@ -126,7 +126,7 @@ impl WsConfig {
 
 #[expect(
     clippy::unnecessary_wraps,
-    reason = "serde default fn must return the field type Option<Duration>; the default is always Some"
+    reason = "serde default fn must return the field type Option<Duration>; the default is always Some",
 )]
 const fn default_connect_ack_timeout() -> Option<Duration> {
     Some(DEFAULT_CONNECT_ACK_TIMEOUT)

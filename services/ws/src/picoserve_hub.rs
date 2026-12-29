@@ -109,8 +109,7 @@ impl Outbox {
                 },
                 Poll::Ready,
             )
-        })
-        .await
+        }).await
     }
 }
 
@@ -168,7 +167,7 @@ where
     /// rustc to lay out the future; rustc says so when it is missing.
     #[expect(
         clippy::future_not_send,
-        reason = "picoserve's futures hold Cells; its executors run each connection on one thread"
+        reason = "picoserve's futures hold Cells; its executors run each connection on one thread",
     )]
     pub async fn serve<R, M, S>(
         &self,
@@ -393,7 +392,7 @@ enum Received<'buffer> {
 #[expect(
     clippy::cognitive_complexity,
     clippy::single_call_fn,
-    reason = "the read step of exchange, kept out of its loop; the score is info!/warn! expansion"
+    reason = "the read step of exchange, kept out of its loop; the score is info!/warn! expansion",
 )]
 fn received<'buffer>(link: &Link<Outbox>, message: Result<Message<'buffer>, ReadMessageError>) -> Received<'buffer> {
     match message {
@@ -473,7 +472,7 @@ where
 {
     #[expect(
         clippy::cognitive_complexity,
-        reason = "the score is info! expansion; the body branches once"
+        reason = "the score is info! expansion; the body branches once",
     )]
     async fn run<R, W>(self, mut rx: SocketRx<R>, mut tx: SocketTx<W>) -> Result<(), W::Error>
     where

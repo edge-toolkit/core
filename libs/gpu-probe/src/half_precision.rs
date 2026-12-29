@@ -143,7 +143,7 @@ fn nearest(value: f64) -> u32 {
 #[must_use]
 #[expect(
     clippy::arithmetic_side_effects,
-    reason = "the probes are f16 arithmetic, which rounds and never panics, as f32 arithmetic does"
+    reason = "the probes are f16 arithmetic, which rounds and never panics, as f32 arithmetic does",
 )]
 pub fn f16_reference() -> [u32; PROBE_COUNT] {
     let [left, right, negated_product, big, one, angle, three, tiny] = F16_INPUTS.map(f16::from_f32);

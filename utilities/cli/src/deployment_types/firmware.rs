@@ -196,7 +196,9 @@ enum Build<'machine> {
     /// The whole scenario on the one board, as a `firmware-*` format puts it.
     Whole,
     /// The hub, and the runners beside it, on `machine`, the server of a scenario spanning several.
-    Hub { machine: &'machine str },
+    Hub {
+        machine: &'machine str,
+    },
     /// The runners on `machine`, reaching the hub at `hub_address`.
     Runners {
         machine: &'machine str,
@@ -324,7 +326,7 @@ fn firmware_tasks(
 /// board of runners alone is told the `HUB_ADDRESS` they reach.
 #[expect(
     clippy::single_call_fn,
-    reason = "the module-resolving step of firmware_tasks, kept apart from assembling the tasks"
+    reason = "the module-resolving step of firmware_tasks, kept apart from assembling the tasks",
 )]
 fn module_env(
     cluster: &ClusterInput,

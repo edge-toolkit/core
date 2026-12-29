@@ -6,8 +6,8 @@
     target_arch = "wasm32",
     expect(
         clippy::future_not_send,
-        reason = "a page's WebGPU objects are JavaScript's, which stay on the one thread a page has"
-    )
+        reason = "a page's WebGPU objects are JavaScript's, which stay on the one thread a page has",
+    ),
 )]
 
 use et_gpu_probe::Signature;

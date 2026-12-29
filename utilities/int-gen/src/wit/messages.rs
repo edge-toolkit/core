@@ -42,7 +42,7 @@ type EnumSet = HashSet<String>;
 /// Declared here rather than imported, so the package needs no `wasi:sockets` dependency for one type.
 #[expect(
     clippy::single_call_fn,
-    reason = "named helper called once by render(); kept separate so each emit_* phase has its own scope"
+    reason = "named helper called once by render(); kept separate so each emit_* phase has its own scope",
 )]
 fn emit_ip_address_def(interface: &mut Interface) {
     let ipv4 = Type::tuple([Type::U8, Type::U8, Type::U8, Type::U8]);
@@ -60,7 +60,7 @@ fn emit_ip_address_def(interface: &mut Interface) {
 #[expect(
     clippy::unwrap_in_result,
     clippy::unwrap_used,
-    reason = "the semver literal is a compile-time constant; an Err means the literal was mistyped"
+    reason = "the semver literal is a compile-time constant; an Err means the literal was mistyped",
 )]
 pub fn render(client_schema: &Schema, server_schema: &Schema) -> Result<String, Error> {
     let client_root = client_schema.as_value();
@@ -79,11 +79,9 @@ pub fn render(client_schema: &Schema, server_schema: &Schema) -> Result<String, 
     emit_top_level_variant(client_root, &mut interface, "client-message")?;
     emit_top_level_variant(server_root, &mut interface, "server-message")?;
 
-    let mut package = Package::new(PackageName::new(
-        "et",
-        "ws-messages",
-        Some(semver::Version::parse(WS_VERSION).unwrap()),
-    ));
+    let mut package = Package::new(
+        PackageName::new("et", "ws-messages", Some(semver::Version::parse(WS_VERSION).unwrap())),
+    );
     package.interface(interface);
 
     Ok(package.to_string())
@@ -95,7 +93,7 @@ pub fn render(client_schema: &Schema, server_schema: &Schema) -> Result<String, 
 /// each variant by direction.
 #[expect(
     clippy::single_call_fn,
-    reason = "named helper called once by render(); kept separate for the dedup logic"
+    reason = "named helper called once by render(); kept separate for the dedup logic",
 )]
 fn merge_defs(client_root: &serde_json::Value, server_root: &serde_json::Value) -> Result<serde_json::Value, Error> {
     let mut merged = serde_json::Map::new();
@@ -123,7 +121,7 @@ fn merge_defs(client_root: &serde_json::Value, server_root: &serde_json::Value) 
 
 #[expect(
     clippy::single_call_fn,
-    reason = "named helper called once by render(); pre-computes the enum-name set the other emitters consume"
+    reason = "named helper called once by render(); pre-computes the enum-name set the other emitters consume",
 )]
 fn collect_enum_names(root: &serde_json::Value) -> EnumSet {
     root.get("$defs")
@@ -138,7 +136,7 @@ fn collect_enum_names(root: &serde_json::Value) -> EnumSet {
 
 #[expect(
     clippy::single_call_fn,
-    reason = "named helper called once by render(); kept separate so each emit_* phase has its own scope"
+    reason = "named helper called once by render(); kept separate so each emit_* phase has its own scope",
 )]
 fn emit_enum_defs(root: &serde_json::Value, interface: &mut Interface) -> Result<(), Error> {
     let Some(defs) = root.get("$defs").and_then(|val| val.as_object()) else {
@@ -187,7 +185,7 @@ pub fn is_wit_identifier(ident: &str) -> bool {
 
 #[expect(
     clippy::single_call_fn,
-    reason = "named helper called once by render(); pairs with the other emit_* phases"
+    reason = "named helper called once by render(); pairs with the other emit_* phases",
 )]
 fn emit_record_defs(root: &serde_json::Value, interface: &mut Interface, enums: &EnumSet) -> Result<(), Error> {
     let Some(defs) = root.get("$defs").and_then(|val| val.as_object()) else {
@@ -345,7 +343,7 @@ fn wit_type_from(schema: &serde_json::Value, force_optional: bool, enums: &EnumS
 /// where they were.
 #[expect(
     clippy::single_call_fn,
-    reason = "named helper called once by primitive(); kept separate so the format-table is self-contained"
+    reason = "named helper called once by primitive(); kept separate so the format-table is self-contained",
 )]
 fn integer_type(schema: &serde_json::Value) -> Type {
     match schema.get("format").and_then(|val| val.as_str()) {

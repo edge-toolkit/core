@@ -66,7 +66,7 @@ impl Diagnostics {
 /// Provide just the API discovery and Deployment fields used by kubectl get and rollout restart.
 #[expect(
     clippy::single_call_fn,
-    reason = "API response fixtures are separate from HTTP transport handling"
+    reason = "API response fixtures are separate from HTTP transport handling",
 )]
 fn response(path: &str) -> Value {
     match path {
@@ -94,8 +94,7 @@ fn response(path: &str) -> Value {
             major: "1".into(),
             minor: "37".into(),
             ..Info::default()
-        })
-        .unwrap(),
+        }).unwrap(),
         _ => panic!("unexpected Kubernetes API path: {path}"),
     }
 }
@@ -120,14 +119,13 @@ fn deployment(name: &str, replicas: i32) -> Value {
             updated_replicas: Some(replicas),
             ..DeploymentStatus::default()
         }),
-    })
-    .unwrap()
+    }).unwrap()
 }
 
 /// Supply multi-replica dependency health without weakening the application's single-writer requirement.
 #[expect(
     clippy::single_call_fn,
-    reason = "dependency fixtures are distinct from HTTP discovery routing"
+    reason = "dependency fixtures are distinct from HTTP discovery routing",
 )]
 fn dependency_deployment(name: &str) -> Value {
     let replicas = if name == "storage-empty" { 0_i32 } else { 3_i32 };
@@ -150,7 +148,7 @@ fn dependency_deployment(name: &str) -> Value {
 /// Read a complete request, including the rollout patch body, before returning a close-delimited response.
 #[expect(
     clippy::single_call_fn,
-    reason = "bounded request parsing is distinct from fixture response selection"
+    reason = "bounded request parsing is distinct from fixture response selection",
 )]
 async fn request(stream: &mut TcpStream, diagnostics: Diagnostics) -> String {
     let mut bytes = Vec::new();
@@ -182,7 +180,7 @@ async fn request(stream: &mut TcpStream, diagnostics: Diagnostics) -> String {
 /// Reply to discovery, query and patch requests while recording the exact kubectl request paths and bodies.
 #[expect(
     clippy::single_call_fn,
-    reason = "the asynchronous API fixture must run concurrently with real kubectl"
+    reason = "the asynchronous API fixture must run concurrently with real kubectl",
 )]
 async fn serve(listener: TcpListener, seen: tokio::sync::mpsc::UnboundedSender<String>, diagnostics: Diagnostics) {
     while !seen.is_closed() {
@@ -275,7 +273,7 @@ fn kubectl_queries_and_restarts_only_the_configured_namespace_and_deployment() {
 /// Dependency observations use readiness queries only; deployment mutation remains limited to supervised targets.
 #[expect(
     clippy::single_call_fn,
-    reason = "dependency authorization assertions are separate from fixture setup"
+    reason = "dependency authorization assertions are separate from fixture setup",
 )]
 async fn assert_dependency_access(
     backend: &mut Kubernetes,
@@ -308,7 +306,7 @@ async fn assert_dependency_access(
 /// Verify that the recorded restart patch targets only the configured namespaced deployment.
 #[expect(
     clippy::single_call_fn,
-    reason = "request assertions are distinct from command execution and fixture setup"
+    reason = "request assertions are distinct from command execution and fixture setup",
 )]
 fn assert_restart_request(mut received: tokio::sync::mpsc::UnboundedReceiver<String>) {
     let mut patches = Vec::new();
@@ -331,7 +329,7 @@ fn assert_restart_request(mut received: tokio::sync::mpsc::UnboundedReceiver<Str
 /// outlasts `WARM_KUBECTL_BUDGET` is killed and reaped so it cannot hold the test until the job times out.
 #[expect(
     clippy::single_call_fn,
-    reason = "a distinct preparation step of the kubectl exchange test"
+    reason = "a distinct preparation step of the kubectl exchange test",
 )]
 fn warm_kubectl() {
     let Ok(mut child) = std::process::Command::new("kubectl")
@@ -356,7 +354,7 @@ fn warm_kubectl() {
 /// Keep credentials isolated while making kubeconfig preparation distinct from the timed command exchange.
 #[expect(
     clippy::single_call_fn,
-    reason = "fixture file preparation is independent of runtime diagnostics"
+    reason = "fixture file preparation is independent of runtime diagnostics",
 )]
 fn kubeconfig(directory: &Path, endpoint: &str) -> PathBuf {
     let path = directory.join("kubeconfig.json");

@@ -188,7 +188,7 @@ impl WsSender {
 
     #[expect(
         clippy::unused_self,
-        reason = "pyo3 #[pymethods] __repr__ takes &self by Python convention"
+        reason = "pyo3 #[pymethods] __repr__ takes &self by Python convention",
     )]
     fn __repr__(&self) -> String {
         "<WsSender>".to_string()
@@ -197,7 +197,7 @@ impl WsSender {
 
 #[expect(
     clippy::multiple_inherent_impl,
-    reason = "pyo3 #[pymethods] expands to its own inherent impl; the Rust-only constructor lives here"
+    reason = "pyo3 #[pymethods] expands to its own inherent impl; the Rust-only constructor lives here",
 )]
 impl WsSender {
     /// Construct a [`WsSender`] over the outbound-frame channel.
@@ -329,7 +329,7 @@ impl WsStorage {
 
 #[expect(
     clippy::multiple_inherent_impl,
-    reason = "pyo3 #[pymethods] expands to its own inherent impl; the Rust-only constructor lives here"
+    reason = "pyo3 #[pymethods] expands to its own inherent impl; the Rust-only constructor lives here",
 )]
 impl WsStorage {
     /// Construct a [`WsStorage`] over the agent-id slot and op channel.
@@ -384,9 +384,10 @@ pub fn module_is_importable(module_name: &str, extras: &[PathBuf]) -> Result<boo
     Python::attach(|py| -> Result<bool, PythonError> {
         prepend_sys_path(py, extras)?;
         let util = py.import("importlib.util")?;
-        Ok(util
-            .call_method1("find_spec", (module_name,))
-            .is_ok_and(|spec| !spec.is_none()))
+        Ok(
+            util.call_method1("find_spec", (module_name,))
+                .is_ok_and(|spec| !spec.is_none()),
+        )
     })
 }
 

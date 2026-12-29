@@ -136,7 +136,7 @@ fn row_of(name: &str, width: u64) -> Message {
 /// The probe set as an ONNX model: [`INPUTS`] in as one row, every probe's answer out as another.
 #[expect(
     clippy::single_call_fn,
-    reason = "the graph's construction, kept apart from the run that answers it"
+    reason = "the graph's construction, kept apart from the run that answers it",
 )]
 fn probe_model() -> Vec<u8> {
     let probes = shaders();
@@ -170,7 +170,7 @@ fn probe_model() -> Vec<u8> {
 /// What the graph behind `context` answers to the probe set.
 #[expect(
     clippy::little_endian_bytes,
-    reason = "the ONNX backend reads and writes a tensor's values little-endian"
+    reason = "the ONNX backend reads and writes a tensor's values little-endian",
 )]
 fn nn_signature(context: &mut ExecutionContext) -> Signature {
     let input = Tensor::new(
@@ -205,7 +205,7 @@ fn nn_signature(context: &mut ExecutionContext) -> Signature {
 /// The backend runs every other request on the CPU.
 #[expect(
     clippy::single_call_fn,
-    reason = "names what the backend makes of each target, apart from the loop over them"
+    reason = "names what the backend makes of each target, apart from the loop over them",
 )]
 fn device(target: ExecutionTarget) -> (&'static str, &'static str) {
     if cfg!(feature = "cuda") && matches!(target, ExecutionTarget::Gpu) {
@@ -219,7 +219,7 @@ fn device(target: ExecutionTarget) -> (&'static str, &'static str) {
 /// The row names the `gpu` the graph ran on, and the label what it `ran_on`.
 #[expect(
     clippy::single_call_fn,
-    reason = "a named step of the test, kept apart from the measurement it records"
+    reason = "a named step of the test, kept apart from the measurement it records",
 )]
 fn submission(signature: &Signature, (gpu, ran_on): (&str, &str), name: &str) -> Submission {
     let (system, arch) = (std::env::consts::OS, std::env::consts::ARCH);
@@ -291,7 +291,7 @@ fn onnx_runtime_answers_every_probe_and_the_same_way_twice() {
         std::io::stdout().flush().unwrap();
         #[expect(
             unsafe_code,
-            reason = "libc::_exit is the only way to leave without running the exit handlers that abort"
+            reason = "libc::_exit is the only way to leave without running the exit handlers that abort",
         )]
         // SAFETY: `_exit` has no preconditions, and everything the test printed is flushed above.
         unsafe {

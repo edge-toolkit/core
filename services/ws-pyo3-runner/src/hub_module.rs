@@ -37,7 +37,7 @@ pub struct HubModule {
 /// module keeps working against a hub that has never heard of it.
 #[expect(
     clippy::cognitive_complexity,
-    reason = "the score is mostly info!/warn! expansion around the probe and fetch"
+    reason = "the score is mostly info!/warn! expansion around the probe and fetch",
 )]
 pub async fn fetch_if_absent(
     module_name: &str,

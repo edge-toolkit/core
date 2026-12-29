@@ -1,6 +1,6 @@
 #![expect(
     unused_results,
-    reason = "serde_json::Map::insert discards the prior Value at each key, which is the intended overwrite"
+    reason = "serde_json::Map::insert discards the prior Value at each key, which is the intended overwrite",
 )]
 
 use std::collections::BTreeMap;
@@ -142,7 +142,7 @@ enum MaybeInherited {
     Workspace {
         #[expect(
             dead_code,
-            reason = "field exists only to make serde's untagged deserializer pick this variant"
+            reason = "field exists only to make serde's untagged deserializer pick this variant",
         )]
         workspace: bool,
     },

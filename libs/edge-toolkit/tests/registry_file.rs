@@ -78,8 +78,7 @@ fn a_registry_that_is_neither_layout_is_an_error() {
     let path = dir.path().join("registry.yaml");
     fs_err::write(&path, "- a list, not a registry\n").unwrap();
 
-    assert!(matches!(
-        AgentRegistry::<String>::load(&path),
-        Err(RegistryError::Yaml(_)),
-    ));
+    assert!(
+        matches!(AgentRegistry::<String>::load(&path), Err(RegistryError::Yaml(_)),)
+    );
 }

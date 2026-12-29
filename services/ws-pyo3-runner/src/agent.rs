@@ -174,7 +174,7 @@ pub async fn run(agent: InitializedAgent, shutdown: &Notify) -> Result<(), Runne
 /// as it rejoins, as one does once eviction has blocked its address, stops the runner cleanly.
 #[expect(
     clippy::cognitive_complexity,
-    reason = "join, serve and rejoin, each logged on its own"
+    reason = "join, serve and rejoin, each logged on its own",
 )]
 async fn serve(
     config: &WsConfig,
@@ -230,7 +230,7 @@ async fn serve(
 #[expect(
     clippy::cognitive_complexity,
     clippy::needless_pass_by_value,
-    reason = "owns its args for the thread's lifetime; one linear match over the inbound event taxonomy"
+    reason = "owns its args for the thread's lifetime; one linear match over the inbound event taxonomy",
 )]
 fn python_worker(
     dispatcher: Dispatcher,
@@ -320,7 +320,7 @@ async fn storage_worker(http_base: String, mut rx: mpsc::UnboundedReceiver<Stora
 /// `outbound_rx` and out to the socket.
 #[expect(
     clippy::cognitive_complexity,
-    reason = "one select! loop over the socket, the outbound queue and shutdown"
+    reason = "one select! loop over the socket, the outbound queue and shutdown",
 )]
 async fn drive(
     socket: &mut RegisteredSocket,
