@@ -55,14 +55,25 @@ fn generator_date(edited: bool) -> Result<Date, Error> {
 }
 
 /// Report the document when it is older than its generator.
+///
+/// A shallow clone cannot tell, so it fails there unless `allow_shallow`, which skips the check instead.
 #[expect(
     clippy::print_stdout,
     clippy::single_call_fn,
     reason = "one check of the repo-check CLI, called once by main; its findings on stdout are the tool's output"
 )]
-pub(crate) fn run() -> Result<usize, Error> {
+pub(crate) fn run(allow_shallow: bool) -> Result<usize, Error> {
     let is_edited = |path: &str| Ok::<_, Error>(!git(&["status", "--porcelain", "--", path])?.is_empty());
     let generator_edited = is_edited(GENERATOR)?;
+    // A shallow clone's oldest commit seems to have changed every file, so both would look as new as each other.
+    if !generator_edited && git(&["rev-parse", "--is-shallow-repository"])? == "true" {
+        if allow_shallow {
+            println!("repo-check checks-md: a shallow clone does not show when {GENERATOR} last changed; skipping");
+            return Ok(0);
+        }
+        println!("{GENERATOR}: a shallow clone does not show when it last changed; run `git fetch --unshallow`");
+        return Ok(1);
+    }
     // The history describes the committed files, so it settles nothing once either has been edited.
     if !generator_edited && !is_edited(DOCUMENT)? && committed_since()? {
         println!("repo-check checks-md: {DOCUMENT} is as new as {GENERATOR}");

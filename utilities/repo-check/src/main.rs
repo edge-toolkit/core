@@ -19,6 +19,9 @@ mod typos_ignores;
 
 use self::error::Error;
 
+/// The argument that skips the checks a shallow clone cannot answer, which otherwise fail there.
+const ALLOW_SHALLOW: &str = "--allow-shallow";
+
 /// Every path git tracks, which is the same set the external analyzers see.
 #[expect(
     clippy::single_call_fn,
@@ -39,9 +42,14 @@ fn tracked_files() -> Result<Vec<String>, Error> {
     reason = "an error that stopped a check is one of the tool's findings, which go to stdout"
 )]
 fn main() -> Result<(), Error> {
+    let allow_shallow = std::env::args().skip(1).any(|arg| arg == ALLOW_SHALLOW);
     let files = tracked_files()?;
     let mut failures = 0_usize;
-    for outcome in [checks_md::run(), commit_hashes::run(&files), typos_ignores::run()] {
+    for outcome in [
+        checks_md::run(allow_shallow),
+        commit_hashes::run(&files),
+        typos_ignores::run(),
+    ] {
         let found = outcome.unwrap_or_else(|error| {
             println!("repo-check: a check could not finish: {error}");
             1

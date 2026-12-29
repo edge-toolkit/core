@@ -85,8 +85,17 @@ impl Repo {
 
     /// Whether the binary passes here, and what it printed.
     fn check(&self) -> (bool, String) {
+        self.check_with(&[])
+    }
+
+    /// Run the binary as [`Self::check`] does, with `args`.
+    fn check_with(&self, args: &[&str]) -> (bool, String) {
         // A failing run is an outcome under test, so its status is returned rather than checked.
-        let output = Command::new(BINARY).current_dir(self.root.path()).output().unwrap();
+        let output = Command::new(BINARY)
+            .args(args)
+            .current_dir(self.root.path())
+            .output()
+            .unwrap();
         (output.status.success(), String::from_utf8(output.stdout).unwrap())
     }
 }
@@ -150,6 +159,24 @@ fn an_uncommitted_change_to_the_document_counts() {
 
     repo.stamp("2026-01-04");
     assert!(!repo.check().0);
+}
+
+#[test]
+fn a_shallow_clone_cannot_show_which_file_is_newer() {
+    let repo = Repo::new();
+    repo.write(GENERATOR, "// Second version.\n");
+    repo.commit("2026-01-05");
+    // Git reads this file as the commits a clone was cut off at, which is all that makes a repository shallow.
+    let head = repo.git(&["rev-parse", "HEAD"]);
+    repo.write(".git/shallow", &format!("{head}\n"));
+
+    let (passed, printed) = repo.check();
+    assert!(!passed);
+    assert!(printed.contains("run `git fetch --unshallow`"));
+
+    let (passed, printed) = repo.check_with(&["--allow-shallow"]);
+    assert!(passed);
+    assert!(printed.contains("repo-check checks-md: a shallow clone does not show when"));
 }
 
 #[test]

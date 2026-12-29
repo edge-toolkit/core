@@ -619,6 +619,10 @@ ignore = [
   "command-error",
   # Archived upstream at matklad/countme.
   "countme",
+  # Upstream awesomized/crc-fast-rust has had no commit on main since 2025-12-27, only open pull requests.
+  # 1.10.0, its newest release, requires digest ^0.10. Pulled only by object_store's S3 support, in et-storage-service;
+  # object_store 0.14.3 still requires it, so no upgrade drops it.
+  "crc-fast",
   # No commit upstream at rusticata/der-parser for over a year.
   # 8.2.0 still requires nom ^7.0 and rusticata-macros ^4.0. Pulled only by x509-parser 0.15.1, which deno_net
   # pins, so it moves when Deno does.

@@ -87,6 +87,13 @@ run = "cargo run -q -p et-int-gen --bin et-int-gen -- bluetooth-companies"
 [tasks.app-platforms]
 description = "Fill in the app's Android, iOS, Linux, macOS and Windows projects from Flutter's template"
 dir = "app"
+# Not run beside app-pub-get, whose first `pub get` on a new SDK replaces the packages `flutter create` copies from.
+# Flutter then installs the archives its SDK ships into the pub cache, deleting each package already there before
+# putting it back, so a `flutter create` running at that moment fails on one of the app icons with
+#   Image File not found
+# as in https://github.com/edge-toolkit/core/actions/runs/52457529569/job/162278272881
+# `wait_for` rather than `depends`, which would have the two Windows tasks run app-pub-get as well.
+wait_for = ["app-pub-get"]
 # Only the files edited for the app are tracked, and app/.gitignore lists the rest.
 # They are written to a scratch project rather than in place, where `flutter create` would also restore its template
 # test, and copied a file at a time, skipping each one already there: `coreutils cp -rn` skips a whole directory

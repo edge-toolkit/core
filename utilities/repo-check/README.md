@@ -10,9 +10,9 @@ Run it with:
 mise run repo-check
 ```
 
-It takes no arguments and reads only the checkout it runs in, so it needs no network and no credentials. It
-does need real history: a shallow clone resolves almost nothing. It runs from the repository root, with the mise
-tools on `PATH`.
+It reads only the checkout it runs in, so it needs no network and no credentials. It does need real history, so
+**checks-md** fails in a shallow clone; `mise run repo-check -- --allow-shallow` skips that check there instead. It
+runs from the repository root, with the mise tools on `PATH`.
 
 ## Checks
 

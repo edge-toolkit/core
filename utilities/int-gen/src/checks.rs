@@ -106,7 +106,7 @@ const OXLINT_CONFIG: &str = "oxlintrc.jsonc";
 const RUFF_CONFIG: &str = "ruff.toml";
 
 /// The file name of the config of each tool that runs several linters.
-const MULTI_LINTER_CONFIGS: &[&str] = &["dprint.jsonc", OXLINT_CONFIG, RUFF_CONFIG];
+const MULTI_LINTER_CONFIGS: &[&str] = &[".dprint.jsonc", "dprint.jsonc", OXLINT_CONFIG, RUFF_CONFIG];
 
 /// Where oxlint's rules are documented, each under the linter it comes from.
 const OXLINT_RULE_DOCS: &str = "https://oxc.rs/docs/guide/usage/linter/rules";
@@ -1794,7 +1794,9 @@ fn ruff_linter(selector: &str) -> Result<(&'static str, &'static str), Error> {
 
 /// The linters a ruff config selects rules of, with each selector as a rule.
 ///
-/// A selector says so when the config ignores all of its rules for some files.
+/// A selector says so when the config ignores all of its rules for some files. A code ignored for every file is
+/// disabled when a selector would have turned it on. Of two codes, ruff follows the longer, so a selector is off only
+/// when that same code is ignored.
 fn ruff_config(config: &toml::Table) -> Result<MultiLinterConfig, Error> {
     let Some(lint) = config.get("lint").and_then(toml::Value::as_table) else {
         return Ok(MultiLinterConfig::default());
@@ -1808,12 +1810,20 @@ fn ruff_config(config: &toml::Table) -> Result<MultiLinterConfig, Error> {
         intro: "The linters its config selects rules of, each counted as a tool, with how many entries select them:",
         ..MultiLinterConfig::default()
     };
-    for selector in ["select", "extend-select"]
-        .iter()
-        .flat_map(|key| toml_strings(lint, key))
-    {
+    let codes = |keys: [&'static str; 2]| keys.into_iter().flat_map(|key| toml_strings(lint, key));
+    let selected: Vec<&str> = codes(["select", "extend-select"]).collect();
+    let ignored: BTreeSet<&str> = codes(["ignore", "extend-ignore"])
+        .filter(|code| selected.iter().any(|selector| ruff_covers(selector, code)))
+        .collect();
+    let narrower = ignored.iter().filter(|code| !selected.contains(code));
+    for selector in selected.iter().chain(narrower).copied() {
         let (prefix, linter) = ruff_linter(selector)?;
-        let _new_linter: bool = bundled.linters.insert(linter.to_owned());
+        let effect = if ignored.contains(selector) {
+            Effect::Disables
+        } else {
+            let _new_linter: bool = bundled.linters.insert(linter.to_owned());
+            Effect::Enforces
+        };
         let digits = selector.matches(|found: char| found.is_ascii_digit()).count();
         let description = if digits < 3 {
             "the rules under this code"
@@ -1832,7 +1842,7 @@ fn ruff_config(config: &toml::Table) -> Result<MultiLinterConfig, Error> {
             files: String::default(),
             exceptions: exceptions.to_owned(),
             meta: false,
-            effect: Effect::Enforces,
+            effect,
         });
     }
     Ok(bundled)
@@ -1893,8 +1903,9 @@ fn oxlint_name(rule: &str) -> String {
 /// Every category and rule an oxlint config sets, with its level.
 ///
 /// A category applies to the rules of every linter oxlint runs. Only `correctness` is on by default, so turning another
-/// off changes nothing. A rule set by name that an override turns off for some files says so. One that only an override
-/// names still applies to every other file, so it counts as neither a rule nor a disable.
+/// off changes nothing. A rule set by name that an override turns off, or on, for some files says so. One that only
+/// overrides name is a rule when any of them turns it on; otherwise it still applies to every other file, so it counts
+/// as neither a rule nor a disable.
 fn oxlint_rules(config: &serde_json::Value) -> Vec<Rule> {
     let is_off = |level: &str| matches!(level, "off" | "allow");
     let entry = |name: String, level: &str, link: String, exceptions: &str, off: Effect| Rule {
@@ -1907,13 +1918,14 @@ fn oxlint_rules(config: &serde_json::Value) -> Vec<Rule> {
         effect: if is_off(level) { off } else { Effect::Enforces },
     };
     let overrides = config.get("overrides").and_then(serde_json::Value::as_array);
-    let mut relaxed: BTreeSet<String> = overrides
+    let mut overridden: BTreeMap<String, BTreeSet<&str>> = BTreeMap::new();
+    for (rule, level) in overrides
         .into_iter()
         .flatten()
         .flat_map(|found| oxlint_levels(found, "rules"))
-        .filter(|(_, level)| is_off(level))
-        .map(|(name, _)| oxlint_name(name))
-        .collect();
+    {
+        let _new_level: bool = overridden.entry(oxlint_name(rule)).or_default().insert(level);
+    }
     let mut rules = Vec::new();
     for (category, level) in oxlint_levels(config, "categories") {
         let off = if category == "correctness" {
@@ -1926,18 +1938,22 @@ fn oxlint_rules(config: &serde_json::Value) -> Vec<Rule> {
     for (rule, level) in oxlint_levels(config, "rules") {
         let name = oxlint_name(rule);
         let link = format!("{OXLINT_RULE_DOCS}/{name}");
-        let exceptions = if relaxed.remove(&name) {
-            "Off for some files."
-        } else {
+        let levels = overridden.remove(&name).unwrap_or_default();
+        let exceptions = if levels.iter().all(|found| is_off(found) == is_off(level)) {
             ""
+        } else if is_off(level) {
+            "On for some files."
+        } else {
+            "Off for some files."
         };
         rules.push(entry(name, level, link, exceptions, Effect::Disables));
     }
-    for name in relaxed {
+    for (name, levels) in overridden {
         let link = format!("{OXLINT_RULE_DOCS}/{name}");
+        let level = levels.into_iter().find(|found| !is_off(found)).unwrap_or("off");
         rules.push(Rule {
-            description: "off for some files".to_owned(),
-            ..entry(name, "off", link, "", Effect::Neither)
+            description: format!("{level} for some files"),
+            ..entry(name, level, link, "", Effect::Neither)
         });
     }
     rules
