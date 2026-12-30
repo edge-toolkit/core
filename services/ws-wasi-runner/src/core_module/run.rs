@@ -59,7 +59,7 @@ where
     not(feature = "board"),
     expect(
         clippy::single_call_fn,
-        reason = "run's body, which a board's runner also calls when the crate has one"
+        reason = "run's body, which a board's runner also calls when the crate has one",
     )
 )]
 pub(crate) async fn run_within<H, M>(wasm: &[u8], mut host: H, memory: M, stack_words: usize) -> Result<(), CoreError>

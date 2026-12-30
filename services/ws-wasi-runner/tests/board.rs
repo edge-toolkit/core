@@ -294,7 +294,7 @@ async fn ran_within(
     not(feature = "core-modules"),
     expect(
         clippy::single_call_fn,
-        reason = "shared with the core module cases when the crate has them"
+        reason = "shared with the core module cases when the crate has them",
     )
 )]
 async fn ran_by<R, F>(hub: Hub, run_guest: R) -> (Result<(), BoardError>, Vec<String>, Vec<Frame>, bool)
@@ -391,15 +391,19 @@ async fn math1_sender_broadcasts_its_pointer_once_a_second_of_the_boards_clock(
         ClientMessage::Connect { agent_id: None },
     ));
     let (roster_requests, pointers) = rest.split_at(polls);
-    assert!(roster_requests.iter().all(|request| matches!(
-        request,
-        Frame::Text(text) if matches!(serde_json::from_str(text), Ok(ClientMessage::ListAgents)),
-    )));
+    assert!(roster_requests.iter().all(|request| {
+        matches!(
+            request,
+            Frame::Text(text) if matches!(serde_json::from_str(text), Ok(ClientMessage::ListAgents)),
+        )
+    }));
     assert_eq!(pointers.len(), 100);
-    assert!(pointers.iter().all(|pointer| matches!(
-        pointer,
-        Frame::Text(content) if content.contains(r#""bucket":"board-agent""#),
-    )));
+    assert!(pointers.iter().all(|pointer| {
+        matches!(
+            pointer,
+            Frame::Text(content) if content.contains(r#""bucket":"board-agent""#),
+        )
+    }));
 }
 
 #[test_log::test(tokio::test)]
@@ -517,7 +521,7 @@ async fn a_guest_runs_within_the_board_s_memory_and_returns_it_when_it_ends() {
     not(feature = "core-modules"),
     expect(
         clippy::single_call_fn,
-        reason = "shared with the core module cases when the crate has them"
+        reason = "shared with the core module cases when the crate has them",
     )
 )]
 async fn ran_short<R, F>(starts_with: usize, run_within: R) -> Result<(), BoardError>
@@ -544,7 +548,7 @@ async fn bytes_that_were_not_compiled_for_the_board_do_not_load() {
     feature = "core-modules",
     expect(
         clippy::future_not_send,
-        reason = "SpaceWasm's engine is not Send, and each case here awaits it on a runtime of its own"
+        reason = "SpaceWasm's engine is not Send, and each case here awaits it on a runtime of its own",
     )
 )]
 async fn supervised(guest: &[u8], hubs: Vec<Hub>) -> (Vec<String>, u64) {
@@ -574,7 +578,7 @@ async fn supervised(guest: &[u8], hubs: Vec<Hub>) -> (Vec<String>, u64) {
     not(feature = "core-modules"),
     expect(
         clippy::single_call_fn,
-        reason = "shared with the core module case when the crate has them"
+        reason = "shared with the core module case when the crate has them",
     )
 )]
 fn assert_reran_once(reports: &[String], clock: u64) {
@@ -590,7 +594,7 @@ fn assert_reran_once(reports: &[String], clock: u64) {
     not(feature = "core-modules"),
     expect(
         clippy::single_call_fn,
-        reason = "shared with the core module case when the crate has them"
+        reason = "shared with the core module case when the crate has them",
     )
 )]
 fn assert_not_rerun(reports: &[String], clock: u64) {

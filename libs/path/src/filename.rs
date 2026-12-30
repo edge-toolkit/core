@@ -30,7 +30,7 @@ const DESCRIPTION: &str =
 /// every filesystem and in a URL path.
 #[nutype(
     validate(predicate = |name| is_plain_name(name)),
-    derive(AsRef, Clone, Debug, Display, Eq, PartialEq, TryFrom)
+    derive(AsRef, Clone, Debug, Display, Eq, PartialEq, TryFrom),
 )]
 pub struct Filename(String);
 

@@ -43,7 +43,7 @@ pub async fn run_module(
     not(feature = "lidar"),
     expect(
         unused_variables,
-        reason = "lidar gates the serial ports, linked only under the feature"
+        reason = "lidar gates the serial ports, linked only under the feature",
     )
 )]
 #[instrument(name = "run_module", skip_all, fields(module = module_name))]

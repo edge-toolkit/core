@@ -8,7 +8,7 @@
     feature = "openapi-spec",
     expect(
         clippy::exhaustive_structs,
-        reason = "utoipa emits sibling pub structs without #[non_exhaustive]; only file scope can silence the lint"
+        reason = "utoipa emits sibling pub structs without #[non_exhaustive]; only file scope can silence the lint",
     )
 )]
 
@@ -300,7 +300,7 @@ pub async fn evict_agent(
     not(feature = "nats"),
     expect(
         clippy::single_call_fn,
-        reason = "shared by the local and backplane evictions, which are one without nats"
+        reason = "shared by the local and backplane evictions, which are one without nats",
     )
 )]
 fn evicted(agent_id: String, blocked_ip: IpAddr, dropped: usize) -> HttpResponse {

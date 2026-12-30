@@ -21,6 +21,8 @@
 #   the et-ws package it depends on, to TestPyPI and then PyPI.
 # - publish-dart-edge-toolkit: publishes the edge_toolkit Dart library to
 #   pub.dev; it needs the dart env too.
+# - apfmt-check, apfmt-fmt: try the experimental apfmt Rust formatter on the
+#   hand-written sources.
 #
 # Not in ALL_LANGS (maint isn't a language); invoked manually:
 #
@@ -31,6 +33,7 @@
 #   MISE_ENV=maint mise run publish-module-packages
 #   MISE_ENV=maint mise run publish-python-packages
 #   MISE_ENV=dart,maint mise run publish-dart-edge-toolkit
+#   MISE_ENV=maint mise run apfmt-check
 
 [tools]
 # Rust-native HTTP client replacing the host `curl`.
@@ -1090,3 +1093,63 @@ dart pub publish --directory "$package" --dry-run --ignore-warnings
 """
 shell = "{{ vars.task_shell }}"
 usage = 'flag "--execute" help="Actually publish; omit to validate the upload and change nothing"'
+
+# --- apfmt, an experimental Rust formatter that compares whole layouts rather than deciding by local rules.
+# It is a trial beside rustfmt, which stays the formatter every check holds the tree to: the two disagree on many
+# files, so what apfmt-fmt writes fails until rustfmt has been over it again. apfmt reads `.rustfmt.toml` for the
+# width, but has no `group_imports`, `ignore` or `error_on_line_overflow`. It keeps the import groups it finds, the
+# pathspecs below stand in for `ignore`, and the comma it adds after an attribute's last argument can take a line
+# past the width.
+#
+# The tool is declared on the tasks rather than in `[tools]` because it has no prebuilt for most platforms: only
+# whoever runs one of these pays for the source build. `--result-check` has apfmt fail if its output would lose a
+# comment or parse to a different syntax tree.
+[tasks._setup-apfmt]
+description = "Build apfmt from source where it is not installed yet"
+# cargo-binstall looks for a prebuilt first, and runs `gh auth token` to do it, which can hang when run from a task.
+# The crate is public, so the lookup needs no token.
+env = { BINSTALL_NO_DISCOVER_GITHUB_TOKEN = "true" }
+run = "command -v apfmt >/dev/null || mise install cargo:apfmt"
+shell = "{{ vars.task_shell }}"
+tools = { "cargo:apfmt" = "latest" }
+
+[tasks.apfmt-check]
+depends = ["_setup-apfmt"]
+description = "Show how apfmt would reformat the hand-written Rust, failing if it would (trial; writes nothing)"
+run = """
+files=${usage_file:-$(git ls-files {{ vars.handwritten_rs }})}
+coreutils mkdir -p target/apfmt
+formatted=$(coreutils mktemp target/apfmt/check.XXXXXX)
+trap 'coreutils rm -f "$formatted"' EXIT
+status=0
+for file in $files; do
+  apfmt --result-check "$file" >"$formatted"
+  git --no-pager diff --no-index -- "$file" "$formatted" || status=1
+done
+exit "$status"
+"""
+shell = "{{ vars.task_shell }}"
+tools = { "cargo:apfmt" = "latest" }
+usage = 'arg "[file]..." var=#true help="Rust files to compare (default: every tracked hand-written .rs file)"'
+
+[tasks.apfmt-fmt]
+depends = ["_setup-apfmt"]
+description = "Reformat the hand-written Rust with apfmt, in place (trial; rustfmt stays canonical)"
+# Each file is formatted aside and copied over only once apfmt has succeeded, and only where it differs.
+# So a failure leaves the source alone, and an unchanged file keeps its timestamp.
+run = """
+files=${usage_file:-$(git ls-files {{ vars.handwritten_rs }})}
+coreutils mkdir -p target/apfmt
+formatted=$(coreutils mktemp target/apfmt/fmt.XXXXXX)
+trap 'coreutils rm -f "$formatted"' EXIT
+for file in $files; do
+  apfmt --result-check "$file" >"$formatted"
+  if ! git diff --no-index --quiet -- "$file" "$formatted"; then
+    coreutils cp "$formatted" "$file"
+    echo "$file"
+  fi
+done
+"""
+shell = "{{ vars.task_shell }}"
+tools = { "cargo:apfmt" = "latest" }
+usage = 'arg "[file]..." var=#true help="Rust files to reformat (default: every tracked hand-written .rs file)"'

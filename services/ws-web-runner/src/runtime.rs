@@ -124,7 +124,7 @@ impl deno_core::ModuleLoader for ServerModuleLoader {
     not(feature = "coverage"),
     expect(
         unused_variables,
-        reason = "coverage is only read into the shim under the `coverage` feature"
+        reason = "coverage is only read into the shim under the `coverage` feature",
     )
 )]
 fn shim_js(http_base: &str, hub: &WsConfig, coverage: bool) -> String {

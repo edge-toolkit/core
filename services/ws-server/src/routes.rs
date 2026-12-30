@@ -9,7 +9,7 @@
     feature = "openapi-spec",
     expect(
         clippy::exhaustive_structs,
-        reason = "utoipa emits a sibling pub struct without #[non_exhaustive]; only file scope can silence the lint"
+        reason = "utoipa emits a sibling pub struct without #[non_exhaustive]; only file scope can silence the lint",
     )
 )]
 
@@ -29,8 +29,8 @@ use crate::built_info;
         get,
         path = "/health",
         tag = "health",
-        responses((status = 200, description = "Server is up", body = HealthResponse))
-    )
+        responses((status = 200, description = "Server is up", body = HealthResponse)),
+    ),
 )]
 pub async fn health() -> HttpResponse {
     HttpResponse::Ok().json(HealthResponse::healthy())
@@ -84,8 +84,8 @@ impl BuildInfo {
         get,
         path = "/info",
         tag = "info",
-        responses((status = 200, description = "How the server was built", body = BuildInfo))
-    )
+        responses((status = 200, description = "How the server was built", body = BuildInfo)),
+    ),
 )]
 pub async fn info() -> HttpResponse {
     HttpResponse::Ok().json(BuildInfo::current())

@@ -32,7 +32,7 @@ async fn another_status_from_the_hub_stays_an_error() {
     // A hub that answered at all but refused is a fault, not an absence: treating it as "no such file" would hand the
     // caller an empty value for a module the hub does serve.
     assert!(!is_module_file_missing(
-        &fetch_failure("500 Internal Server Error").await
+        &fetch_failure("500 Internal Server Error").await,
     ));
 }
 

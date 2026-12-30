@@ -266,7 +266,7 @@ fn scheduled_non_supervised_runners_keep_their_cronjob_without_recovery_bindings
             .as_array()
             .unwrap()
             .iter()
-            .all(|item| { item["name"] != "RECOVERY_SUPERVISOR_AGENT_ID" && item["name"] != "RECOVERY_JOB_ID" })
+            .all(|item| item["name"] != "RECOVERY_SUPERVISOR_AGENT_ID" && item["name"] != "RECOVERY_JOB_ID")
     );
     assert_eq!(
         object(&objects, "Deployment", "example-worker")["spec"]["strategy"]["type"],

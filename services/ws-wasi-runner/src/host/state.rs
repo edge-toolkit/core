@@ -91,7 +91,7 @@ impl HostState {
         not(feature = "coverage"),
         expect(
             unused_variables,
-            reason = "coverage gates the /cov preopen, compiled only under the feature"
+            reason = "coverage gates the /cov preopen, compiled only under the feature",
         )
     )]
     pub fn with_stdio(http_base: &str, hub: WsConfig, coverage: bool, stdio: GuestStdio) -> Self {

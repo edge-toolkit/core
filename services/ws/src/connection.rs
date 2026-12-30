@@ -578,7 +578,7 @@ impl Connection {
         feature = "nats",
         expect(
             clippy::cognitive_complexity,
-            reason = "the score is info!/warn! expansion; the body branches three times"
+            reason = "the score is info!/warn! expansion; the body branches three times",
         )
     )]
     #[cfg_attr(

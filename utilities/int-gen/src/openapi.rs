@@ -23,7 +23,7 @@ per-agent storage, and the admin routes that block client addresses and evict ag
 anonymous S3-compatible interface, addressed path-style as /storage/{agent_id}/{filename} (bucket = agent_id,
 key = filename), they answer PUT/GET/HEAD with an ETag, so a standard S3 client can read and write objects without
 credentials. A client address the hub has blocked is refused by them with 403. The admin routes take the hub's
-WS_ADMIN_TOKEN as a bearer token."
+WS_ADMIN_TOKEN as a bearer token.",
     ),
     servers(
         (url = "http://localhost:8080", description = "Default ws-server bind address")
@@ -43,9 +43,9 @@ WS_ADMIN_TOKEN as a bearer token."
         et_path::Filename,
         et_ws_service::health::HealthResponse,
         et_ws_server::routes::BuildInfo,
-        et_ws_service::admin::EvictedAgent
+        et_ws_service::admin::EvictedAgent,
     )),
-    modifiers(&AdminTokenScheme)
+    modifiers(&AdminTokenScheme),
 )]
 struct ApiDoc;
 

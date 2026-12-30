@@ -180,7 +180,7 @@ async fn cycle_persists_budget_before_action_and_retains_failed_attempts() {
     assert_eq!(
         supervisor.incidents()[0].actions.last(),
         Some(&Action::RestartFailed {
-            error: "restart denied".into()
+            error: "restart denied".into(),
         }),
     );
     assert_eq!(

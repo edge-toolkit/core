@@ -633,7 +633,7 @@ impl Supervisor {
         not(test),
         expect(
             clippy::single_call_fn,
-            reason = "independently tested fail-closed boundary before a restart reservation mutates state"
+            reason = "independently tested fail-closed boundary before a restart reservation mutates state",
         )
     )]
     fn validate_reservation(

@@ -17,7 +17,7 @@
     feature = "openapi-spec",
     expect(
         clippy::exhaustive_structs,
-        reason = "utoipa emits sibling pub structs without #[non_exhaustive]; only file scope can silence the lint"
+        reason = "utoipa emits sibling pub structs without #[non_exhaustive]; only file scope can silence the lint",
     )
 )]
 
@@ -126,8 +126,8 @@ pub struct BinaryBlob(#[expect(dead_code)] Vec<u8>);
             (status = 400, description = "Invalid agent id or filename"),
             (status = 403, description = "Address blocked, agent not connected, or request not from its address"),
             (status = 404, description = "Agent not found")
-        )
-    )
+        ),
+    ),
 )]
 #[expect(
     clippy::future_not_send,
@@ -299,8 +299,8 @@ pub fn is_image_filename(filename: &Path) -> bool {
             (status = 400, description = "Invalid agent id or filename"),
             (status = 403, description = "Client address blocked"),
             (status = 404, description = "No such file")
-        )
-    )
+        ),
+    ),
 )]
 #[expect(
     clippy::future_not_send,
@@ -354,8 +354,8 @@ pub async fn get_file<S>(
             (status = 400, description = "Invalid agent id or filename"),
             (status = 403, description = "Client address blocked"),
             (status = 404, description = "No such file")
-        )
-    )
+        ),
+    ),
 )]
 #[expect(
     clippy::future_not_send,

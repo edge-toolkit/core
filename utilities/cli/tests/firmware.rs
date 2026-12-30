@@ -452,9 +452,17 @@ fn a_board_as_a_machine_refuses_what_its_firmware_cannot_run() {
                 .to_owned(),
         ),
         (limited, OutputType::Mise, format!("{plus} sets limits on a runner")),
-        (scheduled, OutputType::ProcessCompose, format!("{plus} schedules a runner")),
+        (
+            scheduled,
+            OutputType::ProcessCompose,
+            format!("{plus} schedules a runner"),
+        ),
         (published, OutputType::Mise, format!("{plus} uses published artifacts")),
-        (shared, OutputType::Mise, format!("{plus} runs a hub on another machine too")),
+        (
+            shared,
+            OutputType::Mise,
+            format!("{plus} runs a hub on another machine too"),
+        ),
     ] {
         let (_root, output_dir, outcome) = generate_in(tempdir().unwrap(), &input, format);
         assert!(outcome.starts_with(&refusal));

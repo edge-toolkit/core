@@ -56,7 +56,7 @@ impl<P, T> BoardHost<P, T> {
         not(any(test, feature = "core-modules")),
         expect(
             clippy::single_call_fn,
-            reason = "the store data's constructor, called where run makes the store"
+            reason = "the store data's constructor, called where run makes the store",
         )
     )]
     pub(super) fn new(platform: P, transport: T, memory: MemoryBudget) -> Self {
@@ -149,7 +149,7 @@ impl<P, T: Transport> BoardHost<P, T> {
     not(feature = "core-modules"),
     expect(
         clippy::single_call_fn,
-        reason = "shared with a core module's kv_get when the crate hosts one"
+        reason = "shared with a core module's kv_get when the crate hosts one",
     )
 )]
 async fn load<T>(transport: &mut T, bucket: &Bucket, key: &str) -> Result<Option<Vec<u8>>, StoreError>
@@ -170,7 +170,7 @@ where
     not(feature = "core-modules"),
     expect(
         clippy::single_call_fn,
-        reason = "shared with a core module's kv_set when the crate hosts one"
+        reason = "shared with a core module's kv_set when the crate hosts one",
     )
 )]
 async fn store<T>(transport: &mut T, bucket: &Bucket, key: &str, value: Vec<u8>) -> Result<(), StoreError>

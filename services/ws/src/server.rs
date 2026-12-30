@@ -84,7 +84,7 @@ pub struct WsConfig {
     #[serde(default)]
     #[cfg_attr(
         feature = "env-schema",
-        schemars(with = "String", extend("default" = "latest-per-sender"))
+        schemars(with = "String", extend("default" = "latest-per-sender")),
     )]
     pub message_retention: MessageRetention,
 

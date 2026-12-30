@@ -8,7 +8,11 @@
 //! runs until the port closes, which a lidar on a serial port never does, so a runner bounds it with its timeout.
 
 #![cfg(target_os = "wasi")]
-#![cfg_attr(feature = "docs", doc = "## Feature flags", doc = document_features::document_features!())]
+#![cfg_attr(
+    feature = "docs",
+    doc = "## Feature flags",
+    doc = document_features::document_features!(),
+)]
 
 use et_lidar::coin_d6::{BAUD_RATE, START_SCAN, Scan, Scanner};
 use et_wasi_guest::et::ws_wasi::serial::{self, SerialError};

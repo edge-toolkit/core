@@ -99,12 +99,12 @@ enum Exchange {
 #[case::echo(
     "echo",
     Gate::Always,
-    Exchange::TextContains { send: r#"{"hello":"world","from":"control"}"#, extra: &[] }
+    Exchange::TextContains { send: r#"{"hello":"world","from":"control"}"#, extra: &[] },
 )]
 #[case::storage(
     "storage_pingpong",
     Gate::Always,
-    Exchange::StoragePutGet { key: "hello.txt", value: b"a quick brown fox jumps over the lazy dog" }
+    Exchange::StoragePutGet { key: "hello.txt", value: b"a quick brown fox jumps over the lazy dog" },
 )]
 // `nul.txt` fits the client's `Filename` pattern, which cannot tell reserved names, so storage answers `400`.
 #[case::storage_refused("storage_pingpong", Gate::Always, Exchange::StorageGetRefused("nul.txt"))]
@@ -112,7 +112,7 @@ enum Exchange {
 #[case::storage_parent_refused(
     "storage_pingpong",
     Gate::Always,
-    Exchange::StorageGetRefused(Component::ParentDir.as_os_str().to_str().unwrap())
+    Exchange::StorageGetRefused(Component::ParentDir.as_os_str().to_str().unwrap()),
 )]
 #[case::fanout("fanout", Gate::Always, Exchange::Fanout(5))]
 // cowsay reuses echo's Exchange: the payload must round-trip *and* carry the cow's `^__^`,
@@ -120,7 +120,7 @@ enum Exchange {
 #[case::python_cowsay(
     "cowsay_probe",
     Gate::Python,
-    Exchange::TextContains { send: "cowsay-round-trip", extra: &["^__^"] }
+    Exchange::TextContains { send: "cowsay-round-trip", extra: &["^__^"] },
 )]
 #[case::python_torch("torch_inference", Gate::Torch, Exchange::TextJson("run-torch", check_torch))]
 #[case::echo_binary("echo", Gate::Always, Exchange::BinaryEcho(b"\x00binary\xffframe"))]

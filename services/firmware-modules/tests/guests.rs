@@ -98,7 +98,7 @@ fn a_runner_s_module_is_compiled_for_the_board_and_built_in() {
     assert!(generated.source.contains(&format!(
         "(\"data1\", include_bytes!({:?})),",
         compiled.display().to_string(),
-    )));
+    ),));
     assert_eq!(generated.files, [data1.join("pkg/et_ws_wasi_data1.wasm")]);
 }
 
@@ -169,7 +169,7 @@ fn a_runner_s_core_module_is_built_in_as_its_package_holds_it() {
     assert!(generated.source.contains(&format!(
         "(\"twin\", include_bytes!({:?})),",
         module.display().to_string(),
-    )));
+    ),));
     assert_eq!(generated.files, [module]);
 }
 

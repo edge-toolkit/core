@@ -27,7 +27,7 @@ pub const RERUN_DELAY: u64 = 5_000_000_000;
     feature = "core-modules",
     expect(
         clippy::future_not_send,
-        reason = "SpaceWasm's engine is neither Send nor Sync, and a board runs each guest's task on its one core"
+        reason = "SpaceWasm's engine is neither Send nor Sync, and a board runs each guest's task on its one core",
     )
 )]
 pub async fn run_guest<P, T, N>(name: &str, guest: &[u8], platform: P, mut transport: N, memory: MemoryBudget)
@@ -54,7 +54,7 @@ where
     not(feature = "core-modules"),
     expect(
         clippy::single_call_fn,
-        reason = "the supervision of run_guest, which runs a core module through it too when the crate has them"
+        reason = "the supervision of run_guest, which runs a core module through it too when the crate has them",
     )
 )]
 async fn rerunning<P, R, F>(platform: &P, name: &str, mut run_once: R)
