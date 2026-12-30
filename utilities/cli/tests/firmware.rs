@@ -168,7 +168,8 @@ fn it_embeds_a_module_the_scenario_keeps_beside_it() {
     fs::write(
         module_dir.join("package.json"),
         r#"{"name": "mine", "main": "mine.js"}"#,
-    ).unwrap();
+    )
+    .unwrap();
     // Named relative to the scenario, as `module_paths:` is meant to be; the temporary directory holding both, which on
     // Windows runs through `RUNNER~1`, is not the scenario author's to name.
     let input = format!("{BROWSER}module_paths: [\"mine\"]\n").replace(r#"type: "math1""#, r#"type: "mine""#);

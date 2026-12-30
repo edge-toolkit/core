@@ -20,7 +20,9 @@ use tokio_tungstenite::{MaybeTlsStream, WebSocketStream, tungstenite};
 use tracing::{info, warn};
 
 use crate::HostState;
-use crate::bindings::et::ws_messages::messages::{ClientMessage as WitClientMessage, ServerMessage as WitServerMessage};
+use crate::bindings::et::ws_messages::messages::{
+    ClientMessage as WitClientMessage, ServerMessage as WitServerMessage,
+};
 use crate::bindings::et::ws_wasi::ws::{Host, State, WsError};
 use crate::convert::{Frame, client_frame, server_message, server_message_to_wit};
 
@@ -199,13 +201,13 @@ async fn read_and_rejoin(mut pump: Pump) {
 /// and so is et-prefixed-but-malformed text, with a warn.
 #[expect(
     clippy::single_call_fn,
-    reason = "the reading half of read_and_rejoin, kept apart from its rejoin loop",
+    reason = "the reading half of read_and_rejoin, kept apart from its rejoin loop"
 )]
 async fn forward_frames(stream: &mut WsStream, inbox: &mpsc::UnboundedSender<ServerMessage>) {
     while let Some(Ok(msg)) = stream.next().await {
         #[expect(
             clippy::wildcard_enum_match_arm,
-            reason = "control frames (Ping/Pong/Close/Frame) and any future variants are dropped",
+            reason = "control frames (Ping/Pong/Close/Frame) and any future variants are dropped"
         )]
         let frame = match msg {
             tungstenite::Message::Text(text) => Frame::Text(text.as_str().to_owned()),
@@ -231,7 +233,7 @@ async fn forward_frames(stream: &mut WsStream, inbox: &mpsc::UnboundedSender<Ser
 #[expect(
     clippy::cognitive_complexity,
     clippy::single_call_fn,
-    reason = "the rejoin step of read_and_rejoin, kept apart from its loop; the score is the log and select! macros",
+    reason = "the rejoin step of read_and_rejoin, kept apart from its loop; the score is the log and select! macros"
 )]
 async fn rejoin(pump: &mut Pump) -> bool {
     let sink = Arc::clone(&pump.sink);
@@ -251,7 +253,7 @@ async fn rejoin(pump: &mut Pump) -> bool {
 #[expect(
     clippy::cognitive_complexity,
     clippy::single_call_fn,
-    reason = "the outcome half of rejoin, kept apart from the wait; the score is its two log macros",
+    reason = "the outcome half of rejoin, kept apart from the wait; the score is its two log macros"
 )]
 async fn adopt(pump: &mut Pump, sink: &mut WsSink, joined: Result<Joined, ConnectError>) -> bool {
     let (socket, agent_id, status) = match joined {

@@ -59,7 +59,7 @@ impl Acking {
 
 #[expect(
     clippy::unused_async_trait_impl,
-    reason = "the hub answers at once from memory, where a board's transport awaits its socket",
+    reason = "the hub answers at once from memory, where a board's transport awaits its socket"
 )]
 impl Transport for Acking {
     type Error = &'static str;
@@ -131,9 +131,10 @@ fn open(host: &mut BoardHost<Quiet, Acking>, identifier: &str) -> Resource<Bucke
 fn the_websocket_refuses_messages_until_it_connects() {
     let mut host = host();
     assert!(matches!(now(host.get_state()), State::Closed));
-    assert!(
-        matches!(now(host.send(ClientMessage::ListAgents)), Err(WsError::NotConnected),)
-    );
+    assert!(matches!(
+        now(host.send(ClientMessage::ListAgents)),
+        Err(WsError::NotConnected),
+    ));
     assert!(matches!(now(host.recv(0)), Err(WsError::NotConnected)));
     now(host.disconnect());
     assert!(matches!(now(host.get_state()), State::Closed));

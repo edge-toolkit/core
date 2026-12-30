@@ -198,7 +198,7 @@ impl<'modules> ModuleRoutes<'modules> {
 impl<State, CurrentPathParameters> PathRouterService<State, CurrentPathParameters> for ModuleRoutes<'_> {
     #[expect(
         clippy::future_not_send,
-        reason = "picoserve's futures hold Cells; its executors run each connection on one thread",
+        reason = "picoserve's futures hold Cells; its executors run each connection on one thread"
     )]
     async fn call_path_router_service<R, W>(
         &self,
@@ -220,12 +220,16 @@ impl<State, CurrentPathParameters> PathRouterService<State, CurrentPathParameter
                 .await;
         }
         match target {
-            Target::Missing => NotFound
-                .call_path_router(state, current_path_parameters, path, request, response_writer)
-                .await,
-            Target::List => Json(modules.names())
-                .write_to(request.body_connection.finalize().await?, response_writer)
-                .await,
+            Target::Missing => {
+                NotFound
+                    .call_path_router(state, current_path_parameters, path, request, response_writer)
+                    .await
+            }
+            Target::List => {
+                Json(modules.names())
+                    .write_to(request.body_connection.finalize().await?, response_writer)
+                    .await
+            }
             Target::File(file) => {
                 let etag = format_args!("\"{}\"", file.etag);
                 let cached = request
@@ -246,10 +250,12 @@ impl<State, CurrentPathParameters> PathRouterService<State, CurrentPathParameter
                         .await
                 }
             }
-            Target::Elsewhere(module_path) => Response::new(StatusCode::TEMPORARY_REDIRECT, "")
-                .with_header("Location", format_args!("{}{module_path}", modules.elsewhere_url))
-                .write_to(request.body_connection.finalize().await?, response_writer)
-                .await,
+            Target::Elsewhere(module_path) => {
+                Response::new(StatusCode::TEMPORARY_REDIRECT, "")
+                    .with_header("Location", format_args!("{}{module_path}", modules.elsewhere_url))
+                    .write_to(request.body_connection.finalize().await?, response_writer)
+                    .await
+            }
         }
     }
 }
@@ -270,7 +276,7 @@ impl<'request> Target<'request> {
     /// What `path`, a whole request path, names among `modules`.
     #[expect(
         clippy::single_call_fn,
-        reason = "the lookup step of ModuleRoutes, kept apart from writing what it finds",
+        reason = "the lookup step of ModuleRoutes, kept apart from writing what it finds"
     )]
     fn named_by(modules: &'request Modules, path: UrlEncodedString<'request>) -> Self {
         let Some(module_path) = path.strip_prefix(MODULES_PREFIX) else {

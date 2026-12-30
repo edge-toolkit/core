@@ -15,7 +15,7 @@ const NANOS_PER_MICRO: u64 = 1000;
 /// Start the task running the guest `name`, or log why it could not be.
 #[expect(
     clippy::single_call_fn,
-    reason = "shared by the board's two roles, each of which a build has only one of",
+    reason = "shared by the board's two roles, each of which a build has only one of"
 )]
 pub(super) fn spawn_runner<S>(spawner: Spawner, task: Result<SpawnToken<S>, SpawnError>, name: &str) {
     match task {
@@ -42,7 +42,7 @@ impl Platform for BoardPlatform {
     /// Log the guest's entry at the defmt level nearest its own.
     #[expect(
         clippy::missing_asserts_for_indexing,
-        reason = "the indexing is inside defmt's error! expansion, which an attribute on the call does not reach",
+        reason = "the indexing is inside defmt's error! expansion, which an attribute on the call does not reach"
     )]
     fn log(&self, level: logging::Level, context: &str, message: &str) {
         match level {

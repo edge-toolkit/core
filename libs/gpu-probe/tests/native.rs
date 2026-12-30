@@ -389,7 +389,7 @@ fn noop_adapter() -> wgpu::Adapter {
     expect(
         clippy::single_call_fn,
         reason = "its second caller compares both preferences on Apple silicon alone",
-    ),
+    )
 )]
 fn preferring(power_preference: wgpu::PowerPreference) -> Gpu {
     let options = wgpu::RequestAdapterOptions {
@@ -627,7 +627,8 @@ fn this_gpu_holds_what_a_fill_allocates_and_reports_each_step() {
     let mut steps: Vec<(u64, usize)> = Vec::new();
     let fill = block_on(GPU.fill_memory(512 * MIB, false, |bytes, count| {
         steps.push((bytes, count));
-    })).unwrap();
+    }))
+    .unwrap();
     // The fill holds what it allocated and says so three ways: its walk, and its byte and buffer counts.
     assert_eq!((fill.bytes(), fill.refused()), (512 * MIB, false));
     // A fill that reaches its cap was not refused, so it carries no reason for refusing.
@@ -646,7 +647,8 @@ fn this_gpu_fills_with_non_compressible_data() {
     let mut steps: Vec<(u64, usize)> = Vec::new();
     let fill = block_on(GPU.fill_memory(256 * MIB, true, |bytes, count| {
         steps.push((bytes, count));
-    })).unwrap();
+    }))
+    .unwrap();
     assert_eq!((fill.bytes(), fill.refused()), (256 * MIB, false));
     assert_eq!(fill.buffers(), steps.len());
     assert!(fill.buffers() >= 1);

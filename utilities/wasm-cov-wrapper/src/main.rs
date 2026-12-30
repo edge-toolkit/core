@@ -15,7 +15,7 @@
 //! every other analyzer the repo runs over Rust still reads it.
 #![expect(
     clippy::print_stderr,
-    reason = "a build-tool wrapper reports its own startup failure to stderr",
+    reason = "a build-tool wrapper reports its own startup failure to stderr"
 )]
 
 use std::ffi::OsString;
@@ -67,7 +67,7 @@ fn main() -> ExitCode {
 /// `--target wasm32-...` (two args) and `--target=wasm32-...` (one arg) spellings.
 #[expect(
     clippy::single_call_fn,
-    reason = "the instrument-or-pass-through decision, named so main reads as that one branch",
+    reason = "the instrument-or-pass-through decision, named so main reads as that one branch"
 )]
 fn is_wasm_crate_compile(rustc_args: &[OsString]) -> bool {
     let is_crate = rustc_args.iter().any(|arg| arg.to_str() == Some("--crate-name"));

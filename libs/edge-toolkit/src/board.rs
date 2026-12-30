@@ -42,7 +42,7 @@ pub const COVERAGE_IMPORTS: [&str; 2] = ["wasi:filesystem/preopens@0.2.12", "was
 #[cfg(not(feature = "coverage"))]
 #[expect(
     clippy::single_call_fn,
-    reason = "one of two builds of the list, which `hosts` reads either way",
+    reason = "one of two builds of the list, which `hosts` reads either way"
 )]
 fn linked() -> impl Iterator<Item = &'static &'static str> {
     HOSTED_IMPORTS.iter()
@@ -52,7 +52,7 @@ fn linked() -> impl Iterator<Item = &'static &'static str> {
 #[cfg(feature = "coverage")]
 #[expect(
     clippy::single_call_fn,
-    reason = "one of two builds of the list, which `hosts` reads either way",
+    reason = "one of two builds of the list, which `hosts` reads either way"
 )]
 fn linked() -> impl Iterator<Item = &'static &'static str> {
     HOSTED_IMPORTS.iter().chain(&COVERAGE_IMPORTS)

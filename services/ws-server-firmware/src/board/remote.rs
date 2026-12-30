@@ -4,7 +4,7 @@
 #![expect(
     clippy::future_not_send,
     clippy::single_call_fn,
-    reason = "embassy's executor runs every task on the one core; each board calls each step once",
+    reason = "embassy's executor runs every task on the one core; each board calls each step once"
 )]
 
 use alloc::format;
@@ -130,7 +130,7 @@ async fn hub_endpoint(stack: Stack<'static>) -> Result<IpEndpoint, NetError> {
 async fn net_task(stack: Stack<'static>, link: &'static NetLink) -> ! {
     #[expect(
         clippy::large_futures,
-        reason = "the sockets' buffers are meant to be in it: a task's future is the static memory embassy keeps it in",
+        reason = "the sockets' buffers are meant to be in it: a task's future is the static memory embassy keeps it in"
     )]
     drive(
         link,
@@ -138,7 +138,8 @@ async fn net_task(stack: Stack<'static>, link: &'static NetLink) -> ! {
         BoardConnector::new(stack),
         HUB_ADDRESS,
         BoardPlatform,
-    ).await
+    )
+    .await
 }
 
 /// Run one guest the build compiled in against the hub, until it ends.

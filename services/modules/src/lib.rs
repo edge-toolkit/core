@@ -164,7 +164,7 @@ pub fn list_modules(config: &ModulesConfig) -> Vec<(String, PathBuf)> {
 #[cfg(feature = "std")]
 #[expect(
     clippy::panic,
-    reason = "a root module named but absent is a config error; failing fast at startup is intentional",
+    reason = "a root module named but absent is a config error; failing fast at startup is intentional"
 )]
 pub fn configure(cfg: &mut web::ServiceConfig, config: &ModulesConfig) {
     let modules = list_modules(config);

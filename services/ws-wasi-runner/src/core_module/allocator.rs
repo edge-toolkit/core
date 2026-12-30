@@ -6,7 +6,7 @@
 
 #![expect(
     unsafe_code,
-    reason = "`SpaceWasm` allocates through exported functions and raw pointers, which only unsafe code can provide",
+    reason = "`SpaceWasm` allocates through exported functions and raw pointers, which only unsafe code can provide"
 )]
 
 use alloc::alloc::{alloc, dealloc, realloc};

@@ -16,7 +16,7 @@ use crate::sighting::{RowError, Sighting};
 #[expect(
     clippy::large_include_file,
     clippy::unwrap_used,
-    reason = "the registry is this crate's own file, only ever written as JSON, and is compiled in however large",
+    reason = "the registry is this crate's own file, only ever written as JSON, and is compiled in however large"
 )]
 static REGISTRY: LazyLock<Value> = LazyLock::new(|| {
     // The registry is compiled in, so its path is resolved at build time rather than from the working directory.
@@ -72,7 +72,7 @@ fn rows(found: impl Iterator<Item = &'static Value>) -> Result<Vec<Sighting>, Ro
 /// The label of every registry entry holding the answers `words`, measured through `interface`.
 #[expect(
     clippy::single_call_fn,
-    reason = "one of the registry's questions, kept beside the data it is asked of",
+    reason = "one of the registry's questions, kept beside the data it is asked of"
 )]
 pub fn labels(interface: &str, words: &[String]) -> Vec<&'static str> {
     holding(interface, words)
@@ -83,7 +83,7 @@ pub fn labels(interface: &str, words: &[String]) -> Vec<&'static str> {
 /// Every place the answers `words`, measured through `interface`, have been seen.
 #[expect(
     clippy::single_call_fn,
-    reason = "one of the registry's questions, kept beside the data it is asked of",
+    reason = "one of the registry's questions, kept beside the data it is asked of"
 )]
 pub fn seen(interface: &str, words: &[String]) -> Result<Vec<Sighting>, RowError> {
     rows(holding(interface, words))

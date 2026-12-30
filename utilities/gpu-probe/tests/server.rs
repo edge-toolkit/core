@@ -42,7 +42,7 @@ const NEW: &str = r#"{"interface": "webgpu-clear", "label": "New", "results": {"
 /// The server's routes, adding to a registry directory at `path` and serving the files under `root`.
 #[expect(
     clippy::future_not_send,
-    reason = "actix serves in process on the test's own thread, and its service is not Send",
+    reason = "actix serves in process on the test's own thread, and its service is not Send"
 )]
 async fn service(
     path: PathBuf,
@@ -67,7 +67,7 @@ fn workspace() -> tempfile::TempDir {
 /// What `/register` answers `body`, sent as JSON, with: the status, and the JSON reply's `ok` and `message`.
 #[expect(
     clippy::future_not_send,
-    reason = "actix serves in process on the test's own thread, and its service is not Send",
+    reason = "actix serves in process on the test's own thread, and its service is not Send"
 )]
 async fn register(path: PathBuf, body: &str) -> (StatusCode, bool, String) {
     register_as(path, body, "application/json").await
@@ -76,7 +76,7 @@ async fn register(path: PathBuf, body: &str) -> (StatusCode, bool, String) {
 /// What `/register` answers `body`, sent as `content_type`, with: the status, and the reply's `ok` and `message`.
 #[expect(
     clippy::future_not_send,
-    reason = "actix serves in process on the test's own thread, and its service is not Send",
+    reason = "actix serves in process on the test's own thread, and its service is not Send"
 )]
 async fn register_as(path: PathBuf, body: &str, content_type: &str) -> (StatusCode, bool, String) {
     let app = service(path, None).await;
@@ -136,7 +136,8 @@ async fn the_registry_is_served_as_it_stands() {
     let response = served::call_service(
         &missing,
         served::TestRequest::get().uri("/signatures.yaml").to_request(),
-    ).await;
+    )
+    .await;
     assert_eq!(response.status(), StatusCode::INTERNAL_SERVER_ERROR);
 }
 
@@ -225,7 +226,7 @@ async fn a_submission_past_64_kib_is_refused_unread() {
 /// What `/status` answers `body`, sent as `content_type`.
 #[expect(
     clippy::future_not_send,
-    reason = "actix serves in process on the test's own thread, and its service is not Send",
+    reason = "actix serves in process on the test's own thread, and its service is not Send"
 )]
 async fn status_as(body: &str, content_type: &str) -> StatusCode {
     let dir = workspace();
@@ -241,7 +242,7 @@ async fn status_as(body: &str, content_type: &str) -> StatusCode {
 /// What `/machine` answers a page whose request comes from `peer`, or from no address known.
 #[expect(
     clippy::future_not_send,
-    reason = "actix serves in process on the test's own thread, and its service is not Send",
+    reason = "actix serves in process on the test's own thread, and its service is not Send"
 )]
 async fn machine_from(peer: Option<&str>) -> Value {
     let app = service(workspace().path().join("registry"), None).await;

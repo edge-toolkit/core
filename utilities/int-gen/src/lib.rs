@@ -93,9 +93,11 @@ pub fn check_help() -> Result<(), Error> {
             Err(error) => return Err(error.into()),
         };
         if committed != rendered {
-            stale.push(
-                format!("{}: {}", path.display(), first_difference(&committed, &rendered),),
-            );
+            stale.push(format!(
+                "{}: {}",
+                path.display(),
+                first_difference(&committed, &rendered),
+            ));
         }
     }
     if stale.is_empty() {
@@ -150,7 +152,7 @@ pub fn generate_bindings() -> Result<(), Error> {
 #[expect(
     clippy::unwrap_in_result,
     clippy::unwrap_used,
-    reason = "pretty_yaml only fails on malformed YAML and serde output is always well-formed",
+    reason = "pretty_yaml only fails on malformed YAML and serde output is always well-formed"
 )]
 pub fn generate_core() -> Result<(), Error> {
     let project_root = get_project_root();
@@ -225,7 +227,7 @@ pub fn generate_rust() -> Result<(), Error> {
 /// check`'s `git diff --exit-code` still passes on that host.
 #[expect(
     clippy::print_stderr,
-    reason = "et-int-gen is a CLI; the skip notice on stderr is intended user-visible output",
+    reason = "et-int-gen is a CLI; the skip notice on stderr is intended user-visible output"
 )]
 pub fn generate_zig() -> Result<(), Error> {
     let project_root = get_project_root();
@@ -251,7 +253,7 @@ pub fn generate_zig() -> Result<(), Error> {
 /// run that dies part way leaves the previous file whole.
 #[expect(
     clippy::print_stdout,
-    reason = "et-int-gen is a CLI; `wrote <path>` per generated file is intended user-visible progress output",
+    reason = "et-int-gen is a CLI; `wrote <path>` per generated file is intended user-visible progress output"
 )]
 pub fn write_if_changed(path: &Path, contents: &str) -> Result<(), Error> {
     if fs::read(path).is_ok_and(|existing| existing == contents.as_bytes()) {

@@ -148,7 +148,7 @@ fn limits(yaml: &str) -> Result<Limits, serde_yaml::Error> {
 /// it that a new field could be left out of.
 #[expect(
     clippy::single_call_fn,
-    reason = "the error-text parsing is its own step, kept apart from the parity test it feeds",
+    reason = "the error-text parsing is its own step, kept apart from the parity test it feeds"
 )]
 fn schema_fields() -> Vec<String> {
     let error = limits("not_a_limit: 1").unwrap_err().to_string();
@@ -534,9 +534,10 @@ fn k3s_runs_the_plugins_and_readies_the_nodes_only_when_a_process_needs_them() {
     assert!(!read(&dir, "k3s.yaml").contains("nri-memory-qos"));
 
     // Limits the Pod API carries itself need no plugin, so the manifests stay as they were.
-    let (_root, dir) = generated(
-        &scenario(&twin_limits("cpus: 1\nmemory: \"1 GiB\"\nshm_size: \"64 MiB\""), ""),
-    );
+    let (_root, dir) = generated(&scenario(
+        &twin_limits("cpus: 1\nmemory: \"1 GiB\"\nshm_size: \"64 MiB\""),
+        "",
+    ));
     assert_eq!(documents::<DaemonSet>(&dir, "DaemonSet"), Vec::<DaemonSet>::new());
     assert!(!dir.join("containerd-config-v3.toml.tmpl").exists());
     assert!(!read(&dir, "README.md").contains("Prepare The Nodes"));

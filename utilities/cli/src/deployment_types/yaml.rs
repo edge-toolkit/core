@@ -14,7 +14,7 @@ where
 /// `yaml`, a serializer's output, restyled as the repo's formatters hold a committed file to.
 #[expect(
     clippy::unwrap_used,
-    reason = "pretty_yaml only fails on malformed YAML and serde output is always well-formed",
+    reason = "pretty_yaml only fails on malformed YAML and serde output is always well-formed"
 )]
 pub(crate) fn formatted(yaml: &str) -> String {
     pretty_yaml::format_text(yaml, &pretty_yaml::config::FormatOptions::default()).unwrap()

@@ -178,7 +178,7 @@ impl Hub {
 
 #[expect(
     clippy::unused_async_trait_impl,
-    reason = "the hub answers at once from memory, where a board's transport awaits its socket",
+    reason = "the hub answers at once from memory, where a board's transport awaits its socket"
 )]
 impl Transport for Hub {
     type Error = &'static str;
@@ -283,7 +283,8 @@ async fn ran_within(
 ) -> (Result<(), BoardError>, Vec<String>, Vec<Frame>, bool) {
     ran_by(hub, async |host, hub| {
         run(&board_engine().unwrap(), component, host, hub, memory).await
-    }).await
+    })
+    .await
 }
 
 /// What `run_guest` left, given the board's clock and log and `hub`.
@@ -294,7 +295,7 @@ async fn ran_within(
     expect(
         clippy::single_call_fn,
         reason = "shared with the core module cases when the crate has them",
-    ),
+    )
 )]
 async fn ran_by<R, F>(hub: Hub, run_guest: R) -> (Result<(), BoardError>, Vec<String>, Vec<Frame>, bool)
 where
@@ -521,7 +522,7 @@ async fn a_guest_runs_within_the_board_s_memory_and_returns_it_when_it_ends() {
     expect(
         clippy::single_call_fn,
         reason = "shared with the core module cases when the crate has them",
-    ),
+    )
 )]
 async fn ran_short<R, F>(starts_with: usize, run_within: R) -> Result<(), BoardError>
 where
@@ -548,7 +549,7 @@ async fn bytes_that_were_not_compiled_for_the_board_do_not_load() {
     expect(
         clippy::future_not_send,
         reason = "SpaceWasm's engine is not Send, and each case here awaits it on a runtime of its own",
-    ),
+    )
 )]
 async fn supervised(guest: &[u8], hubs: Vec<Hub>) -> (Vec<String>, u64) {
     let host = Host::default();
@@ -560,7 +561,8 @@ async fn supervised(guest: &[u8], hubs: Vec<Hub>) -> (Vec<String>, u64) {
         host,
         move || hubs.next().unwrap(),
         MemoryBudget::new(usize::MAX),
-    ).await;
+    )
+    .await;
     let reports = lines
         .lock()
         .unwrap()
@@ -577,7 +579,7 @@ async fn supervised(guest: &[u8], hubs: Vec<Hub>) -> (Vec<String>, u64) {
     expect(
         clippy::single_call_fn,
         reason = "shared with the core module case when the crate has them",
-    ),
+    )
 )]
 fn assert_reran_once(reports: &[String], clock: u64) {
     assert!(matches!(
@@ -593,7 +595,7 @@ fn assert_reran_once(reports: &[String], clock: u64) {
     expect(
         clippy::single_call_fn,
         reason = "shared with the core module case when the crate has them",
-    ),
+    )
 )]
 fn assert_not_rerun(reports: &[String], clock: u64) {
     assert!(matches!(reports, [ended] if !ended.ends_with("; running it again\n") && !ended.ends_with("finished\n")));
@@ -605,7 +607,8 @@ async fn a_component_failing_in_itself_is_run_again_on_a_fresh_transport_until_i
     let (reports, clock) = supervised(
         &compiled("wasi-data1"),
         vec![Hub::new(Fault::Refused, []), Hub::default()],
-    ).await;
+    )
+    .await;
     assert_reran_once(&reports, clock);
 }
 
@@ -619,7 +622,7 @@ async fn a_component_that_does_not_load_is_not_run_again() {
 #[cfg(feature = "core-modules")]
 #[expect(
     clippy::future_not_send,
-    reason = "SpaceWasm's engine is not Send, and each case here awaits it on a runtime of its own",
+    reason = "SpaceWasm's engine is not Send, and each case here awaits it on a runtime of its own"
 )]
 async fn ran_core_module(
     module: &[u8],

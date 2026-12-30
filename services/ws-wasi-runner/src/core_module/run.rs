@@ -2,7 +2,7 @@
 
 #![expect(
     clippy::future_not_send,
-    reason = "SpaceWasm's engine is neither Send nor Sync, so no future driving it can be; a host gives it a thread",
+    reason = "SpaceWasm's engine is neither Send nor Sync, so no future driving it can be; a host gives it a thread"
 )]
 
 use core::pin::Pin;
@@ -60,7 +60,7 @@ where
     expect(
         clippy::single_call_fn,
         reason = "run's body, which a board's runner also calls when the crate has one",
-    ),
+    )
 )]
 pub(crate) async fn run_within<H, M>(wasm: &[u8], mut host: H, memory: M, stack_words: usize) -> Result<(), CoreError>
 where
@@ -106,7 +106,7 @@ where
 /// The index of `module`'s own `run` function, checking it takes nothing and returns an `i32`.
 #[expect(
     clippy::single_call_fn,
-    reason = "the export lookup of run, named apart from the decoding around it",
+    reason = "the export lookup of run, named apart from the decoding around it"
 )]
 fn entry(module: &Module) -> Result<u16, CoreError> {
     let Some(ExportDesc::Func(index)) = module

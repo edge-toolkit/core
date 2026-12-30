@@ -31,7 +31,7 @@ impl<'served, T, S> Served<'served, T, S> {
     /// Serve `modules` and `storage` beside `hub`, as `config` says, usually [`et_ws_service::picoserve_hub::config`].
     #[expect(
         clippy::single_call_fn,
-        reason = "the constructor, called where each connection is served, on the board or on the host",
+        reason = "the constructor, called where each connection is served, on the board or on the host"
     )]
     pub(crate) const fn new(
         hub: &'served Hub<T>,
@@ -57,7 +57,7 @@ impl<'served, T, S> Served<'served, T, S> {
 #[expect(
     clippy::future_not_send,
     clippy::single_call_fn,
-    reason = "picoserve's futures hold Cells, run on one thread; the board and the host each call it once",
+    reason = "picoserve's futures hold Cells, run on one thread; the board and the host each call it once"
 )]
 pub(crate) async fn serve<T, R, M, S, K>(
     served: Served<'_, T, K>,

@@ -24,7 +24,7 @@ include!(concat!(env!("OUT_DIR"), "/guests.rs"));
 /// One per guest, and one for a build with none, since a pool cannot be empty.
 #[cfg_attr(
     not(target_os = "none"),
-    expect(dead_code, reason = "the host spawns its guests without a pool"),
+    expect(dead_code, reason = "the host spawns its guests without a pool")
 )]
 pub(crate) const GUEST_POOL: usize = if GUESTS.is_empty() { 1 } else { GUESTS.len() };
 
@@ -36,7 +36,7 @@ static WASMTIME_TLS: [AtomicPtr<u8>; 2] = [AtomicPtr::new(null_mut()), AtomicPtr
 /// wasmtime's read of thread-local `slot`, which a build without `std` asks the embedder for.
 #[expect(
     unsafe_code,
-    reason = "wasmtime links against this name, so it has to be exported unmangled; nothing else defines it",
+    reason = "wasmtime links against this name, so it has to be exported unmangled; nothing else defines it"
 )]
 #[unsafe(no_mangle)]
 extern "C" fn wasmtime_tls_get(slot: usize) -> *mut u8 {
@@ -48,7 +48,7 @@ extern "C" fn wasmtime_tls_get(slot: usize) -> *mut u8 {
 /// wasmtime's write of thread-local `slot`, which a build without `std` asks the embedder for.
 #[expect(
     unsafe_code,
-    reason = "wasmtime links against this name, so it has to be exported unmangled; nothing else defines it",
+    reason = "wasmtime links against this name, so it has to be exported unmangled; nothing else defines it"
 )]
 #[unsafe(no_mangle)]
 extern "C" fn wasmtime_tls_set(slot: usize, pointer: *mut u8) {
@@ -71,7 +71,7 @@ impl Shared {
     /// The board's storage, empty, and all of [`GUEST_MEMORY`], none of it drawn on yet.
     #[expect(
         clippy::single_call_fn,
-        reason = "made once, where the board's guests are started, as every guest has to share the one",
+        reason = "made once, where the board's guests are started, as every guest has to share the one"
     )]
     pub(crate) fn new() -> Self {
         Self {

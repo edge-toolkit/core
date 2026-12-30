@@ -409,7 +409,7 @@ impl Supervisor {
     /// Verify that each restored workload phase refers to its own recorded incident.
     #[expect(
         clippy::single_call_fn,
-        reason = "incident references are a distinct persisted-state invariant",
+        reason = "incident references are a distinct persisted-state invariant"
     )]
     fn validate_saved_incidents(report: &Report) -> Result<(), RecoveryError> {
         for (name, state) in &report.context.states {
@@ -634,7 +634,7 @@ impl Supervisor {
         expect(
             clippy::single_call_fn,
             reason = "independently tested fail-closed boundary before a restart reservation mutates state",
-        ),
+        )
     )]
     fn validate_reservation(
         config: &Config,
@@ -968,7 +968,7 @@ impl EventKind {
     /// Decode only supported recovery lifecycle action names.
     #[expect(
         clippy::single_call_fn,
-        reason = "wire event names have a single explicit decoding table",
+        reason = "wire event names have a single explicit decoding table"
     )]
     fn parse(name: &str) -> Result<Self, RecoveryError> {
         match name {
@@ -1123,7 +1123,7 @@ impl Incident {
     /// Capture an incident baseline once, before detection and interventions can advance.
     #[expect(
         clippy::single_call_fn,
-        reason = "incident creation captures its immutable initial measurements",
+        reason = "incident creation captures its immutable initial measurements"
     )]
     const fn new(workload: String, onset: u64, baseline: u64) -> Self {
         Self {
@@ -1145,6 +1145,7 @@ impl Incident {
                 .iter()
                 .filter(|action| matches!(action, Action::RestartReserved))
                 .count(),
-        ).unwrap_or(u32::MAX)
+        )
+        .unwrap_or(u32::MAX)
     }
 }

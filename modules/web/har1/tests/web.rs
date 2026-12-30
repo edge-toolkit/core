@@ -7,7 +7,7 @@
     clippy::float_cmp,
     clippy::future_not_send,
     clippy::single_call_fn,
-    reason = "browser futures are local; sensor fixtures use exact floats and numeric literals; helpers are single-use",
+    reason = "browser futures are local; sensor fixtures use exact floats and numeric literals; helpers are single-use"
 )]
 
 use et_ws_har1::{DeviceSensors, MotionReading, init, run};

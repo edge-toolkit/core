@@ -42,7 +42,7 @@ pub fn board_config(target: &str) -> wasmtime::Result<Config> {
     let mut config = Config::new();
     #[expect(
         unused_results,
-        reason = "each setter returns &mut Config for chaining; the mutation is the intent",
+        reason = "each setter returns &mut Config for chaining; the mutation is the intent"
     )]
     {
         config.target(target)?;

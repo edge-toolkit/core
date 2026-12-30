@@ -30,7 +30,7 @@ fn served(module: &str) -> String {
 // guest cannot instantiate in a build that leaves out `wasi:nn`, `wasi:webgpu` or `et:ws-wasi/serial`.
 #[cfg_attr(
     all(feature = "lidar", feature = "nn", feature = "webgpu"),
-    case::python_graphics_info("et-ws-wasi-graphics-info", Language::Python),
+    case::python_graphics_info("et-ws-wasi-graphics-info", Language::Python)
 )]
 #[cfg_attr(windows, ignore = "pkg/package.json 404 on Windows -- see comment above")]
 fn module_runs_successfully(#[case] module: &str, #[case] language: Language) {
@@ -69,7 +69,7 @@ fn module_runs_successfully(#[case] module: &str, #[case] language: Language) {
 #[test_log::test(tokio::test(flavor = "current_thread"))]
 #[cfg_attr(
     windows,
-    ignore = "pkg/package.json 404 on Windows -- see module_runs_successfully's comment",
+    ignore = "pkg/package.json 404 on Windows -- see module_runs_successfully's comment"
 )]
 async fn rust_math1_twin_stores_verified_model(#[case] module: &str) {
     if !mise_env_includes(Language::Rust) {
@@ -87,7 +87,8 @@ async fn rust_math1_twin_stores_verified_model(#[case] module: &str) {
         &server.ws_url,
         server.storage_dir.path(),
         std::time::Duration::from_secs(90),
-    ).await;
+    )
+    .await;
     // Reap the runner regardless of the exchange outcome; it exits on its own once the component
     // completes.
     let status = wait_for_runner_exit(&mut runner);
@@ -103,7 +104,7 @@ async fn rust_math1_twin_stores_verified_model(#[case] module: &str) {
 #[expect(
     clippy::arithmetic_side_effects,
     clippy::single_call_fn,
-    reason = "distinct reap step; the deadline addition cannot overflow within a test's lifetime",
+    reason = "distinct reap step; the deadline addition cannot overflow within a test's lifetime"
 )]
 fn wait_for_runner_exit(runner: &mut std::process::Child) -> std::process::ExitStatus {
     let deadline = std::time::Instant::now() + std::time::Duration::from_mins(2);

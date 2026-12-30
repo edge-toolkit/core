@@ -12,7 +12,7 @@
 //! leave on disk.
 #![expect(
     clippy::single_call_fn,
-    reason = "each of render()'s steps is a named function for readability; most are called from one place",
+    reason = "each of render()'s steps is a named function for readability; most are called from one place"
 )]
 
 use std::collections::BTreeMap;
@@ -481,16 +481,14 @@ fn render_value(value: &Value) -> String {
 /// A bracketed span followed by `(` is an ordinary markdown link and is kept whole.
 fn code_links_to_spans(text: &str) -> Result<String, Error> {
     let intra_doc = regex::Regex::new(r"\[(`[^`\]]+`)\](\(?)")?;
-    Ok(
-        intra_doc
-            .replace_all(text, |captures: &regex::Captures<'_>| {
-                let whole = captures.get(0).map_or("", |found| found.as_str());
-                let span = captures.get(1).map_or("", |found| found.as_str());
-                let opens_link = captures.get(2).is_some_and(|found| !found.as_str().is_empty());
-                if opens_link { whole.to_owned() } else { span.to_owned() }
-            })
-            .into_owned(),
-    )
+    Ok(intra_doc
+        .replace_all(text, |captures: &regex::Captures<'_>| {
+            let whole = captures.get(0).map_or("", |found| found.as_str());
+            let span = captures.get(1).map_or("", |found| found.as_str());
+            let opens_link = captures.get(2).is_some_and(|found| !found.as_str().is_empty());
+            if opens_link { whole.to_owned() } else { span.to_owned() }
+        })
+        .into_owned())
 }
 
 /// One paragraph re-flowed to [`LINE_WIDTH`], ending in a newline.

@@ -144,7 +144,7 @@ where
 /// Take the session's lease, waiting out a holder that lets go within [`LEASE_GRACE`].
 #[expect(
     clippy::single_call_fn,
-    reason = "waiting out a passing lease holder is a step of its own before supervision starts",
+    reason = "waiting out a passing lease holder is a step of its own before supervision starts"
 )]
 async fn acquire_session(config: &Config) -> Result<Session, RecoveryError> {
     let deadline = Instant::now().checked_add(LEASE_GRACE).unwrap_or_else(Instant::now);
@@ -223,7 +223,7 @@ where
 /// Bound registration attempts and maintain established observer health while recording unavailable evidence.
 #[expect(
     clippy::single_call_fn,
-    reason = "registration is separate from connected observation",
+    reason = "registration is separate from connected observation"
 )]
 async fn reconnect(
     config: &Config,
@@ -268,7 +268,8 @@ async fn connect(config: &Config) -> Result<RegisteredSocket, RecoveryError> {
         &config.ws_url,
         Some(config.agent_id.clone()),
         Some(Duration::from_secs(config.resilience.connect_timeout_seconds)),
-    ).await?;
+    )
+    .await?;
     if identity != config.agent_id {
         return Err(RecoveryError::Invalid(
             "hub did not assign the configured supervisor identity".into(),
@@ -312,7 +313,7 @@ where
 /// Apply queued progress before evaluating failures and persist the completed observation cycle.
 #[expect(
     clippy::single_call_fn,
-    reason = "one poll keeps observation, queued evidence and persistence in order",
+    reason = "one poll keeps observation, queued evidence and persistence in order"
 )]
 async fn poll<B>(
     config: &Config,
@@ -339,7 +340,8 @@ where
             &workload,
             health,
             supervisor.elapsed(started.elapsed().as_secs()),
-        ).await?;
+        )
+        .await?;
     }
     store.persist(supervisor.report()).await
 }

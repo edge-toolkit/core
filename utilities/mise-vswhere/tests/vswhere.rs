@@ -23,9 +23,10 @@ fn vswhere_names_the_installation_beside_its_installer() {
     let vswhere = vswhere_path(root);
     assert_eq!(vswhere, Path::new("/pf/Microsoft Visual Studio/Installer/vswhere.exe"));
     assert_eq!(installation_beside(&vswhere).unwrap(), installation_path(root));
-    assert!(
-        matches!(installation_beside(Path::new("vswhere.exe")), Err(Error::Layout(_)),)
-    );
+    assert!(matches!(
+        installation_beside(Path::new("vswhere.exe")),
+        Err(Error::Layout(_)),
+    ));
     assert_eq!(
         cmake_path(Path::new("/vs")),
         Path::new("/vs/Common7/IDE/CommonExtensions/Microsoft/CMake/CMake/bin/cmake.exe"),

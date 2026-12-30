@@ -17,13 +17,13 @@ pub struct GeolocationReading {
 #[wasm_bindgen]
 #[expect(
     clippy::missing_const_for_fn,
-    reason = "wasm_bindgen rejects const fns; methods cannot be marked const",
+    reason = "wasm_bindgen rejects const fns; methods cannot be marked const"
 )]
 impl GeolocationReading {
     #[wasm_bindgen(js_name = request)]
     #[expect(
         clippy::too_many_lines,
-        reason = "one Geolocation API request: success and error callbacks plus a timeout",
+        reason = "one Geolocation API request: success and error callbacks plus a timeout"
     )]
     pub async fn request() -> Result<Self, JsValue> {
         let window = web_sys::window().ok_or_else(|| JsValue::from_str("No window available"))?;
@@ -123,7 +123,7 @@ pub fn init() {
 #[wasm_bindgen]
 #[expect(
     clippy::missing_const_for_fn,
-    reason = "wasm_bindgen rejects const fns; cannot be marked const",
+    reason = "wasm_bindgen rejects const fns; cannot be marked const"
 )]
 pub fn is_running() -> bool {
     false
@@ -165,7 +165,8 @@ pub async fn run() -> Result<(), JsValue> {
 
         client.disconnect();
         Ok(())
-    }.await;
+    }
+    .await;
 
     if let Err(error) = &outcome {
         let message = describe_js_error(error);

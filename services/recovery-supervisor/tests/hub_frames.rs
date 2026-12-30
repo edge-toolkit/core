@@ -143,7 +143,8 @@ async fn malformed_events_and_non_event_frames_do_not_stop_delivery() {
         &mut server,
         "valid",
         serde_json::to_value(et_test_recovery::event("progress", 1, 2, "worker")).unwrap(),
-    ).await;
+    )
+    .await;
     let (identity, event) = receiver.try_recv().unwrap();
     assert_eq!(identity, "example-worker");
     assert_eq!(event.event_type, "et.recovery.progress");

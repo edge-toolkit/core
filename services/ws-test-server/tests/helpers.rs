@@ -119,7 +119,8 @@ fn wait_for_connected_agents_fails_when_the_hub_never_answers() {
     let ack = serde_json::to_string(&ServerMessage::ConnectAck {
         agent_id: "waiter".to_owned(),
         status: ConnectStatus::Assigned,
-    }).unwrap();
+    })
+    .unwrap();
     // Multi-threaded, so the scripted server keeps running while the wait blocks this thread on a runtime of its own.
     let runtime = tokio::runtime::Builder::new_multi_thread()
         .worker_threads(1)
@@ -145,7 +146,8 @@ async fn next_payload_skips_control_frames_and_protocol_acks() {
     let ack = serde_json::to_string(&ServerMessage::ConnectAck {
         agent_id: "scripted".to_owned(),
         status: ConnectStatus::Assigned,
-    }).unwrap();
+    })
+    .unwrap();
     let frames = vec![
         // A control frame and a protocol ack both precede the real payload; next_payload must skip both.
         Message::Ping(Bytes::new()),

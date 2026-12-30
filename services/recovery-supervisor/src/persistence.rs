@@ -57,14 +57,15 @@ impl StateStore {
             let _permit = permit;
             let _ownership = ownership;
             persist(&path, &value)
-        }).await?
+        })
+        .await?
     }
 }
 
 /// Stage a flushed document and atomically commit it at the configured state path.
 #[expect(
     clippy::single_call_fn,
-    reason = "atomic filesystem operation is isolated from async scheduling",
+    reason = "atomic filesystem operation is isolated from async scheduling"
 )]
 fn persist<T>(path: &Path, value: &T) -> Result<(), RecoveryError>
 where
@@ -86,7 +87,7 @@ where
 /// Flush a complete replacement before making it visible at the durable state's path.
 #[expect(
     clippy::single_call_fn,
-    reason = "staging a flushed file is distinct from committing its directory entry",
+    reason = "staging a flushed file is distinct from committing its directory entry"
 )]
 fn stage(parent: &Path, bytes: &[u8]) -> Result<tempfile::NamedTempFile, RecoveryError> {
     let mut temporary = tempfile::NamedTempFile::new_in(parent)?;

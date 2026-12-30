@@ -8,7 +8,7 @@
 #![cfg(test)]
 #![expect(
     clippy::wildcard_enum_match_arm,
-    reason = "test code: wildcard enum match arms are intentional",
+    reason = "test code: wildcard enum match arms are intentional"
 )]
 
 use cloudevents::event::SpecVersion;
@@ -175,7 +175,8 @@ fn a_client_event_without_its_cloudevent_time_is_a_decode_error() {
 fn frame_with(field: &str, value: &str) -> String {
     let mut frame = serde_json::to_value(ClientMessage::ClientEvent {
         event: sample_event("/modules/test", "app", "loaded", json!({})),
-    }).unwrap();
+    })
+    .unwrap();
     frame["event"][field] = json!(value);
     frame.to_string()
 }
@@ -200,9 +201,12 @@ fn a_client_event_time_in_another_offset_decodes_to_the_same_instant() {
 
 #[test]
 fn an_envelope_this_protocol_sends_is_a_cloudevent_to_the_sdk() {
-    let decoded = decoded_by_sdk(
-        &sample_event("/modules/test", "app", "loaded", json!({ "build": "test" })),
-    );
+    let decoded = decoded_by_sdk(&sample_event(
+        "/modules/test",
+        "app",
+        "loaded",
+        json!({ "build": "test" }),
+    ));
 
     assert_eq!(decoded.specversion(), SpecVersion::V10);
     assert_eq!(decoded.id(), "event-1");

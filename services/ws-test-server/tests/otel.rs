@@ -67,7 +67,8 @@ async fn hub_emits_traces_logs_and_metrics() {
             .expect_span_with_name("ws.connect")
             .with_resource_attributes([("service.name", "et-ws-test")])
             .assert_exists();
-    }).await;
+    })
+    .await;
 
     // Logs: the hub's connection `info!` lines reached the collector.
     mock.wait_for_logs(1, FLUSH_TIMEOUT).await.unwrap();
@@ -92,5 +93,6 @@ async fn hub_emits_traces_logs_and_metrics() {
         collector
             .expect_metric_with_name("et_ws.connections.active")
             .assert_exists();
-    }).await;
+    })
+    .await;
 }

@@ -95,7 +95,7 @@ impl SimulatedLidar {
 /// Serve `stream` to the one module that connects to `listener`, returning the command it sent first.
 #[expect(
     clippy::single_call_fn,
-    reason = "the simulated lidar's thread, named apart from its start",
+    reason = "the simulated lidar's thread, named apart from its start"
 )]
 fn serve(listener: &TcpListener, stream: &[u8]) -> Vec<u8> {
     let Ok(mut connection) = device::accept(listener) else {

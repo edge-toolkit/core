@@ -5,7 +5,7 @@
 #![expect(
     clippy::future_not_send,
     clippy::single_call_fn,
-    reason = "browser tests exercise local JS futures and fixture callbacks through the wasm-bindgen harness",
+    reason = "browser tests exercise local JS futures and fixture callbacks through the wasm-bindgen harness"
 )]
 
 use std::rc::Rc;

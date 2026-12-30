@@ -4,7 +4,9 @@
 
 use std::collections::BTreeMap;
 
-use et_gpu_probe_server::machine::{Dmi, Machine, detected_device, dmi_device, environment, mac_device, windows_device};
+use et_gpu_probe_server::machine::{
+    Dmi, Machine, detected_device, dmi_device, environment, mac_device, windows_device,
+};
 use pretty_assertions::assert_eq;
 use temp_env::with_vars;
 

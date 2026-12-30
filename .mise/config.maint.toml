@@ -1122,10 +1122,12 @@ if [ -z "$files" ]; then
   files=$(git ls-files {{ vars.handwritten_rs }})
 fi
 coreutils mkdir -p target/apfmt
+formatted=$(coreutils mktemp target/apfmt/check.XXXXXX)
+trap 'coreutils rm -f "$formatted"' EXIT
 status=0
 for file in $files; do
-  apfmt --result-check "$file" >target/apfmt/check.rs
-  git --no-pager diff --no-index -- "$file" target/apfmt/check.rs || status=1
+  apfmt --result-check "$file" >"$formatted"
+  git --no-pager diff --no-index -- "$file" "$formatted" || status=1
 done
 exit "$status"
 """
@@ -1144,10 +1146,12 @@ if [ -z "$files" ]; then
   files=$(git ls-files {{ vars.handwritten_rs }})
 fi
 coreutils mkdir -p target/apfmt
+formatted=$(coreutils mktemp target/apfmt/fmt.XXXXXX)
+trap 'coreutils rm -f "$formatted"' EXIT
 for file in $files; do
-  apfmt --result-check "$file" >target/apfmt/fmt.rs
-  if ! git diff --no-index --quiet -- "$file" target/apfmt/fmt.rs; then
-    coreutils cp target/apfmt/fmt.rs "$file"
+  apfmt --result-check "$file" >"$formatted"
+  if ! git diff --no-index --quiet -- "$file" "$formatted"; then
+    coreutils cp "$formatted" "$file"
     echo "$file"
   fi
 done

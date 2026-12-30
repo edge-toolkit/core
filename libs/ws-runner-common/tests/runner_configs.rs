@@ -23,7 +23,8 @@ fn wasi_config_lends_each_serial_port_under_its_variables_suffix() {
         ("RUNNER_MODULE", "et-ws-wasi-lidar1"),
         ("SERIAL_PORTS_LIDAR", "/dev/ttyUSB0"),
         ("SERIAL_PORTS_MOTOR_BOARD", "tcp://robot.local:4001"),
-    ]).unwrap();
+    ])
+    .unwrap();
 
     assert_eq!(config.serial_ports["lidar"], "/dev/ttyUSB0");
     assert_eq!(config.serial_ports["motor_board"], "tcp://robot.local:4001");
@@ -35,7 +36,8 @@ fn web_config_reads_v8_flags_and_reports_its_otlp_group() {
         ("RUNNER_MODULE", "et-ws-data1"),
         ("V8_FLAGS", "--no-liftoff"),
         ("OTLP_COLLECTOR_URL", "http://host:4318"),
-    ]).unwrap();
+    ])
+    .unwrap();
 
     assert_eq!(config.v8_flags.as_deref(), Some("--no-liftoff"));
     assert_eq!(config.otlp().unwrap().collector_url, "http://host:4318");

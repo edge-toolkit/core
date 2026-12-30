@@ -48,7 +48,8 @@ fn reservation_recheck_rejects_disabled_mode_exhausted_budget_cooldown_and_close
             &supervisor.incidents[0],
             attempts,
             now,
-        ).unwrap_err();
+        )
+        .unwrap_err();
         assert!(matches!(error, RecoveryError::Invalid(_)));
         assert!(error.to_string().contains("restart is not eligible"));
         assert!(supervisor.budget.restarts.is_empty());
@@ -67,7 +68,8 @@ fn reservation_recheck_accepts_the_cooldown_boundary_and_remaining_budget() {
             &supervisor.incidents[0],
             attempts,
             23,
-        ).unwrap();
+        )
+        .unwrap();
     }
 }
 

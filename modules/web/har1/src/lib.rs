@@ -10,7 +10,7 @@
     clippy::single_call_fn,
     clippy::suboptimal_flops,
     unused_results,
-    reason = "browser WASM HAR module: tensor math, sensor buffers, JsFuture, Reflect::set, inline f64 are inherent",
+    reason = "browser WASM HAR module: tensor math, sensor buffers, JsFuture, Reflect::set, inline f64 are inherent"
 )]
 
 use std::cell::RefCell;
@@ -183,7 +183,7 @@ impl DeviceSensors {
 
     #[expect(
         clippy::too_many_lines,
-        reason = "one sequence of sensor and model wiring sharing JS closures",
+        reason = "one sequence of sensor and model wiring sharing JS closures"
     )]
     pub async fn start(&mut self) -> Result<(), JsValue> {
         if self.active {
@@ -200,9 +200,11 @@ impl DeviceSensors {
             ));
         }
 
-        let orientation_permission = request_sensor_permission(
-            js_sys::Reflect::get(&window, &JsValue::from_str("DeviceOrientationEvent"))?,
-        ).await?;
+        let orientation_permission = request_sensor_permission(js_sys::Reflect::get(
+            &window,
+            &JsValue::from_str("DeviceOrientationEvent"),
+        )?)
+        .await?;
         let motion_permission =
             request_sensor_permission(js_sys::Reflect::get(&window, &JsValue::from_str("DeviceMotionEvent"))?).await?;
 
@@ -372,7 +374,8 @@ pub async fn run() -> Result<(), JsValue> {
             }
             (Err(error), Ok(()) | Err(_)) | (Ok(()), Err(error)) => Err(error),
         }
-    }.await;
+    }
+    .await;
 
     if let Err(error) = &outcome {
         let message = describe_js_error(error);
@@ -455,7 +458,8 @@ impl HarModel {
             &self.raw_input_name,
             &self.output_name,
             &window.samples,
-        ).await
+        )
+        .await
     }
 }
 
@@ -487,9 +491,11 @@ impl SampleWindow {
             self.samples.pop_front();
         }
         if matches!(self.samples.len(), 1 | 64 | 128) {
-            log(
-                &format!("buffering HAR samples: {}/{}", self.samples.len(), HAR_SEQUENCE_LENGTH,),
-            );
+            log(&format!(
+                "buffering HAR samples: {}/{}",
+                self.samples.len(),
+                HAR_SEQUENCE_LENGTH,
+            ));
         }
         if self.samples.len() < HAR_SEQUENCE_LENGTH {
             return Ok(false);

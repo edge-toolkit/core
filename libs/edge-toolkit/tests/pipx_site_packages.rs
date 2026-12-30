@@ -92,7 +92,7 @@ fn site_packages_lookup_is_empty_when_mise_is_missing() {
 /// platform, with no shell or batch dialect to keep in step.
 #[expect(
     clippy::single_call_fn,
-    reason = "distinct fixture builder for the stand-in command; kept separate from the assertions it feeds",
+    reason = "distinct fixture builder for the stand-in command; kept separate from the assertions it feeds"
 )]
 fn write_fake_mise_that_fails_its_queries(dir: &TempDir) {
     const STAND_IN: &str = r#"fn main() {

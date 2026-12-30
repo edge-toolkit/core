@@ -6,7 +6,7 @@
     clippy::float_arithmetic,
     clippy::future_not_send,
     clippy::single_call_fn,
-    reason = "browser WASM module: JsFuture is !Send; module-local helpers and confidence averaging math are inherent",
+    reason = "browser WASM module: JsFuture is !Send; module-local helpers and confidence averaging math are inherent"
 )]
 
 use std::cell::{Cell, RefCell};
@@ -84,7 +84,7 @@ impl SpeechRecognitionSession {
 
     #[expect(
         clippy::too_many_lines,
-        reason = "single-method wiring of Web Speech API onresult/onerror/onend handlers and the wrapping promise",
+        reason = "single-method wiring of Web Speech API onresult/onerror/onend handlers and the wrapping promise"
     )]
     pub async fn start(&self) -> Result<SpeechRecognitionResult, JsValue> {
         self.stop_requested.set(false);
@@ -308,7 +308,7 @@ pub fn is_running() -> bool {
 #[wasm_bindgen]
 #[expect(
     clippy::too_many_lines,
-    reason = "one module workflow wiring the recognizer's callbacks to the websocket",
+    reason = "one module workflow wiring the recognizer's callbacks to the websocket"
 )]
 pub async fn run() -> Result<(), JsValue> {
     if is_running() {

@@ -13,7 +13,7 @@ use serde::{Deserialize, Serialize};
 #[cfg(feature = "schema-export")]
 #[expect(
     clippy::unwrap_used,
-    reason = "static JSON literal -> Schema conversion is infallible by construction",
+    reason = "static JSON literal -> Schema conversion is infallible by construction"
 )]
 fn any_json_schema(_: &mut schemars::SchemaGenerator) -> schemars::Schema {
     serde_json::json!({
@@ -31,7 +31,7 @@ fn any_json_schema(_: &mut schemars::SchemaGenerator) -> schemars::Schema {
 #[cfg(feature = "schema-export")]
 #[expect(
     clippy::unwrap_used,
-    reason = "static JSON literal -> Schema conversion is infallible by construction",
+    reason = "static JSON literal -> Schema conversion is infallible by construction"
 )]
 fn byte_array_schema(_: &mut schemars::SchemaGenerator) -> schemars::Schema {
     serde_json::json!({
@@ -45,7 +45,7 @@ fn byte_array_schema(_: &mut schemars::SchemaGenerator) -> schemars::Schema {
 
 #[expect(
     clippy::exhaustive_enums,
-    reason = "wire protocol enum: variants exhaustively describe the JSON shape, downstream matches are exhaustive",
+    reason = "wire protocol enum: variants exhaustively describe the JSON shape, downstream matches are exhaustive"
 )]
 #[derive(Clone, Debug, Deserialize, Eq, PartialEq, Serialize)]
 #[cfg_attr(feature = "schema-export", derive(schemars::JsonSchema))]
@@ -57,7 +57,7 @@ pub enum ConnectStatus {
 
 #[expect(
     clippy::exhaustive_enums,
-    reason = "wire protocol enum: variants exhaustively describe the JSON shape, downstream matches are exhaustive",
+    reason = "wire protocol enum: variants exhaustively describe the JSON shape, downstream matches are exhaustive"
 )]
 #[derive(Clone, Debug, Deserialize, Eq, PartialEq, Serialize)]
 #[cfg_attr(feature = "schema-export", derive(schemars::JsonSchema))]
@@ -71,7 +71,7 @@ pub enum MessageDeliveryStatus {
 
 #[expect(
     clippy::exhaustive_enums,
-    reason = "wire protocol enum: variants exhaustively describe the JSON shape, downstream matches are exhaustive",
+    reason = "wire protocol enum: variants exhaustively describe the JSON shape, downstream matches are exhaustive"
 )]
 #[derive(Clone, Debug, Deserialize, Eq, PartialEq, Serialize)]
 #[cfg_attr(feature = "schema-export", derive(schemars::JsonSchema))]
@@ -83,7 +83,7 @@ pub enum MessageScope {
 
 #[expect(
     clippy::exhaustive_enums,
-    reason = "wire protocol enum: variants exhaustively describe the JSON shape, downstream matches are exhaustive",
+    reason = "wire protocol enum: variants exhaustively describe the JSON shape, downstream matches are exhaustive"
 )]
 #[derive(Clone, Debug, Deserialize, Eq, PartialEq, Serialize)]
 #[cfg_attr(feature = "schema-export", derive(schemars::JsonSchema))]
@@ -118,7 +118,7 @@ impl AgentSummary {
 /// An event declaring any other version fails to decode.
 #[expect(
     clippy::exhaustive_enums,
-    reason = "wire protocol enum: variants exhaustively describe the JSON shape, downstream matches are exhaustive",
+    reason = "wire protocol enum: variants exhaustively describe the JSON shape, downstream matches are exhaustive"
 )]
 #[derive(Clone, Copy, Debug, Default, Deserialize, Eq, PartialEq, Serialize)]
 #[cfg_attr(feature = "schema-export", derive(schemars::JsonSchema))]
@@ -193,25 +193,21 @@ fn has_et_prefix(text: &str) -> bool {
 /// inbound match arms can be exhaustive without an "unexpected server-originated message" trap.
 #[expect(
     clippy::exhaustive_enums,
-    reason = "wire protocol enum: variants exhaustively describe the JSON shape, downstream matches are exhaustive",
+    reason = "wire protocol enum: variants exhaustively describe the JSON shape, downstream matches are exhaustive"
 )]
 #[derive(Clone, Debug, Deserialize, Serialize)]
 #[cfg_attr(
     feature = "schema-export",
-    derive(asyncapi_rust::ToAsyncApiMessage, schemars::JsonSchema),
+    derive(asyncapi_rust::ToAsyncApiMessage, schemars::JsonSchema)
 )]
 #[serde(tag = "type")]
 pub enum ClientMessage {
     #[serde(rename = "et-connect")]
     #[cfg_attr(feature = "schema-export", schemars(title = "WsConnect"))]
-    Connect {
-        agent_id: Option<String>,
-    },
+    Connect { agent_id: Option<String> },
     #[serde(rename = "et-alive")]
     #[cfg_attr(feature = "schema-export", schemars(title = "WsAlive"))]
-    Alive {
-        timestamp: String,
-    },
+    Alive { timestamp: String },
     #[serde(rename = "et-list-agents")]
     #[cfg_attr(feature = "schema-export", schemars(title = "WsListAgents"))]
     ListAgents,
@@ -230,23 +226,17 @@ pub enum ClientMessage {
     },
     #[serde(rename = "et-message-ack")]
     #[cfg_attr(feature = "schema-export", schemars(title = "WsMessageAck"))]
-    MessageAck {
-        message_id: String,
-    },
+    MessageAck { message_id: String },
     #[serde(rename = "et-client-event")]
     #[cfg_attr(feature = "schema-export", schemars(title = "WsClientEvent"))]
-    ClientEvent {
-        event: CloudEvent,
-    },
+    ClientEvent { event: CloudEvent },
     // Foreign frames the server forwards verbatim via its hub-relay path. Allowed in both directions: a client can also
     // explicitly send a relay frame for a peer to receive (the server passes it through unchanged). Wire convention:
     // the JSON envelope is bypassed -- `from_text_frame` constructs this when no et- tag matches, and the host's `send`
     // emits the raw `content` as the WebSocket frame.
     #[serde(rename = "et-relay-text")]
     #[cfg_attr(feature = "schema-export", schemars(title = "WsClientRelayText"))]
-    RelayText {
-        content: String,
-    },
+    RelayText { content: String },
     #[serde(rename = "et-relay-binary")]
     #[cfg_attr(feature = "schema-export", schemars(title = "WsClientRelayBinary"))]
     RelayBinary {
@@ -286,26 +276,21 @@ impl ClientMessage {
 /// The mirror of [`ClientMessage`]; see that type's doc for the rationale of the split.
 #[expect(
     clippy::exhaustive_enums,
-    reason = "wire protocol enum: variants exhaustively describe the JSON shape, downstream matches are exhaustive",
+    reason = "wire protocol enum: variants exhaustively describe the JSON shape, downstream matches are exhaustive"
 )]
 #[derive(Clone, Debug, Deserialize, Serialize)]
 #[cfg_attr(
     feature = "schema-export",
-    derive(asyncapi_rust::ToAsyncApiMessage, schemars::JsonSchema),
+    derive(asyncapi_rust::ToAsyncApiMessage, schemars::JsonSchema)
 )]
 #[serde(tag = "type")]
 pub enum ServerMessage {
     #[serde(rename = "et-connect-ack")]
     #[cfg_attr(feature = "schema-export", schemars(title = "WsConnectAck"))]
-    ConnectAck {
-        agent_id: String,
-        status: ConnectStatus,
-    },
+    ConnectAck { agent_id: String, status: ConnectStatus },
     #[serde(rename = "et-list-agents-response")]
     #[cfg_attr(feature = "schema-export", schemars(title = "WsListAgentsResponse"))]
-    ListAgentsResponse {
-        agents: Vec<AgentSummary>,
-    },
+    ListAgentsResponse { agents: Vec<AgentSummary> },
     #[serde(rename = "et-agent-message")]
     #[cfg_attr(feature = "schema-export", schemars(title = "WsAgentMessage"))]
     AgentMessage {
@@ -325,20 +310,13 @@ pub enum ServerMessage {
     },
     #[serde(rename = "et-invalid")]
     #[cfg_attr(feature = "schema-export", schemars(title = "WsInvalid"))]
-    Invalid {
-        message_id: Option<String>,
-        detail: String,
-    },
+    Invalid { message_id: Option<String>, detail: String },
     #[serde(rename = "et-response")]
     #[cfg_attr(feature = "schema-export", schemars(title = "WsResponse"))]
-    Response {
-        message: String,
-    },
+    Response { message: String },
     #[serde(rename = "et-relay-text")]
     #[cfg_attr(feature = "schema-export", schemars(title = "WsServerRelayText"))]
-    RelayText {
-        content: String,
-    },
+    RelayText { content: String },
     #[serde(rename = "et-relay-binary")]
     #[cfg_attr(feature = "schema-export", schemars(title = "WsServerRelayBinary"))]
     RelayBinary {

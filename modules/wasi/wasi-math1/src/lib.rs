@@ -32,7 +32,7 @@ impl Guest for Component {
     /// Wait for the input pointer, fit the model to the input it names, and store the model in this agent's bucket.
     #[expect(
         clippy::unused_async_trait_impl,
-        reason = "entry.run is an async export of the WIT world, so the generated trait fixes the signature",
+        reason = "entry.run is an async export of the WIT world, so the generated trait fixes the signature"
     )]
     async fn run() -> Result<(), EntryError> {
         let agent_id = start(LOG_CONTEXT)?;
@@ -40,9 +40,10 @@ impl Guest for Component {
         let pointer = wait_for_pointer()
             .ok_or_else(|| EntryError::Runtime("did not receive the math1-input pointer".to_string()))?;
 
-        info(
-            &format!("reading input from bucket={} key={}", pointer.bucket, pointer.filename,),
-        );
+        info(&format!(
+            "reading input from bucket={} key={}",
+            pointer.bucket, pointer.filename,
+        ));
         let input_bucket = store::open(&pointer.bucket)?;
         let input_bytes = input_bucket
             .get(&pointer.filename)?
@@ -79,7 +80,7 @@ impl Guest for Component {
 /// has to catch one of them; foreign frames arrive as `relay-text` envelopes.
 #[expect(
     clippy::single_call_fn,
-    reason = "the inbox-draining step of run, named for what it waits on",
+    reason = "the inbox-draining step of run, named for what it waits on"
 )]
 fn wait_for_pointer() -> Option<InputPointer> {
     for _ in 0_u32..100 {

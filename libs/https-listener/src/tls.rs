@@ -1,7 +1,7 @@
 //! The certificate an HTTPS listener serves: loaded from PEM files, or generated self-signed and written to them.
 #![expect(
     clippy::unwrap_used,
-    reason = "TLS bootstrap helpers panic on invalid PEM / cert-gen failure intentionally; callers are main + tests",
+    reason = "TLS bootstrap helpers panic on invalid PEM / cert-gen failure intentionally; callers are main + tests"
 )]
 
 use std::path::Path;
@@ -10,7 +10,10 @@ use rustls::pki_types::pem::PemObject as _;
 #[cfg(feature = "tls-self-signed")]
 use tracing::{info, warn};
 
-type CertKeyPair = (rustls::pki_types::CertificateDer<'static>, rustls::pki_types::PrivateKeyDer<'static>);
+type CertKeyPair = (
+    rustls::pki_types::CertificateDer<'static>,
+    rustls::pki_types::PrivateKeyDer<'static>,
+);
 
 #[must_use]
 pub fn load_tls_certs(cert_filename: &Path, key_filename: &Path) -> CertKeyPair {
@@ -52,7 +55,7 @@ pub fn generate_tls_certs_covering(cert_filename: &Path, key_filename: &Path, na
 #[cfg(feature = "tls-self-signed")]
 #[expect(
     clippy::single_call_fn,
-    reason = "writing a secret file owner-only is a step of its own, apart from generating what goes in it",
+    reason = "writing a secret file owner-only is a step of its own, apart from generating what goes in it"
 )]
 fn write_private(path: &Path, contents: &[u8]) {
     use std::io::Write as _;
@@ -91,7 +94,7 @@ pub fn uncovered_names(cert: &rustls::pki_types::CertificateDer<'_>, names: &[St
 #[cfg(feature = "tls-self-signed")]
 #[expect(
     clippy::single_call_fn,
-    reason = "the stale-certificate warning is a step of loading a pair, kept apart from the choice to load one",
+    reason = "the stale-certificate warning is a step of loading a pair, kept apart from the choice to load one"
 )]
 fn warn_if_stale(cert: &rustls::pki_types::CertificateDer<'_>, names: &[String], cert_filename: &Path, key: &Path) {
     let missing = uncovered_names(cert, names);

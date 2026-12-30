@@ -36,7 +36,7 @@ struct Component;
 impl Guest for Component {
     #[expect(
         clippy::unused_async_trait_impl,
-        reason = "entry.run is an async export of the WIT world, so the generated trait fixes the signature",
+        reason = "entry.run is an async export of the WIT world, so the generated trait fixes the signature"
     )]
     async fn run() -> Result<(), EntryError> {
         let agent_id = start(LOG_CONTEXT)?;

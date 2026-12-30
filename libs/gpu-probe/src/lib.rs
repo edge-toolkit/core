@@ -111,8 +111,8 @@ pub use self::cooperative::{
     matrix_shaders,
 };
 pub use self::fixed::{
-    BLENDS, Blend, FILTERS, FIXED_FUNCTION_COUNT, Filter, Operation, RASTER_FORMAT, RASTER_WIDTH, RASTERS, Raster, Side,
-    coverage, fixed_function_reference,
+    BLENDS, Blend, FILTERS, FIXED_FUNCTION_COUNT, Filter, Operation, RASTER_FORMAT, RASTER_WIDTH, RASTERS, Raster,
+    Side, coverage, fixed_function_reference,
 };
 pub use self::format::Format;
 pub use self::half_precision::{
@@ -506,7 +506,7 @@ pub fn fragment_shaders() -> Vec<(&'static str, String)> {
 #[expect(
     clippy::as_conversions,
     clippy::cast_possible_truncation,
-    reason = "rounding an f64 to the nearest f32 is the conversion wanted, and std offers no other spelling of it",
+    reason = "rounding an f64 to the nearest f32 is the conversion wanted, and std offers no other spelling of it"
 )]
 pub(crate) const fn nearest(value: f64) -> f32 {
     value as f32
@@ -521,7 +521,7 @@ pub(crate) const fn nearest(value: f64) -> f32 {
 #[expect(
     clippy::float_arithmetic,
     clippy::suboptimal_flops,
-    reason = "the probes are float arithmetic, and the unfused multiply-add is one of the answers being told apart",
+    reason = "the probes are float arithmetic, and the unfused multiply-add is one of the answers being told apart"
 )]
 pub fn reference() -> [u32; PROBE_COUNT] {
     let [ulp_base, negated_square, big, one, angle, three, tiny, half] = INPUTS;
@@ -541,7 +541,7 @@ pub fn reference() -> [u32; PROBE_COUNT] {
 /// `big` with `one` added four times, one at a time: the sum the `swamped_sum` probe takes `big` from.
 #[expect(
     clippy::arithmetic_side_effects,
-    reason = "the sum is of floats, f32 or f16, whose addition rounds and never panics",
+    reason = "the sum is of floats, f32 or f16, whose addition rounds and never panics"
 )]
 pub(crate) fn swamped_sum<Float>(big: Float, one: Float) -> Float
 where
@@ -557,7 +557,7 @@ where
 /// The `dot` probe's `big + one + one - big`, each product with `one` summed in order from `zero`.
 #[expect(
     clippy::arithmetic_side_effects,
-    reason = "the products and sum are of floats, f32 or f16, whose arithmetic rounds and never panics",
+    reason = "the products and sum are of floats, f32 or f16, whose arithmetic rounds and never panics"
 )]
 pub(crate) fn dot_in_order<Float>(big: Float, one: Float, zero: Float) -> Float
 where

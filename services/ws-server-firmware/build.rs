@@ -110,7 +110,7 @@ fn main() -> Result<(), Box<dyn Error>> {
 /// With a hub elsewhere the firmware serves nothing, and its guests reach that hub instead of one beside them.
 #[expect(
     clippy::single_call_fn,
-    reason = "the hub step of main, named apart from the modules",
+    reason = "the hub step of main, named apart from the modules"
 )]
 fn write_hub_address(out_dir: &Path) -> Result<(), Box<dyn Error>> {
     println!("cargo::rustc-check-cfg=cfg({REMOTE_HUB})");

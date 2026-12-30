@@ -82,7 +82,7 @@ impl Connection {
     #[cfg(feature = "nats")]
     #[expect(
         clippy::cognitive_complexity,
-        reason = "the score is error!/warn! expansion; the body branches three times",
+        reason = "the score is error!/warn! expansion; the body branches three times"
     )]
     async fn share(&self, shared: Shared) {
         let Backplane::Nats(nats) = &self.backplane else {
@@ -133,7 +133,7 @@ impl Connection {
     #[cfg(feature = "nats")]
     #[expect(
         clippy::cognitive_complexity,
-        reason = "one arm per frame the backplane routes; the score is error! expansion",
+        reason = "one arm per frame the backplane routes; the score is error! expansion"
     )]
     async fn route_via_backplane(&mut self, nats: &NatsBackplane, message: ClientMessage) {
         match message {
@@ -215,7 +215,7 @@ impl Connection {
     #[cfg(feature = "nats")]
     #[expect(
         clippy::cognitive_complexity,
-        reason = "the same three status replies as the local path, plus the backplane failure reply",
+        reason = "the same three status replies as the local path, plus the backplane failure reply"
     )]
     async fn send_direct_via_backplane(
         &mut self,
@@ -270,7 +270,8 @@ impl Connection {
             Some(pending.message_id),
             MessageDeliveryStatus::Queued,
             format!("message queued for agent {to_agent_id}"),
-        )).await;
+        ))
+        .await;
     }
 
     /// Tell the client its request failed because the backplane could not be reached.
@@ -284,7 +285,7 @@ impl Connection {
     #[cfg(feature = "nats")]
     #[expect(
         clippy::cognitive_complexity,
-        reason = "the score is info!/warn! expansion; the body branches once",
+        reason = "the score is info!/warn! expansion; the body branches once"
     )]
     async fn deliver_live(
         &mut self,
@@ -312,14 +313,15 @@ impl Connection {
             Some(message_id),
             status,
             format!("message {detail} agent {to_agent_id}"),
-        )).await;
+        ))
+        .await;
     }
 
     /// The ack path when the message sits in the shared mailbox, telling its sender wherever that sender is now.
     #[cfg(feature = "nats")]
     #[expect(
         clippy::cognitive_complexity,
-        reason = "the score is info!/warn! expansion; the body branches once",
+        reason = "the score is info!/warn! expansion; the body branches once"
     )]
     async fn acknowledge_via_backplane(
         &mut self,
@@ -340,7 +342,8 @@ impl Connection {
             Some(message_id.clone()),
             MessageDeliveryStatus::Acknowledged,
             "message acknowledged",
-        )).await;
+        ))
+        .await;
         self.send_receipt_via_backplane(nats, &recipient_agent_id, &sender_agent_id, message_id)
             .await;
     }
@@ -356,9 +359,10 @@ impl Connection {
     ) {
         let receipt = hub::receipt(recipient_agent_id, message_id);
         let delivered = match nats.presence(sender_agent_id).await {
-            Ok(Presence::Connected { hub_id, .. }) => self
-                .deliver_via_backplane(nats, &hub_id, sender_agent_id, receipt)
-                .await,
+            Ok(Presence::Connected { hub_id, .. }) => {
+                self.deliver_via_backplane(nats, &hub_id, sender_agent_id, receipt)
+                    .await
+            }
             Ok(Presence::Disconnected | Presence::Unknown) => Ok(()),
             Err(error) => Err(error),
         };
@@ -369,7 +373,7 @@ impl Connection {
 
     #[expect(
         clippy::cognitive_complexity,
-        reason = "the score is warn!/error! expansion; the body branches twice",
+        reason = "the score is warn!/error! expansion; the body branches twice"
     )]
     async fn send_json(&mut self, response: &ServerMessage) {
         match serde_json::to_string(response) {
@@ -405,7 +409,7 @@ impl Connection {
     /// Decode and route one text frame.
     #[expect(
         clippy::cognitive_complexity,
-        reason = "the score is info!/warn! expansion; the body branches twice",
+        reason = "the score is info!/warn! expansion; the body branches twice"
     )]
     async fn handle_text(&mut self, text: &str) {
         let _span = HubSpan::start("ws.message.received");
@@ -511,7 +515,7 @@ impl Connection {
     #[expect(
         clippy::cognitive_complexity,
         clippy::future_not_send,
-        reason = "actix-ws AggregatedMessageStream is Rc-backed and !Send",
+        reason = "actix-ws AggregatedMessageStream is Rc-backed and !Send"
     )]
     pub(crate) async fn run(
         mut self,
@@ -575,11 +579,11 @@ impl Connection {
         expect(
             clippy::cognitive_complexity,
             reason = "the score is info!/warn! expansion; the body branches three times",
-        ),
+        )
     )]
     #[cfg_attr(
         not(feature = "nats"),
-        expect(clippy::unused_async, reason = "withdrawing from the backplane is its only await"),
+        expect(clippy::unused_async, reason = "withdrawing from the backplane is its only await")
     )]
     async fn release_identity(&self) {
         let Some(agent_id) = self.link.agent_id() else {
@@ -592,7 +596,7 @@ impl Connection {
         // Only this connection's own session: another may have taken the id over since, and is still live.
         #[cfg_attr(
             not(feature = "nats"),
-            expect(unused_variables, reason = "only the backplane needs to know it was current"),
+            expect(unused_variables, reason = "only the backplane needs to know it was current")
         )]
         let was_current = self
             .link
@@ -613,7 +617,7 @@ impl Connection {
 #[cfg(feature = "nats")]
 #[expect(
     clippy::single_call_fn,
-    reason = "the encoding step of share, kept out of its logging",
+    reason = "the encoding step of share, kept out of its logging"
 )]
 fn backplane_frame(frame: SessionMessage) -> Result<Frame, serde_json::Error> {
     Ok(match frame {

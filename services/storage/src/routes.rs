@@ -18,7 +18,7 @@
     expect(
         clippy::exhaustive_structs,
         reason = "utoipa emits sibling pub structs without #[non_exhaustive]; only file scope can silence the lint",
-    ),
+    )
 )]
 
 use std::net::IpAddr;
@@ -131,7 +131,7 @@ pub struct BinaryBlob(#[expect(dead_code)] Vec<u8>);
 )]
 #[expect(
     clippy::future_not_send,
-    reason = "actix-web Payload is !Send by design; handler runs on actix's single-threaded runtime",
+    reason = "actix-web Payload is !Send by design; handler runs on actix's single-threaded runtime"
 )]
 pub async fn put_file<S>(
     req: HttpRequest,
@@ -205,7 +205,7 @@ where
 /// restored from a saved registry -- is not proof of a connection, and a hub with no backplane treats it as offline.
 #[expect(
     clippy::single_call_fn,
-    reason = "the ownership lookup of require_bucket_owner, kept apart from the address comparison",
+    reason = "the ownership lookup of require_bucket_owner, kept apart from the address comparison"
 )]
 async fn connected_owner_ip<S>(
     backplane: &Backplane,
@@ -238,7 +238,7 @@ where
 /// that work, risk observing a write mid-flight, and could not see a remote backend at all.
 #[expect(
     clippy::single_call_fn,
-    reason = "the stored-image step of put_file, which carries the feature gate",
+    reason = "the stored-image step of put_file, which carries the feature gate"
 )]
 fn note_stored_image(agent_id: &str, path: &object_store::path::Path, body: &[u8]) {
     info!("Agent {} stored image {} ({} bytes)", agent_id, path, body.len());
@@ -260,7 +260,7 @@ fn note_stored_image(agent_id: &str, path: &object_store::path::Path, body: &[u8
 #[cfg(feature = "tty-image")]
 #[expect(
     clippy::single_call_fn,
-    reason = "distinct step of put_file; kept separate for readability and testing",
+    reason = "distinct step of put_file; kept separate for readability and testing"
 )]
 fn show_image_on_tty(bytes: &[u8]) {
     if let Err(error) = crate::tty_image::render_bytes(bytes) {
@@ -304,7 +304,7 @@ pub fn is_image_filename(filename: &Path) -> bool {
 )]
 #[expect(
     clippy::future_not_send,
-    reason = "actix-web HttpRequest is !Send by design; handler runs on actix's single-threaded runtime",
+    reason = "actix-web HttpRequest is !Send by design; handler runs on actix's single-threaded runtime"
 )]
 pub async fn get_file<S>(
     req: HttpRequest,
@@ -359,7 +359,7 @@ pub async fn get_file<S>(
 )]
 #[expect(
     clippy::future_not_send,
-    reason = "actix-web HttpRequest is !Send by design; handler runs on actix's single-threaded runtime",
+    reason = "actix-web HttpRequest is !Send by design; handler runs on actix's single-threaded runtime"
 )]
 pub async fn head_file<S>(
     req: HttpRequest,

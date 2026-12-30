@@ -102,7 +102,7 @@ pub fn render_company_ids(companies: &BTreeMap<u16, String>) -> Result<String, E
 /// It is single-quoted, or double-quoted where that saves escaping an apostrophe, as the app's lints ask.
 #[expect(
     clippy::single_call_fn,
-    reason = "the escaping rules of a Dart string, kept apart from the table's layout",
+    reason = "the escaping rules of a Dart string, kept apart from the table's layout"
 )]
 fn dart_string(text: &str) -> Result<String, Error> {
     let quote = if text.contains('\'') && !text.contains('"') {

@@ -31,11 +31,11 @@ static ACTIVE_CONNECTIONS: LazyLock<UpDownCounter<i64>> = LazyLock::new(|| {
 /// Count one inbound WebSocket frame.
 #[expect(
     clippy::single_call_fn,
-    reason = "keeps the meter, and its absence without `otel`, out of the frame loop",
+    reason = "keeps the meter, and its absence without `otel`, out of the frame loop"
 )]
 #[cfg_attr(
     not(feature = "otel"),
-    expect(clippy::missing_const_for_fn, reason = "it is empty only without `otel`"),
+    expect(clippy::missing_const_for_fn, reason = "it is empty only without `otel`")
 )]
 pub(crate) fn message_received() {
     #[cfg(feature = "otel")]
@@ -45,11 +45,11 @@ pub(crate) fn message_received() {
 /// Count `delta` WebSocket connections opening, or closing when negative.
 #[cfg_attr(
     not(feature = "otel"),
-    expect(unused_variables, reason = "there is no meter to count on without `otel`"),
+    expect(unused_variables, reason = "there is no meter to count on without `otel`")
 )]
 #[cfg_attr(
     not(feature = "otel"),
-    expect(clippy::missing_const_for_fn, reason = "it is empty only without `otel`"),
+    expect(clippy::missing_const_for_fn, reason = "it is empty only without `otel`")
 )]
 pub(crate) fn connections_changed(delta: i64) {
     #[cfg(feature = "otel")]
@@ -66,11 +66,11 @@ impl HubSpan {
     /// Start the span `name`.
     #[cfg_attr(
         not(feature = "otel"),
-        expect(unused_variables, reason = "there is no tracer to start a span on without `otel`"),
+        expect(unused_variables, reason = "there is no tracer to start a span on without `otel`")
     )]
     #[cfg_attr(
         not(feature = "otel"),
-        expect(clippy::missing_const_for_fn, reason = "it holds no span to start without `otel`"),
+        expect(clippy::missing_const_for_fn, reason = "it holds no span to start without `otel`")
     )]
     pub(crate) fn start(name: &'static str) -> Self {
         Self {

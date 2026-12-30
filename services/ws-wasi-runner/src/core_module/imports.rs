@@ -8,7 +8,7 @@
 #![expect(
     clippy::future_not_send,
     clippy::single_call_fn,
-    reason = "SpaceWasm's engine is not Send, so no future driving it is; each import and call is a step named apart",
+    reason = "SpaceWasm's engine is not Send, so no future driving it is; each import and call is a step named apart"
 )]
 
 use alloc::format;

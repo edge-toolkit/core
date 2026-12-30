@@ -12,7 +12,7 @@ use std::io::Read as _;
 
 #[expect(
     clippy::print_stdout,
-    reason = "a verification CLI reports its result on stdout; that is its whole output",
+    reason = "a verification CLI reports its result on stdout; that is its whole output"
 )]
 fn main() -> Result<(), Box<dyn Error>> {
     let mut stored = String::default();

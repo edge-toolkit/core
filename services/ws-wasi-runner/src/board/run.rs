@@ -62,7 +62,7 @@ where
 {
     #[expect(
         unsafe_code,
-        reason = "a precompiled component is native code to wasmtime, so loading one is unsafe by nature",
+        reason = "a precompiled component is native code to wasmtime, so loading one is unsafe by nature"
     )]
     // SAFETY: the bytes are what `precompile` produced for this engine's settings, built into the firmware by its build
     // script rather than received from anywhere at run time.

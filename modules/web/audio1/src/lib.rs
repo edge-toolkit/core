@@ -130,7 +130,8 @@ pub async fn run() -> Result<(), JsValue> {
             window.set_timeout_with_callback_and_timeout_and_arguments_0(stop_callback.unchecked_ref(), 5000)?;
 
         Ok(())
-    }.await;
+    }
+    .await;
 
     if let Err(error) = &outcome {
         let message = describe_js_error(error);

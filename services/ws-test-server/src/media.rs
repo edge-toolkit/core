@@ -131,7 +131,7 @@ fn wav(samples: &[i16]) -> Vec<u8> {
 #[expect(
     clippy::big_endian_bytes,
     clippy::single_call_fn,
-    reason = "a JPEG's segment lengths and sizes are big-endian; the parse is named apart from the check it serves",
+    reason = "a JPEG's segment lengths and sizes are big-endian; the parse is named apart from the check it serves"
 )]
 fn jpeg_size(bytes: &[u8]) -> Result<(u16, u16), DeviceError> {
     let word = |offset: usize| {

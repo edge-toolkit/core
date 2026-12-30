@@ -11,7 +11,7 @@
 #![expect(
     clippy::future_not_send,
     clippy::single_call_fn,
-    reason = "browser WASM module: JsFuture is !Send; helpers are single-use",
+    reason = "browser WASM module: JsFuture is !Send; helpers are single-use"
 )]
 
 use std::cell::RefCell;
@@ -34,7 +34,7 @@ pub fn init() {
 #[wasm_bindgen]
 #[expect(
     clippy::too_many_lines,
-    reason = "one module workflow: connect, fetch input, fit, store output, report",
+    reason = "one module workflow: connect, fetch input, fit, store output, report"
 )]
 pub async fn run() -> Result<(), JsValue> {
     let msg = "math1: entered run()";
@@ -48,7 +48,7 @@ pub async fn run() -> Result<(), JsValue> {
     let pointer_slot: Rc<RefCell<Option<InputPointer>>> = Rc::new(RefCell::new(None));
     #[expect(
         clippy::as_conversions,
-        reason = "wasm-bindgen's Closure::wrap takes a `Box<dyn FnMut(...)>`; the cast is required to unsize the Box",
+        reason = "wasm-bindgen's Closure::wrap takes a `Box<dyn FnMut(...)>`; the cast is required to unsize the Box"
     )]
     let on_message = Closure::wrap(Box::new({
         let pointer_slot = Rc::clone(&pointer_slot);

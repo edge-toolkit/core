@@ -72,7 +72,8 @@ async fn json_server_accepts_json_log_payloads() {
             .expect_log_with_body("hello from the hub")
             .with_severity_text("INFO")
             .assert_exists();
-    }).await;
+    })
+    .await;
 }
 
 #[tokio::test]
@@ -94,5 +95,6 @@ async fn protobuf_server_accepts_protobuf_log_payloads() {
             .expect_log_with_body("hello from the hub")
             .with_severity_text("INFO")
             .assert_exists();
-    }).await;
+    })
+    .await;
 }

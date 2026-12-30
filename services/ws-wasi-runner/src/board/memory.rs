@@ -61,7 +61,7 @@ impl Allowance {
     /// A guest's draw on `budget`, holding nothing yet.
     #[expect(
         clippy::single_call_fn,
-        reason = "the allowance's constructor, called where each guest's store data is made",
+        reason = "the allowance's constructor, called where each guest's store data is made"
     )]
     pub(super) const fn new(budget: MemoryBudget) -> Self {
         Self {
@@ -134,7 +134,7 @@ impl CoreMemory {
     /// A core module's memory, drawing on `budget`.
     #[expect(
         clippy::single_call_fn,
-        reason = "the memory's constructor, called where a core module is run",
+        reason = "the memory's constructor, called where a core module is run"
     )]
     pub(super) const fn new(budget: MemoryBudget) -> Self {
         Self(budget)

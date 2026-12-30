@@ -73,7 +73,7 @@ impl Script {
 
 #[expect(
     clippy::unused_async_trait_impl,
-    reason = "CoreHost's methods return futures, which a script answers at once",
+    reason = "CoreHost's methods return futures, which a script answers at once"
 )]
 impl CoreHost for &mut Script {
     /// Open the websocket, which a second open finds already open.
@@ -140,7 +140,7 @@ struct Held {
 
 #[expect(
     clippy::unused_async_trait_impl,
-    reason = "CoreHost's methods return futures, which this host answers at once, all but recv",
+    reason = "CoreHost's methods return futures, which this host answers at once, all but recv"
 )]
 impl CoreHost for Held {
     async fn connect(&mut self) -> Result<(), WsError> {
@@ -188,7 +188,7 @@ fn guest(data: &str, instructions: &str) -> Vec<u8> {
 /// Run `wasm` against `script`.
 #[expect(
     clippy::future_not_send,
-    reason = "SpaceWasm's engine is neither Send nor Sync, and each test awaits it on its own runtime",
+    reason = "SpaceWasm's engine is neither Send nor Sync, and each test awaits it on its own runtime"
 )]
 async fn run_on(wasm: &[u8], script: &mut Script) -> Result<(), CoreError> {
     run(wasm, script).await
@@ -220,9 +220,10 @@ async fn a_module_needs_a_run_function_of_its_own() {
     let memory = module(r#"(export "run" (memory 0))"#);
     let imported = module(r#"(export "run" (func $connect))"#);
     for wasm in [unnamed, memory, imported] {
-        assert!(
-            matches!(run_on(&wasm, &mut Script::default()).await, Err(CoreError::NoRun),)
-        );
+        assert!(matches!(
+            run_on(&wasm, &mut Script::default()).await,
+            Err(CoreError::NoRun),
+        ));
     }
 }
 
@@ -266,7 +267,8 @@ async fn a_module_that_cannot_run_to_its_end_fails() {
     let missing = r#"(import "et" "missing" (func))"#;
     let unlinked = wat::parse_str(format!(
         r#"(module {missing} {IMPORTS} (func (export "run") (result i32) (i32.const 0)))"#
-    )).unwrap();
+    ))
+    .unwrap();
     let cases: [(Vec<u8>, Expected); 4] = [
         (trapping_start, |error| {
             matches!(error, CoreError::Trap(TrapReason::Unreachable))

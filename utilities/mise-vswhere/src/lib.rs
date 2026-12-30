@@ -51,7 +51,7 @@ pub const PLUGIN_LIST: &str = ".flutter-plugins-dependencies";
 #[expect(
     clippy::error_impl_error,
     clippy::exhaustive_enums,
-    reason = "internal crate (no SemVer) with one error type: `Error` names it, and new variants land with their change",
+    reason = "internal crate (no SemVer) with one error type: `Error` names it, and new variants land with their change"
 )]
 pub enum Error {
     #[error(transparent)]
@@ -73,7 +73,7 @@ pub enum Error {
 /// What one copy of the binary stands in for, by the name it runs under.
 #[expect(
     clippy::exhaustive_enums,
-    reason = "internal crate (no SemVer); the binary matches every persona",
+    reason = "internal crate (no SemVer); the binary matches every persona"
 )]
 #[derive(Debug, Eq, PartialEq)]
 pub enum Persona {
@@ -177,7 +177,8 @@ pub fn vswhere_json(installation: &Path) -> String {
         "isRebootRequired": false,
         "isPrerelease": false,
         "catalog": { "productDisplayVersion": VERSION },
-    }]).to_string()
+    }])
+    .to_string()
 }
 
 /// The arguments for the real `CMake`, given those Flutter passed the stand-in.
@@ -227,7 +228,7 @@ where
 /// A launcher's command line: the layout's root, the portable MSVC it lends, the app, and the command to run.
 #[expect(
     clippy::exhaustive_structs,
-    reason = "internal crate (no SemVer); the binary reads every field",
+    reason = "internal crate (no SemVer); the binary reads every field"
 )]
 #[derive(Debug, Eq, PartialEq)]
 pub struct Launch {

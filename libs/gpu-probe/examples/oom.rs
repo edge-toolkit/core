@@ -22,7 +22,7 @@
     clippy::print_stderr,
     clippy::single_call_fn,
     clippy::use_debug,
-    reason = "a demonstration harness with named steps that prints its progress and the adapter to the terminal",
+    reason = "a demonstration harness with named steps that prints its progress and the adapter to the terminal"
 )]
 
 use std::error::Error;

@@ -11,7 +11,7 @@
 //! beneath wgpu says of it, and how far a walk capped at [`MEMORY_CAP`] went.
 #![expect(
     clippy::single_call_fn,
-    reason = "each step of a measurement is named, and called once",
+    reason = "each step of a measurement is named, and called once"
 )]
 
 use std::io::Write;

@@ -173,7 +173,7 @@ pub fn run(server_url: &str, module: &str, agent_id: &str, sink: &Sink, stop: &S
 #[cfg(feature = "coverage")]
 #[expect(
     clippy::single_call_fn,
-    reason = "the coverage build's half of a switch whose other half is a constant",
+    reason = "the coverage build's half of a switch whose other half is a constant"
 )]
 fn coverage() -> bool {
     /// The one variable the coverage workflow sets for the runs it measures.
@@ -185,7 +185,7 @@ fn coverage() -> bool {
     }
     #[expect(
         clippy::unwrap_used,
-        reason = "an ET_TEST_COVERAGE that is not a bool is a misconfigured coverage run",
+        reason = "an ET_TEST_COVERAGE that is not a bool is a misconfigured coverage run"
     )]
     serde_env::from_env::<CoverageEnv>().unwrap().et_test_coverage
 }
@@ -194,7 +194,7 @@ fn coverage() -> bool {
 #[cfg(not(feature = "coverage"))]
 #[expect(
     clippy::single_call_fn,
-    reason = "the plain build's half of a switch the coverage build reads from its env",
+    reason = "the plain build's half of a switch the coverage build reads from its env"
 )]
 const fn coverage() -> bool {
     false
@@ -203,7 +203,7 @@ const fn coverage() -> bool {
 /// The body of [`run`], on a thread already routed to `sink`.
 #[expect(
     clippy::single_call_fn,
-    reason = "kept apart so run routes and unroutes the log around every way out",
+    reason = "kept apart so run routes and unroutes the log around every way out"
 )]
 fn run_routed(server_url: &str, module: &str, agent_id: &str, sink: &Sink, stop: &Stop) -> Result<(), RunError> {
     let worker_sink = Arc::clone(sink);
@@ -246,7 +246,8 @@ fn run_routed(server_url: &str, module: &str, agent_id: &str, sink: &Sink, stop:
             lines.await?;
         }
         outcome
-    }.instrument(run_span(sink));
+    }
+    .instrument(run_span(sink));
     runtime.block_on(whole_run)
 }
 
@@ -359,7 +360,7 @@ where
 /// Where the last whole character in `bytes` ends: before the bytes that only begin one, or at the end.
 #[expect(
     clippy::single_call_fn,
-    reason = "a step of read_lines kept apart: it is the one UTF-8 rule there",
+    reason = "a step of read_lines kept apart: it is the one UTF-8 rule there"
 )]
 fn char_boundary(bytes: &[u8]) -> usize {
     for (back, &byte) in bytes.iter().rev().take(4).enumerate() {
@@ -401,7 +402,7 @@ fn finish_line(gathered: &mut Vec<u8>) -> String {
 /// A process that already has a subscriber keeps it.
 #[expect(
     clippy::single_call_fn,
-    reason = "a step of run kept apart: it is what makes the log routable at all",
+    reason = "a step of run kept apart: it is what makes the log routable at all"
 )]
 fn install_log_subscriber() {
     static INSTALLED: std::sync::Once = std::sync::Once::new();
@@ -444,7 +445,7 @@ where
 /// log goes by thread alone.
 #[expect(
     clippy::single_call_fn,
-    reason = "a step of run_routed kept apart: it is the one place a sink is put on a span",
+    reason = "a step of run_routed kept apart: it is the one place a sink is put on a span"
 )]
 fn run_span(sink: &Sink) -> Span {
     let span = info_span!("app_run");
@@ -624,7 +625,7 @@ enum Delivery {
 /// `server_url`, `module` and `agent_id` must each point at a NUL-terminated string, read before this returns.
 #[expect(
     unsafe_code,
-    reason = "the C ABI the app's Dart FFI binds: it reads C strings and must not be mangled",
+    reason = "the C ABI the app's Dart FFI binds: it reads C strings and must not be mangled"
 )]
 #[unsafe(no_mangle)]
 pub unsafe extern "C" fn et_app_wasi_run(
@@ -669,9 +670,13 @@ pub unsafe extern "C" fn et_app_wasi_run(
     let stop = Stop::default();
     let runner_stop = stop.clone();
     let _runner = std::thread::spawn(move || {
-        let _gone = events.send(
-            Delivery::Done(run(&server_url, &module, &agent_id, &sink, &runner_stop)),
-        );
+        let _gone = events.send(Delivery::Done(run(
+            &server_url,
+            &module,
+            &agent_id,
+            &sink,
+            &runner_stop,
+        )));
     });
     Box::into_raw(Box::new(stop))
 }
@@ -683,7 +688,7 @@ pub unsafe extern "C" fn et_app_wasi_run(
 /// `handle` must be one [`et_app_wasi_run`] returned, not yet freed.
 #[expect(
     unsafe_code,
-    reason = "the C ABI the app's Dart FFI binds: it reads a handle and must not be mangled",
+    reason = "the C ABI the app's Dart FFI binds: it reads a handle and must not be mangled"
 )]
 #[unsafe(no_mangle)]
 pub unsafe extern "C" fn et_app_wasi_stop(handle: *const Stop) {
@@ -700,7 +705,7 @@ pub unsafe extern "C" fn et_app_wasi_stop(handle: *const Stop) {
 /// `handle` must be one [`et_app_wasi_run`] returned, freed once; null is ignored.
 #[expect(
     unsafe_code,
-    reason = "the C ABI the app's Dart FFI binds: it frees a handle and must not be mangled",
+    reason = "the C ABI the app's Dart FFI binds: it frees a handle and must not be mangled"
 )]
 #[unsafe(no_mangle)]
 pub unsafe extern "C" fn et_app_wasi_free(handle: *mut Stop) {
@@ -717,7 +722,7 @@ pub unsafe extern "C" fn et_app_wasi_free(handle: *mut Stop) {
 /// `text` must be a string a [`LineCallback`] or [`DoneCallback`] was given, freed once; null is ignored.
 #[expect(
     unsafe_code,
-    reason = "the C ABI the app's Dart FFI binds: it frees a C string and must not be mangled",
+    reason = "the C ABI the app's Dart FFI binds: it frees a C string and must not be mangled"
 )]
 #[unsafe(no_mangle)]
 pub unsafe extern "C" fn et_app_string_free(text: *mut c_char) {

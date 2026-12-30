@@ -92,7 +92,7 @@ impl HostState {
         expect(
             unused_variables,
             reason = "coverage gates the /cov preopen, compiled only under the feature",
-        ),
+        )
     )]
     pub fn with_stdio(http_base: &str, hub: WsConfig, coverage: bool, stdio: GuestStdio) -> Self {
         let mut builder = WasiCtxBuilder::new();
@@ -110,7 +110,7 @@ impl HostState {
             #[expect(
                 clippy::unwrap_used,
                 unused_results,
-                reason = "preopen setter returns &mut Self; a coverage-preopen failure is a misconfigured test run",
+                reason = "preopen setter returns &mut Self; a coverage-preopen failure is a misconfigured test run"
             )]
             {
                 let cov_dir = edge_toolkit::config::get_project_root().join("target/wasi-cov");

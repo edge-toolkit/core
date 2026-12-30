@@ -5,7 +5,7 @@
 //! panics at spawn, because it means the environment skipped `mise install`.
 #![expect(
     clippy::unwrap_used,
-    reason = "test support; an unspawnable broker or an unwritable temp dir means an unusable environment",
+    reason = "test support; an unspawnable broker or an unwritable temp dir means an unusable environment"
 )]
 
 use std::process::{Command, Stdio};

@@ -74,17 +74,19 @@ where
     let runtime = tokio::runtime::Handle::current();
     let span = Span::current();
     let (mut sender, receiver) = tokio::sync::oneshot::channel();
-    let _thread = std::thread::Builder::new().name("spacewasm".to_owned()).spawn(move || {
-        runtime.block_on(async move {
-            tokio::select! {
-                ended = core_module::run(&wasm, host).instrument(span) => {
-                    // The receiver can go between the run ending and this send, leaving nobody to tell.
-                    let _unheard: Result<(), _> = sender.send(ended);
+    let _thread = std::thread::Builder::new()
+        .name("spacewasm".to_owned())
+        .spawn(move || {
+            runtime.block_on(async move {
+                tokio::select! {
+                    ended = core_module::run(&wasm, host).instrument(span) => {
+                        // The receiver can go between the run ending and this send, leaving nobody to tell.
+                        let _unheard: Result<(), _> = sender.send(ended);
+                    }
+                    // The runner stopped waiting, so the run is dropped where it stands, and `host` with it.
+                    () = sender.closed() => {}
                 }
-                // The runner stopped waiting, so the run is dropped where it stands, and `host` with it.
-                () = sender.closed() => {}
-            }
-        });
-    })?;
+            });
+        })?;
     Ok(receiver.await??)
 }

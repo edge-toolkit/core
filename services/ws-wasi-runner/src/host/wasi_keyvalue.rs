@@ -23,7 +23,7 @@ async fn collect_stream(mut stream: et_rest_client::ByteStream) -> Result<Vec<u8
 
 #[expect(
     clippy::unused_async_trait_impl,
-    reason = "wasi:keyvalue/store's generated Host trait declares every method async; the impl cannot drop it",
+    reason = "wasi:keyvalue/store's generated Host trait declares every method async; the impl cannot drop it"
 )]
 impl Host for HostState {
     async fn open(&mut self, identifier: String) -> Result<Resource<Bucket>, Error> {
@@ -85,7 +85,7 @@ pub async fn bucket_set(
 
 #[expect(
     clippy::unused_async_trait_impl,
-    reason = "generated HostBucket trait declares every method async; the not-implemented ones never await",
+    reason = "generated HostBucket trait declares every method async; the not-implemented ones never await"
 )]
 impl HostBucket for HostState {
     /// The value under `key` in the bucket `self_` holds open.

@@ -187,7 +187,7 @@ impl Serialize for Cpus {
 /// from the one written.
 #[expect(
     clippy::ref_option,
-    reason = "serde's `serialize_with` hands the function a reference to the field, which is an `Option`",
+    reason = "serde's `serialize_with` hands the function a reference to the field, which is an `Option`"
 )]
 fn serialize_bytes<S>(size: &Option<ByteSize>, serializer: S) -> Result<S::Ok, S::Error>
 where
@@ -387,7 +387,7 @@ pub(crate) fn validate_limits(process: &str, limits: &Limits) -> Result<(), CliE
 /// Check `limits` against what Docker accepts, failing with the first thing wrong.
 #[expect(
     clippy::single_call_fn,
-    reason = "the checks behind validate_limits, kept apart so each reads as one condition per line",
+    reason = "the checks behind validate_limits, kept apart so each reads as one condition per line"
 )]
 fn check_limits(limits: &Limits) -> Result<(), LimitsError> {
     check_cpu(limits)?;

@@ -177,7 +177,7 @@ pub(crate) fn validate(cluster: &ClusterInput, runners: &[RunnerInstance]) -> Re
 /// Check one declared runner's kind and identity without mixing scenario-wide validation into it.
 #[expect(
     clippy::single_call_fn,
-    reason = "validate each workload binding as a distinct scenario-generation step",
+    reason = "validate each workload binding as a distinct scenario-generation step"
 )]
 fn validate_workload(
     settings: &RecoverySettings,

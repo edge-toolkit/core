@@ -16,11 +16,12 @@ use crate::{ConnectionState, MAX_OFFLINE_QUEUE_LEN, WsClient, WsClientConfig};
 
 #[expect(
     clippy::multiple_inherent_impl,
-    reason = "second block holds methods that wasm_bindgen can't export (generics, serde_json::Value, internals)",
+    reason = "second block holds methods that wasm_bindgen can't export (generics, serde_json::Value, internals)"
 )]
 impl WsClient {
     pub fn request_list_agents(&self) -> Result<(), JsValue> {
-        let payload = serde_json::to_string(&ClientMessage::ListAgents).js_context("Failed to serialize list_agents")?;
+        let payload =
+            serde_json::to_string(&ClientMessage::ListAgents).js_context("Failed to serialize list_agents")?;
         self.send(&payload)
     }
 
@@ -37,7 +38,8 @@ impl WsClient {
         let payload = serde_json::to_string(&ClientMessage::SendAgentMessage {
             to_agent_id: to_agent_id.into(),
             message,
-        }).js_context("Failed to serialize direct message")?;
+        })
+        .js_context("Failed to serialize direct message")?;
         self.send(&payload)
     }
 
@@ -96,7 +98,7 @@ impl WsClient {
 
     #[expect(
         clippy::cognitive_complexity,
-        reason = "the score is info!/warn! expansion; the body branches once",
+        reason = "the score is info!/warn! expansion; the body branches once"
     )]
     fn install_alive_interval(
         &self,
@@ -128,7 +130,7 @@ impl WsClient {
 
     #[expect(
         clippy::cognitive_complexity,
-        reason = "three log calls' expansion on top of the backoff decision, whose state must update under one borrow",
+        reason = "three log calls' expansion on top of the backoff decision, whose state must update under one borrow"
     )]
     pub(crate) fn handle_disconnect(&self) {
         self.stop_alive_interval();
@@ -200,7 +202,7 @@ impl WsClient {
 
     #[expect(
         clippy::cognitive_complexity,
-        reason = "the score is warn!/info! expansion; the body branches once",
+        reason = "the score is warn!/info! expansion; the body branches once"
     )]
     pub(crate) fn enqueue_offline_message(&self, message: &str) {
         let mut state = self.shared.borrow_mut();
@@ -221,7 +223,7 @@ impl WsClient {
 
     #[expect(
         clippy::cognitive_complexity,
-        reason = "the score is mostly warn!/info! expansion around a drain loop with two early returns",
+        reason = "the score is mostly warn!/info! expansion around a drain loop with two early returns"
     )]
     pub(crate) fn flush_offline_queue(&self) {
         loop {
@@ -241,7 +243,7 @@ impl WsClient {
                 let state = self.shared.borrow();
                 #[expect(
                     clippy::option_if_let_else,
-                    reason = "map_or_else inverts reading order (None-branch first) for two Result-returning closures",
+                    reason = "map_or_else inverts reading order (None-branch first) for two Result-returning closures"
                 )]
                 match state.socket.as_ref() {
                     Some(socket) => socket
@@ -265,7 +267,7 @@ impl WsClient {
     #[expect(
         clippy::cognitive_complexity,
         clippy::unused_self,
-        reason = "&self mirrors the other lifecycle methods, state lives in localStorage; score is log-macro expansion",
+        reason = "&self mirrors the other lifecycle methods, state lives in localStorage; score is log-macro expansion"
     )]
     pub(crate) fn record_offline(&self) {
         let timestamp = chrono::Utc::now().to_rfc3339();
@@ -277,7 +279,7 @@ impl WsClient {
 
     #[expect(
         clippy::cognitive_complexity,
-        reason = "the score is warn!/error! expansion; the body branches twice",
+        reason = "the score is warn!/error! expansion; the body branches twice"
     )]
     fn schedule_reconnect(&self, delay_ms: u32) {
         self.cancel_reconnect();

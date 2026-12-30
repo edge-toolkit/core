@@ -58,7 +58,7 @@ pub struct WsConfig {
     /// inactivity), which suits a frontend that sits idle.
     #[serde(
         default = "default_connection_timeout",
-        deserialize_with = "edge_toolkit::config::deserialize_optional_duration",
+        deserialize_with = "edge_toolkit::config::deserialize_optional_duration"
     )]
     #[cfg_attr(feature = "env-schema", schemars(with = "Option<String>", extend("default" = "15s")))]
     pub connection_timeout: Option<Duration>,
@@ -121,7 +121,7 @@ where
 
 #[expect(
     clippy::unnecessary_wraps,
-    reason = "serde default fn must return the field type Option<Duration>; the default is always Some",
+    reason = "serde default fn must return the field type Option<Duration>; the default is always Some"
 )]
 const fn default_connection_timeout() -> Option<Duration> {
     Some(DEFAULT_CONNECTION_TIMEOUT)
@@ -171,7 +171,7 @@ pub fn load_registry(path: &std::path::Path) -> Result<WsAgentRegistry, Registry
 
 #[expect(
     clippy::future_not_send,
-    reason = "actix-web HttpRequest and Payload are Rc-backed and !Send; handler runs on actix's single thread",
+    reason = "actix-web HttpRequest and Payload are Rc-backed and !Send; handler runs on actix's single thread"
 )]
 pub async fn ws_handler(
     req: HttpRequest,

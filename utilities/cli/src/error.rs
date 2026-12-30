@@ -73,13 +73,10 @@ pub enum CliError {
     NonObjectDependencies(PathBuf),
 
     #[error("main = {main:?} does not exist in {dir}")]
-    MissingMainFile {
-        main: String,
-        dir: PathBuf,
-    },
+    MissingMainFile { main: String, dir: PathBuf },
 
     #[error(
-        "No main file in {dir}; expected {underscored}.{ext} or {hyphenated}.{ext} (override with [ws-module] main)",
+        "No main file in {dir}; expected {underscored}.{ext} or {hyphenated}.{ext} (override with [ws-module] main)"
     )]
     UnresolvedMainFile {
         dir: PathBuf,
@@ -92,10 +89,7 @@ pub enum CliError {
     NonObjectPackageJson(PathBuf),
 
     #[error("Verification root {root:?} maps multiple scenario inputs to the same output directory {output:?}")]
-    DuplicateScenarioOutput {
-        root: PathBuf,
-        output: PathBuf,
-    },
+    DuplicateScenarioOutput { root: PathBuf, output: PathBuf },
 
     #[error("Verification input file {0:?} has no file stem")]
     MissingFileStem(PathBuf),
@@ -110,10 +104,7 @@ pub enum CliError {
     UnresolvedNpmModule(String),
 
     #[error("cluster_name {name:?} is not an RFC 1123 label: {reason}")]
-    InvalidClusterName {
-        name: String,
-        reason: String,
-    },
+    InvalidClusterName { name: String, reason: String },
 
     #[error("Agent {agent:?} asks for runner {runner:?}. Supported values are currently: {supported}")]
     UnsupportedRunner {
@@ -130,27 +121,16 @@ pub enum CliError {
     },
 
     #[error("Agent {agent:?} would create runner {name:?}, a name the generated deployment already uses")]
-    ReservedRunnerName {
-        agent: String,
-        name: String,
-    },
+    ReservedRunnerName { agent: String, name: String },
 
     #[error("Runner {name:?} is declared more than once; each runner needs its own name")]
-    DuplicateRunnerName {
-        name: String,
-    },
+    DuplicateRunnerName { name: String },
 
     #[error("Agent {agent:?} sets {variable}, which the generated deployment derives and must own")]
-    ReservedRunnerEnv {
-        agent: String,
-        variable: String,
-    },
+    ReservedRunnerEnv { agent: String, variable: String },
 
     #[error("Machine {name:?} is not an RFC 1123 label: {reason}")]
-    InvalidMachineName {
-        name: String,
-        reason: String,
-    },
+    InvalidMachineName { name: String, reason: String },
 
     #[error("Machine {machine:?} has address {address:?}, which is not a host name or IPv4 address: {reason}")]
     InvalidMachineAddress {
@@ -160,15 +140,10 @@ pub enum CliError {
     },
 
     #[error("Machine {name:?} is declared more than once; each machine needs its own name")]
-    DuplicateMachineName {
-        name: String,
-    },
+    DuplicateMachineName { name: String },
 
     #[error("Machine {machine:?} lists agent {agent:?}, which the scenario does not declare")]
-    UnknownMachineAgent {
-        machine: String,
-        agent: String,
-    },
+    UnknownMachineAgent { machine: String, agent: String },
 
     #[error("Limits for {process:?} are invalid: {reason}")]
     InvalidLimits {
@@ -177,9 +152,7 @@ pub enum CliError {
     },
 
     #[error("Agent {agent:?} sets limits but names no runner, so no deployment starts a process for them to govern")]
-    LimitsWithoutRunner {
-        agent: String,
-    },
+    LimitsWithoutRunner { agent: String },
 
     #[error("Agent {agent:?} has schedule {value:?}, which is not a standard cron expression: {reason}")]
     InvalidSchedule {
@@ -189,10 +162,7 @@ pub enum CliError {
     },
 
     #[error("Agent {agent:?} has schedule time zone {time_zone:?}, which is not an IANA time zone name")]
-    InvalidScheduleTimeZone {
-        agent: String,
-        time_zone: String,
-    },
+    InvalidScheduleTimeZone { agent: String, time_zone: String },
 
     #[error("Agent {agent:?} has schedule time zone {time_zone:?}, which the schedulers only know as {canonical:?}")]
     NonCanonicalScheduleTimeZone {
@@ -202,23 +172,15 @@ pub enum CliError {
     },
 
     #[error("Agent {agent:?} sets a schedule but names no runner, so no deployment has a process to start on it")]
-    ScheduleWithoutRunner {
-        agent: String,
-    },
+    ScheduleWithoutRunner { agent: String },
 
     #[error(
-        "Agent {agent:?} sets a schedule, which {output_type} cannot run; use k3s, docker-compose or process-compose",
+        "Agent {agent:?} sets a schedule, which {output_type} cannot run; use k3s, docker-compose or process-compose"
     )]
-    ScheduleUnsupported {
-        agent: String,
-        output_type: String,
-    },
+    ScheduleUnsupported { agent: String, output_type: String },
 
     #[error("The {board} firmware cannot deploy a scenario that {reason}")]
-    BoardCannotRun {
-        board: &'static str,
-        reason: &'static str,
-    },
+    BoardCannotRun { board: &'static str, reason: &'static str },
 
     #[error("Agent {agent:?} names the {runner:?} runner, but the {board} firmware runs only {supported}")]
     BoardRunnerUnsupported {
@@ -229,18 +191,12 @@ pub enum CliError {
     },
 
     #[error("Machine {machine:?} names a device, which {output_type} cannot deliver; only mise-task formats can")]
-    DeviceFormatUnsupported {
-        machine: String,
-        output_type: String,
-    },
+    DeviceFormatUnsupported { machine: String, output_type: String },
 
     #[error(
-        "Machine {machine:?} is a {board} with no runner placed on it, and off the hub's machine it runs only those",
+        "Machine {machine:?} is a {board} with no runner placed on it, and off the hub's machine it runs only those"
     )]
-    BoardWithoutRunners {
-        machine: String,
-        board: &'static str,
-    },
+    BoardWithoutRunners { machine: String, board: &'static str },
 
     #[error("Module path {0:?} has a name a shell would interpret or a filesystem would not hold; rename it")]
     UnsafeModulePath(PathBuf),
@@ -253,26 +209,16 @@ pub enum CliError {
     },
 
     #[error("services.hub.machines lists {machine:?}, but the scenario has no machines: list them under `machines:`")]
-    HubMachinesWithoutMachines {
-        machine: String,
-    },
+    HubMachinesWithoutMachines { machine: String },
 
     #[error("services.hub.machines lists {machine:?}, which is not one of the scenario's machines")]
-    UnknownHubMachine {
-        machine: String,
-    },
+    UnknownHubMachine { machine: String },
 
     #[error("services.hub.expose lists {name:?}; the hub's ports are {known}")]
-    UnknownHubPort {
-        name: String,
-        known: String,
-    },
+    UnknownHubPort { name: String, known: String },
 
     #[error("{owner} exposes a port named {name:?} more than once")]
-    DuplicateExposedPortName {
-        owner: String,
-        name: String,
-    },
+    DuplicateExposedPortName { owner: String, name: String },
 
     #[error("Agent {agent:?} exposes a port named {name:?}, which is not a Kubernetes port name: {reason}")]
     InvalidExposedPortName {
@@ -282,19 +228,13 @@ pub enum CliError {
     },
 
     #[error("Agent {agent:?} exposes port {name:?} as 0, which no process can listen on")]
-    ZeroExposedPort {
-        agent: String,
-        name: String,
-    },
+    ZeroExposedPort { agent: String, name: String },
 
     #[error("Agent {agent:?} exposes ports but {reason}")]
-    ExposeUnsupported {
-        agent: String,
-        reason: String,
-    },
+    ExposeUnsupported { agent: String, reason: String },
 
     #[error(
-        "{second} exposes {port}/{protocol} on {machine}, where {first} already uses it; one machine has one of each",
+        "{second} exposes {port}/{protocol} on {machine}, where {first} already uses it; one machine has one of each"
     )]
     ExposedPortCollision {
         port: u16,
@@ -305,9 +245,7 @@ pub enum CliError {
     },
 
     #[error("services.hub.machines lists {machine:?} more than once; a machine runs one hub")]
-    DuplicateHubMachine {
-        machine: String,
-    },
+    DuplicateHubMachine { machine: String },
 
     #[error("Machine {machine:?} would run hub {hub:?}, which is not an RFC 1123 label: {reason}")]
     InvalidHubName {
@@ -317,14 +255,10 @@ pub enum CliError {
     },
 
     #[error("services.hub.machines leaves out the server {server:?}, which runs the collector and what the hubs share")]
-    HubMachinesWithoutServer {
-        server: String,
-    },
+    HubMachinesWithoutServer { server: String },
 
     #[error("services.{service} is set, but only several hubs run it: list them in services.hub.machines")]
-    SharedServiceWithoutHubs {
-        service: String,
-    },
+    SharedServiceWithoutHubs { service: String },
 }
 
 /// Parse `src` as TOML into `T`, attaching `path` to the error on failure.

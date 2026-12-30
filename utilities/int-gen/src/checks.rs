@@ -9,7 +9,7 @@
 //! rule is listed too, with the name and description its rule file gives it.
 #![expect(
     clippy::single_call_fn,
-    reason = "each helper is one named step of the render, kept separate so the steps read one at a time",
+    reason = "each helper is one named step of the render, kept separate so the steps read one at a time"
 )]
 
 use core::iter::Peekable;
@@ -520,12 +520,11 @@ pub fn runner_label(body: &str) -> Result<String, Error> {
 /// Every config file path a `run` body or its task's env names: `config/...` and the `.mise/` helper scripts.
 pub fn config_paths(text: &str) -> Result<BTreeSet<String>, Error> {
     let path = Regex::new(r"(?:^|[^\w.-])((?:config/[\w./-]*\w)|(?:\.mise/[\w-]+\.(?:awk|jq|sh)))")?;
-    Ok(
-        path.captures_iter(text)
-            .filter_map(|caps| caps.get(1))
-            .map(|found| found.as_str().to_owned())
-            .collect(),
-    )
+    Ok(path
+        .captures_iter(text)
+        .filter_map(|caps| caps.get(1))
+        .map(|found| found.as_str().to_owned())
+        .collect())
 }
 
 /// The summary line of every `deny` / `warn` rule in one Rego policy, in source order.
@@ -596,7 +595,7 @@ pub fn rust_check_summary(file: &str, source: &str) -> Result<String, Error> {
 /// One repo-check module as a rule, named for its module the way its README names it.
 #[expect(
     clippy::single_call_fn,
-    reason = "distinct step of reading a section's rule files; kept beside the other per-format readers",
+    reason = "distinct step of reading a section's rule files; kept beside the other per-format readers"
 )]
 fn rust_check_rule(root: &Path, path: &Path) -> Result<Rule, Error> {
     let stem = path.file_stem().and_then(|found| found.to_str()).unwrap_or_default();
@@ -1014,7 +1013,7 @@ fn in_substitution(current: char, depth: &mut usize, inner_quote: &mut Option<ch
 /// is skipped.
 #[expect(
     clippy::single_call_fn,
-    reason = "distinct step of `commands`; kept separate to hold its complexity down",
+    reason = "distinct step of `commands`; kept separate to hold its complexity down"
 )]
 fn separate(
     current: char,
@@ -1044,7 +1043,7 @@ fn separate(
 /// case x in`, it is an ordinary argument.
 #[expect(
     clippy::single_call_fn,
-    reason = "distinct step of `separate`; kept separate to hold its complexity down",
+    reason = "distinct step of `separate`; kept separate to hold its complexity down"
 )]
 fn is_case_header(words: &[String]) -> bool {
     let mut reversed = words.iter().rev();
@@ -1085,7 +1084,7 @@ fn skip_case_pattern(chars: &mut Peekable<Chars<'_>>) {
 /// `)` closing the substitution, so none of the `)` inside ends the arm's pattern.
 #[expect(
     clippy::single_call_fn,
-    reason = "distinct step of `skip_case_pattern`; kept separate to hold its complexity down",
+    reason = "distinct step of `skip_case_pattern`; kept separate to hold its complexity down"
 )]
 fn skip_quoted(opener: char, chars: &mut Peekable<Chars<'_>>) {
     match opener {
@@ -1107,7 +1106,7 @@ fn skip_quoted(opener: char, chars: &mut Peekable<Chars<'_>>) {
 /// Consume a double-quoted string through its closing quote, where a backslash keeps the next `"` from closing it.
 #[expect(
     clippy::single_call_fn,
-    reason = "distinct step of `skip_quoted`; kept separate to hold its complexity down",
+    reason = "distinct step of `skip_quoted`; kept separate to hold its complexity down"
 )]
 fn skip_double_quoted(chars: &mut Peekable<Chars<'_>>) {
     while let Some(current) = chars.next() {
@@ -1123,7 +1122,7 @@ fn skip_double_quoted(chars: &mut Peekable<Chars<'_>>) {
 /// Consume a `$(...)` substitution after its opening `(`, through the `)` closing it.
 #[expect(
     clippy::single_call_fn,
-    reason = "distinct step of `skip_quoted`; kept separate to hold its complexity down",
+    reason = "distinct step of `skip_quoted`; kept separate to hold its complexity down"
 )]
 fn skip_substitution(chars: &mut Peekable<Chars<'_>>) {
     let mut depth = 1_usize;
@@ -1143,7 +1142,7 @@ fn skip_substitution(chars: &mut Peekable<Chars<'_>>) {
 /// Whether `pattern` is the `esac` closing a `case`: the whole unquoted word, so the next character ends it.
 #[expect(
     clippy::single_call_fn,
-    reason = "distinct step of `skip_case_pattern`; kept separate to hold its complexity down",
+    reason = "distinct step of `skip_case_pattern`; kept separate to hold its complexity down"
 )]
 fn closes_case(pattern: &str, next: Option<&char>) -> bool {
     pattern == "esac" && next.is_none_or(|following| is_word_boundary(*following))
@@ -1344,13 +1343,11 @@ pub fn rule_sources(body: &str) -> Result<BTreeSet<String>, Error> {
     let flagged = Regex::new(
         r#"(?:^|\s)(?:--config-file|--config|--policy|--schema|--rule|-c|-p)(?:\s+|=)"?[^"\s]*?(config/[\w./-]*\w)"#,
     )?;
-    Ok(
-        flagged
-            .captures_iter(body)
-            .filter_map(|caps| caps.get(1))
-            .map(|found| found.as_str().to_owned())
-            .collect(),
-    )
+    Ok(flagged
+        .captures_iter(body)
+        .filter_map(|caps| caps.get(1))
+        .map(|found| found.as_str().to_owned())
+        .collect())
 }
 
 /// Every rule file a section's checks read.

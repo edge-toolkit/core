@@ -7,7 +7,7 @@
 #![cfg(test)]
 #![expect(
     clippy::arithmetic_side_effects,
-    reason = "integration test: the deadline arithmetic cannot overflow within a test's lifetime",
+    reason = "integration test: the deadline arithmetic cannot overflow within a test's lifetime"
 )]
 
 use std::time::Duration;

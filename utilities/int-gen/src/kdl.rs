@@ -30,7 +30,7 @@ fn quoted_string_entry(raw: &str) -> KdlEntry {
 
 #[expect(
     clippy::single_call_fn,
-    reason = "paired with quoted_string_entry; centralises the KdlEntryFormat dance knus 3.x needs",
+    reason = "paired with quoted_string_entry; centralises the KdlEntryFormat dance knus 3.x needs"
 )]
 fn quoted_string_prop(key: &str, value: &str) -> KdlEntry {
     let mut entry = KdlEntry::new_prop(KdlIdentifier::from(key), KdlValue::String(value.into()));
@@ -93,7 +93,7 @@ pub fn render(client_schema: &Schema, server_schema: &Schema) -> Result<String, 
 /// `snake_case` JSON keys -- matching how the Rust serde tag/`rename_all` configuration writes the wire.
 #[expect(
     clippy::single_call_fn,
-    reason = "named helper for the top-level `defaults` block; kept separate to scope its nested children",
+    reason = "named helper for the top-level `defaults` block; kept separate to scope its nested children"
 )]
 fn defaults_node() -> KdlNode {
     let mut defaults = KdlNode::new("defaults");
@@ -124,7 +124,7 @@ fn defaults_node() -> KdlNode {
 
 #[expect(
     clippy::single_call_fn,
-    reason = "named helper called once by render(); split keeps the enum-emitter near its siblings",
+    reason = "named helper called once by render(); split keeps the enum-emitter near its siblings"
 )]
 fn enum_node(name: &str, def: &serde_json::Value) -> Result<KdlNode, Error> {
     let values = def
@@ -251,7 +251,7 @@ fn class_node(name: &str, schema: &serde_json::Value, discriminator: Option<&str
 
 #[expect(
     clippy::single_call_fn,
-    reason = "named helper called once by class_node(); kept separate to scope the field-emission rules",
+    reason = "named helper called once by class_node(); kept separate to scope the field-emission rules"
 )]
 fn field_node(key: &str, schema: &serde_json::Value, optional: bool) -> Result<KdlNode, Error> {
     let mut node = KdlNode::new("field");

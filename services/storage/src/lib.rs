@@ -217,7 +217,7 @@ pub fn build_store(config: &StorageConfig) -> Result<SharedStore, StorageError> 
 #[cfg(feature = "std")]
 #[expect(
     clippy::panic,
-    reason = "an unbuildable backend is a misconfigured deployment; fail at startup, not on every request",
+    reason = "an unbuildable backend is a misconfigured deployment; fail at startup, not on every request"
 )]
 pub fn configure<S>(cfg: &mut web::ServiceConfig, config: &StorageConfig)
 where

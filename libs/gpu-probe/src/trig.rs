@@ -7,7 +7,7 @@
 //! value than an RTX A1000 or a GB10, which answer alike.
 #![expect(
     clippy::single_call_fn,
-    reason = "each step of writing the set's shaders and reading its answers is a named function",
+    reason = "each step of writing the set's shaders and reading its answers is a named function"
 )]
 
 use crate::{nearest, wgsl_compute};

@@ -12,7 +12,7 @@
 //! test covering both encodings starts two servers -- see this crate's own `logs` and `metrics` tests.
 #![expect(
     clippy::unwrap_used,
-    reason = "test support; an unbindable collector or unbuildable exporter means an unusable environment",
+    reason = "test support; an unbindable collector or unbuildable exporter means an unusable environment"
 )]
 
 use std::collections::HashMap;
@@ -49,7 +49,7 @@ pub mod events;
 #[expect(
     clippy::implicit_hasher,
     clippy::unwrap_in_result,
-    reason = "test-support: callers pass a std-hasher map; a build failure is a misconfigured env and must panic",
+    reason = "test-support: callers pass a std-hasher map; a build failure is a misconfigured env and must panic"
 )]
 pub fn emit_span(
     endpoint: &str,
@@ -147,7 +147,7 @@ pub async fn wait_for_span(handle: &ServerHandle, name: &str, timeout: Duration)
 /// the raw ids you sent.
 #[expect(
     clippy::single_call_fn,
-    reason = "named fn-pointer argument to with_collector; the closure form would inline the whole walk",
+    reason = "named fn-pointer argument to with_collector; the closure form would inline the whole walk"
 )]
 fn flatten_spans_in(collector: &MockCollector) -> Vec<FlatSpan> {
     collector
@@ -169,7 +169,7 @@ fn flatten_spans_in(collector: &MockCollector) -> Vec<FlatSpan> {
 /// while `data_points` counts them (histogram points are counted but don't contribute to `value`).
 #[expect(
     clippy::single_call_fn,
-    reason = "named fn-pointer argument to with_collector; the closure form would inline the whole walk",
+    reason = "named fn-pointer argument to with_collector; the closure form would inline the whole walk"
 )]
 fn flatten_metrics_in(collector: &MockCollector) -> Vec<FlatMetric> {
     collector

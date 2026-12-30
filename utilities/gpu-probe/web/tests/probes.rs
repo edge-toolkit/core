@@ -5,7 +5,7 @@
 #![expect(
     clippy::future_not_send,
     clippy::single_call_fn,
-    reason = "each test is called once, by the wrapper #[wasm_bindgen_test] makes; the WebGPU probe holds page objects",
+    reason = "each test is called once, by the wrapper #[wasm_bindgen_test] makes; the WebGPU probe holds page objects"
 )]
 #![cfg_attr(wasm_bindgen_unstable_test_coverage, feature(coverage_attribute))]
 

@@ -87,7 +87,7 @@ where
     clippy::disallowed_methods,
     clippy::missing_panics_doc,
     clippy::unwrap_used,
-    reason = "the one sanctioned current_dir() -- this helper is what the disallowed-methods ban points callers to",
+    reason = "the one sanctioned current_dir() -- this helper is what the disallowed-methods ban points callers to"
 )]
 #[must_use]
 pub fn get_project_root() -> PathBuf {
@@ -178,7 +178,7 @@ pub fn npm_module(package: &str) -> ModuleSource {
 /// Add `found` to `paths`, or warn that `source` is not installed and its route will 404.
 #[expect(
     clippy::cognitive_complexity,
-    reason = "the score is info!/warn! expansion; the body branches once",
+    reason = "the score is info!/warn! expansion; the body branches once"
 )]
 pub fn push_module(paths: &mut Vec<PathBuf>, source: &ModuleSource, found: Option<PathBuf>) {
     let ModuleSource {
@@ -266,7 +266,7 @@ pub fn mise_env_includes(language: Language) -> bool {
     if !included {
         #[expect(
             clippy::print_stderr,
-            reason = "intentional skip notice to stderr so callers don't repeat the message themselves",
+            reason = "intentional skip notice to stderr so callers don't repeat the message themselves"
         )]
         {
             eprintln!("MISE_ENV omits `{}`", language.as_str());

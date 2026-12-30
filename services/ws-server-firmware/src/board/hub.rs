@@ -4,7 +4,7 @@
 #![expect(
     clippy::future_not_send,
     clippy::single_call_fn,
-    reason = "embassy's executor runs every task on the one core; each board calls each step once",
+    reason = "embassy's executor runs every task on the one core; each board calls each step once"
 )]
 
 use alloc::format;

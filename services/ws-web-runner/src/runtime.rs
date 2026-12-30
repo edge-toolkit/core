@@ -92,23 +92,26 @@ impl deno_core::ModuleLoader for ServerModuleLoader {
     ) -> ModuleLoadResponse {
         let url = module_specifier.clone();
         let client = self.rest.client().clone();
-        ModuleLoadResponse::Async(async move {
-            // The keep-alive race (server closes a pooled idle connection while the slow MainWorker bootstrap runs,
-            // so `send()` fails with "error sending request") is handled by the reqwest retry policy configured on
-            // this client in `lib.rs::build_rest_client` -- a transport-error classifier, since reqwest's default
-            // `ProtocolNacks` policy doesn't cover the HTTP/1 case.
-            let response = client.get(url.as_str()).send().await.map_js_err()?;
+        ModuleLoadResponse::Async(
+            async move {
+                // The keep-alive race (server closes a pooled idle connection while the slow MainWorker bootstrap runs,
+                // so `send()` fails with "error sending request") is handled by the reqwest retry policy configured on
+                // this client in `lib.rs::build_rest_client` -- a transport-error classifier, since reqwest's default
+                // `ProtocolNacks` policy doesn't cover the HTTP/1 case.
+                let response = client.get(url.as_str()).send().await.map_js_err()?;
 
-            let body = response.error_for_status().map_js_err()?.text().await.map_js_err()?;
-            let specifier = ModuleSpecifier::parse(url.as_str()).map_js_err()?;
+                let body = response.error_for_status().map_js_err()?.text().await.map_js_err()?;
+                let specifier = ModuleSpecifier::parse(url.as_str()).map_js_err()?;
 
-            Ok(deno_core::ModuleSource::new(
-                deno_core::ModuleType::JavaScript,
-                deno_core::ModuleSourceCode::String(body.into()),
-                &specifier,
-                None,
-            ))
-        }.boxed_local())
+                Ok(deno_core::ModuleSource::new(
+                    deno_core::ModuleType::JavaScript,
+                    deno_core::ModuleSourceCode::String(body.into()),
+                    &specifier,
+                    None,
+                ))
+            }
+            .boxed_local(),
+        )
     }
 }
 
@@ -122,7 +125,7 @@ impl deno_core::ModuleLoader for ServerModuleLoader {
     expect(
         unused_variables,
         reason = "coverage is only read into the shim under the `coverage` feature",
-    ),
+    )
 )]
 fn shim_js(http_base: &str, hub: &WsConfig, coverage: bool) -> String {
     // Under the `coverage` feature, ET_TEST_COVERAGE (threaded in as `coverage`) surfaces as the
@@ -148,7 +151,8 @@ fn shim_js(http_base: &str, hub: &WsConfig, coverage: bool) -> String {
         format!("globalThis.__ET_WS_URL = {ws_url:?};"),
         format!("globalThis.__ET_WS_AGENT_ID = {agent_id};"),
         format!("globalThis.__ET_WS_RECONNECT_TIMEOUT_MS = {reconnect_ms};{coverage_line}"),
-    ].join("\n");
+    ]
+    .join("\n");
     let shims = SHIMS.iter().copied();
     #[cfg(feature = "coverage")]
     let shims = shims.chain(COVERAGE_SHIMS.iter().copied());
@@ -169,7 +173,7 @@ fn shim_js(http_base: &str, hub: &WsConfig, coverage: bool) -> String {
 /// `finally {}`.
 #[expect(
     clippy::single_call_fn,
-    reason = "distinct wrapper-synthesis step; extracted to keep run_js_module small",
+    reason = "distinct wrapper-synthesis step; extracted to keep run_js_module small"
 )]
 fn build_wrapper_code(entry_url: &str) -> String {
     #[cfg(feature = "coverage")]
@@ -223,7 +227,7 @@ try {{
 /// grand-children.
 #[expect(
     clippy::too_many_lines,
-    reason = "one closure assembling every option a Deno WebWorker is created with",
+    reason = "one closure assembling every option a Deno WebWorker is created with"
 )]
 fn create_web_worker_cb(
     rest: et_rest_client::Client,
@@ -329,7 +333,7 @@ fn create_web_worker_cb(
     clippy::future_not_send,
     clippy::single_call_fn,
     clippy::too_many_lines,
-    reason = "MainWorker is !Send; called from single-threaded tokio; assembles every MainWorker option in one place",
+    reason = "MainWorker is !Send; called from single-threaded tokio; assembles every MainWorker option in one place"
 )]
 pub async fn run_js_module(
     entry_url: &str,

@@ -26,7 +26,8 @@ async fn an_unset_root_serves_the_module_routes_and_nothing_at_the_root() {
         App::new()
             .app_data(web::Data::new(config.clone()))
             .configure(|cfg| configure(cfg, &config)),
-    ).await;
+    )
+    .await;
 
     let listing = actix_test::call_service(&app, actix_test::TestRequest::get().uri("/modules/").to_request()).await;
     assert_eq!(

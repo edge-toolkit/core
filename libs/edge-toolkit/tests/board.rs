@@ -89,7 +89,8 @@ fn a_guest_is_read_as_its_imports_and_its_memory() {
                 (table 2 externref)
             )
         )"#,
-    )).unwrap();
+    ))
+    .unwrap();
     assert_eq!(guest.imports, ["wasi:io/poll@0.2.12", "wasi:webgpu/webgpu@0.3.0-rc.2"]);
     assert_eq!(guest.memory, DECLARED);
     assert_eq!(guest.table_elements, 5);
@@ -105,7 +106,8 @@ fn a_nested_component_s_imports_are_its_own() {
             (component (import "wasi:nn/graph" (instance)))
             (import "wasi:logging/logging@0.1.0-draft" (instance))
         )"#,
-    )).unwrap();
+    ))
+    .unwrap();
     assert_eq!(guest.imports, ["wasi:logging/logging@0.1.0-draft"]);
     assert_eq!(guest.memory, 0);
     assert_eq!(guest.unhosted().count(), 0);

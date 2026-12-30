@@ -1,6 +1,6 @@
 #![expect(
     clippy::future_not_send,
-    reason = "browser WASM module: JsFuture is Rc-backed and !Send; runs on the wasm single-threaded event loop",
+    reason = "browser WASM module: JsFuture is Rc-backed and !Send; runs on the wasm single-threaded event loop"
 )]
 
 use std::cell::RefCell;
@@ -152,7 +152,7 @@ impl DeviceSensors {
 
     #[expect(
         clippy::too_many_lines,
-        reason = "one sequence of sensor and websocket wiring sharing JS closures",
+        reason = "one sequence of sensor and websocket wiring sharing JS closures"
     )]
     pub async fn start(&mut self) -> Result<(), JsValue> {
         if self.active {
@@ -169,9 +169,11 @@ impl DeviceSensors {
             ));
         }
 
-        let orientation_permission = request_sensor_permission(
-            js_sys::Reflect::get(&window, &JsValue::from_str("DeviceOrientationEvent"))?,
-        ).await?;
+        let orientation_permission = request_sensor_permission(js_sys::Reflect::get(
+            &window,
+            &JsValue::from_str("DeviceOrientationEvent"),
+        )?)
+        .await?;
         let motion_permission =
             request_sensor_permission(js_sys::Reflect::get(&window, &JsValue::from_str("DeviceMotionEvent"))?).await?;
 
@@ -268,7 +270,7 @@ impl DeviceSensors {
     #[wasm_bindgen(js_name = isActive)]
     #[expect(
         clippy::missing_const_for_fn,
-        reason = "wasm_bindgen rejects const fns; methods cannot be marked const",
+        reason = "wasm_bindgen rejects const fns; methods cannot be marked const"
     )]
     pub fn is_active(&self) -> bool {
         self.active
@@ -376,7 +378,8 @@ pub async fn run() -> Result<(), JsValue> {
             ));
         }
     });
-    let _id: i32 = window.set_timeout_with_callback_and_timeout_and_arguments_0(stop_callback.unchecked_ref(), 15000)?;
+    let _id: i32 =
+        window.set_timeout_with_callback_and_timeout_and_arguments_0(stop_callback.unchecked_ref(), 15000)?;
 
     set_sensor_status("sensor stream: running")?;
     Ok(())

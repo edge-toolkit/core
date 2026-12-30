@@ -77,7 +77,7 @@ impl<S, P> HubTransport<S, P> {
 
 #[expect(
     clippy::unused_async_trait_impl,
-    reason = "the Transport trait declares every method async, and a link in process never waits to open or send",
+    reason = "the Transport trait declares every method async, and a link in process never waits to open or send"
 )]
 impl<S, P> Transport for HubTransport<S, P>
 where
@@ -149,7 +149,7 @@ struct Elapsed;
 /// What `wanted` resolves to, or [`Elapsed`] once `deadline` has passed first.
 #[expect(
     clippy::single_call_fn,
-    reason = "the timeout of recv, a race of two futures kept apart from the frames",
+    reason = "the timeout of recv, a race of two futures kept apart from the frames"
 )]
 async fn first<W, D>(wanted: W, deadline: D) -> Result<W::Output, Elapsed>
 where
@@ -163,7 +163,8 @@ where
             return Poll::Ready(Ok(output));
         }
         deadline.as_mut().poll(context).map(|()| Err(Elapsed))
-    }).await
+    })
+    .await
 }
 
 /// The board's storage as the hub serves it.
@@ -175,7 +176,7 @@ impl BoardStorage {
     /// `buckets`, as the hub serves them.
     #[expect(
         clippy::single_call_fn,
-        reason = "the constructor, called where the board's storage is shared",
+        reason = "the constructor, called where the board's storage is shared"
     )]
     pub(crate) const fn new(buckets: Buckets) -> Self {
         Self(buckets)

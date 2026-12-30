@@ -1,7 +1,7 @@
 //! The routes the server answers: the submission form, the endpoint it posts to, the registry, and any static files.
 #![expect(
     clippy::single_call_fn,
-    reason = "each route's handler is a named function, registered once by configure",
+    reason = "each route's handler is a named function, registered once by configure"
 )]
 
 use std::path::PathBuf;
@@ -119,7 +119,7 @@ async fn signatures_json(registry: web::Data<RegistryTree>) -> HttpResponse {
 /// [`MAX_BODY`] answers 413 unread. Both are answered by [`submission_refused`], before this handler is called.
 #[expect(
     clippy::future_not_send,
-    reason = "actix runs each handler on its worker's own thread, and the request it takes is not Send",
+    reason = "actix runs each handler on its worker's own thread, and the request it takes is not Send"
 )]
 async fn register(
     request: HttpRequest,
@@ -148,7 +148,7 @@ async fn register(
 /// [`register`] gives, and one longer than [`MAX_BODY`] 413 unread.
 #[expect(
     clippy::future_not_send,
-    reason = "actix runs each handler on its worker's own thread, and the request it takes is not Send",
+    reason = "actix runs each handler on its worker's own thread, and the request it takes is not Send"
 )]
 async fn status(request: HttpRequest, report: web::Json<StatusReport>) -> HttpResponse {
     let report = report.into_inner();
@@ -168,7 +168,7 @@ async fn status(request: HttpRequest, report: web::Json<StatusReport>) -> HttpRe
 /// these in for its visitor.
 #[expect(
     clippy::future_not_send,
-    reason = "actix runs each handler on its worker's own thread, and the request it takes is not Send",
+    reason = "actix runs each handler on its worker's own thread, and the request it takes is not Send"
 )]
 async fn machine(request: HttpRequest) -> HttpResponse {
     let local = match request.peer_addr().map(|peer| is_own_address(peer.ip())) {
@@ -234,7 +234,7 @@ where
 /// takes.
 #[expect(
     clippy::wildcard_enum_match_arm,
-    reason = "JsonPayloadError is non_exhaustive; every error but the type and the length is a body it cannot read",
+    reason = "JsonPayloadError is non_exhaustive; every error but the type and the length is a body it cannot read"
 )]
 fn refusal_status(error: &JsonPayloadError) -> actix_web::HttpResponseBuilder {
     match error {
@@ -249,7 +249,7 @@ fn refusal_status(error: &JsonPayloadError) -> actix_web::HttpResponseBuilder {
 /// How `/register` answers a body it will not read or cannot read as a submission, in the JSON of every answer to one.
 #[expect(
     clippy::wildcard_enum_match_arm,
-    reason = "JsonPayloadError is non_exhaustive; every error but the type and the length is a body it cannot read",
+    reason = "JsonPayloadError is non_exhaustive; every error but the type and the length is a body it cannot read"
 )]
 fn submission_refused(error: JsonPayloadError, _request: &HttpRequest) -> actix_web::Error {
     let message = match &error {

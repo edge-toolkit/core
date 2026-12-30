@@ -5,7 +5,7 @@
 //! the object, so a call the two share reaches the WebGL 1 context's own method.
 #![expect(
     clippy::little_endian_bytes,
-    reason = "an 8-bit pixel holds the result lowest byte first, as the shader packs it",
+    reason = "an 8-bit pixel holds the result lowest byte first, as the shader packs it"
 )]
 
 use et_gpu_probe::{Batch, Glsl, INPUTS, TRIANGLE};

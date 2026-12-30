@@ -13,7 +13,7 @@ pub struct Cli {
 #[derive(Subcommand)]
 #[expect(
     clippy::exhaustive_enums,
-    reason = "the binary matches every subcommand, so adding one has to fail that match rather than fall through",
+    reason = "the binary matches every subcommand, so adding one has to fail that match rather than fall through"
 )]
 pub enum Command {
     /// Emit the generated artifacts for one target (default: all).
@@ -42,7 +42,7 @@ pub enum Command {
 #[derive(Clone, Copy, ValueEnum)]
 #[expect(
     clippy::exhaustive_enums,
-    reason = "the binary matches every target, so adding one has to fail that match rather than fall through",
+    reason = "the binary matches every target, so adding one has to fail that match rather than fall through"
 )]
 pub enum Target {
     /// Language-agnostic specs: AsyncAPI/OpenAPI YAML, WIT, KDL, schema JSON.

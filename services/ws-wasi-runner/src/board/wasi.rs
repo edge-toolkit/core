@@ -75,7 +75,7 @@ pub(super) type Ctx<'store, P, T> = StoreContextMut<'store, BoardHost<P, T>>;
 /// When the linker already holds one of them.
 #[expect(
     clippy::single_call_fn,
-    reason = "the WASI step of linking, apart from the runner world's",
+    reason = "the WASI step of linking, apart from the runner world's"
 )]
 pub(super) fn add_to_linker<P, T>(linker: &mut Linker<BoardHost<P, T>>) -> wasmtime::Result<()>
 where
@@ -164,9 +164,11 @@ where
     P: Platform + 'static,
     T: Transport + 'static,
 {
-    linker
-        .instance(&format!("wasi:io/error@{PREVIEW2}"))?
-        .resource("error", ResourceType::host::<IoError>(), |_, _| Ok(()))?;
+    linker.instance(&format!("wasi:io/error@{PREVIEW2}"))?.resource(
+        "error",
+        ResourceType::host::<IoError>(),
+        |_, _| Ok(()),
+    )?;
 
     let mut streams = linker.instance(&format!("wasi:io/streams@{PREVIEW2}"))?;
     streams.resource(

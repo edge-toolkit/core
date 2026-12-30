@@ -120,7 +120,7 @@ pub fn render(rest_json: &Path, raw_out: &Path) -> Result<String, Error> {
 
 #[expect(
     clippy::single_call_fn,
-    reason = "named helper; pairs with rewrite() as the two halves of render()",
+    reason = "named helper; pairs with rewrite() as the two halves of render()"
 )]
 fn run_openapi2zig(rest_json: &Path, raw_out: &Path) -> Result<(), Error> {
     // `parent()` is `None` only for a root/prefix/empty path -- never for a real output file (it yields
@@ -151,7 +151,7 @@ fn run_openapi2zig(rest_json: &Path, raw_out: &Path) -> Result<(), Error> {
 /// `extern fn js_rest_request` declaration. Everything else passes through verbatim.
 #[expect(
     clippy::single_call_fn,
-    reason = "named helper; pairs with run_openapi2zig() as the two halves of render()",
+    reason = "named helper; pairs with run_openapi2zig() as the two halves of render()"
 )]
 fn rewrite(source: &str) -> Result<String, Error> {
     let out = replace_fn_body(source, SHARED_REQUEST_FN, REQUEST_RAW_BODY)?;
@@ -160,10 +160,13 @@ fn rewrite(source: &str) -> Result<String, Error> {
     let out = reroute_inline_binary_ops(&out)?;
     let mut out = format_uri_parameters_as_text(&out)?;
     if out.contains("client.http.fetch") {
-        return Err(Error::ZigCodegen(concat!(
-            "openapi2zig output still contains a reachable `client.http.fetch` after rewriting ",
-            "- an operation shape changed; it would attempt real HTTP from wasm. Verify the codegen.",
-        ).into()));
+        return Err(Error::ZigCodegen(
+            concat!(
+                "openapi2zig output still contains a reachable `client.http.fetch` after rewriting ",
+                "- an operation shape changed; it would attempt real HTTP from wasm. Verify the codegen.",
+            )
+            .into(),
+        ));
     }
     out.push_str(JS_REST_REQUEST_EXTERN);
     // Strip openapi2zig's volatile header timestamp so the committed client stays byte-identical across regens.
@@ -203,7 +206,7 @@ fn replace_fn_body(source: &str, name: &str, body: &str) -> Result<String, Error
 /// Scoped to the container because method names repeat: every response type in the client has a `deinit` of its own.
 #[expect(
     clippy::single_call_fn,
-    reason = "named counterpart of replace_fn_body for methods; kept separate for the container lookup it adds",
+    reason = "named counterpart of replace_fn_body for methods; kept separate for the container lookup it adds"
 )]
 fn replace_method_body(source: &str, container: &str, name: &str, body: &str) -> Result<String, Error> {
     splice_fn_body(source, name, body, |root| {
@@ -236,7 +239,7 @@ where
     // construction (it tokenises a UTF-8 string and emits byte-aligned spans).
     #[expect(
         clippy::string_slice,
-        reason = "tree-sitter byte offsets are UTF-8 boundary-aligned; we round-trip the source by splicing those spans",
+        reason = "tree-sitter byte offsets are UTF-8 boundary-aligned; we round-trip the source by splicing those spans"
     )]
     {
         out.push_str(&source[..old_body.start_byte()]);
@@ -262,35 +265,33 @@ where
 /// fails loudly rather than silently emitting a real-HTTP path.
 #[expect(
     clippy::single_call_fn,
-    reason = "named helper called once by rewrite(); kept separate for the long comment + clear scope",
+    reason = "named helper called once by rewrite(); kept separate for the long comment + clear scope"
 )]
 fn reroute_inline_binary_ops(source: &str) -> Result<String, Error> {
     let block = Regex::new(INLINE_FETCH_BLOCK_PATTERN)?;
-    Ok(
-        block
-            .replace_all(source, |caps: &regex::Captures<'_>| {
-                format!(
-                    r#"requestBody;
+    Ok(block
+        .replace_all(source, |caps: &regex::Captures<'_>| {
+            format!(
+                r#"requestBody;
 
     return {SHARED_REQUEST_FN}(client, std.http.Method.{}, uri_buf.written(), payload, "{}");"#,
-                    &caps[2], &caps[1],
-                )
-            })
-            .into_owned(),
-    )
+                &caps[2], &caps[1],
+            )
+        })
+        .into_owned())
 }
 
 /// Return the top-level `const <wanted> = ...` declaration, `pub` or not.
 #[expect(
     clippy::single_call_fn,
-    reason = "distinct tree-sitter lookup step, kept beside find_fn so the two searches read alike",
+    reason = "distinct tree-sitter lookup step, kept beside find_fn so the two searches read alike"
 )]
 fn find_top_level_const<'tree>(root: Node<'tree>, source: &str, wanted: &str) -> Result<Node<'tree>, Error> {
     let prefix = format!("const {wanted} =");
     let mut cursor = root.walk();
     #[expect(
         clippy::string_slice,
-        reason = "tree-sitter byte spans are UTF-8 boundary-aligned by construction",
+        reason = "tree-sitter byte spans are UTF-8 boundary-aligned by construction"
     )]
     root.children(&mut cursor)
         .find(|child| {
@@ -306,7 +307,7 @@ fn find_fn<'tree>(node: Node<'tree>, source: &str, wanted: &str) -> Option<Node<
     // are always UTF-8 boundary-aligned for a UTF-8 input.
     #[expect(
         clippy::string_slice,
-        reason = "tree-sitter byte spans are UTF-8 boundary-aligned by construction",
+        reason = "tree-sitter byte spans are UTF-8 boundary-aligned by construction"
     )]
     if node.kind() == "function_declaration"
         && let Some(name) = node.child_by_field_name("name")

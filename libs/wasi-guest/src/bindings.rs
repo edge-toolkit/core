@@ -6,7 +6,7 @@
     clippy::exhaustive_structs,
     clippy::mem_forget,
     clippy::same_length_and_capacity,
-    reason = "wit-bindgen's generated code, which this crate does not control; the module holds nothing else",
+    reason = "wit-bindgen's generated code, which this crate does not control; the module holds nothing else"
 )]
 
 wit_bindgen::generate!({

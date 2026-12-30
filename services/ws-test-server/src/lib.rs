@@ -5,7 +5,7 @@
     clippy::panic,
     clippy::unwrap_used,
     clippy::wildcard_enum_match_arm,
-    reason = "in-process test ws-server + ws client helpers; setup/protocol failures should fail the test fast",
+    reason = "in-process test ws-server + ws client helpers; setup/protocol failures should fail the test fast"
 )]
 
 use std::net::{Ipv6Addr, SocketAddr, TcpListener};
@@ -310,7 +310,7 @@ fn spawn_hub(
 /// `https://github.com/edge-toolkit/core/actions/runs/49810680847/job/153466591678` (macos-latest).
 #[expect(
     clippy::single_call_fn,
-    reason = "names the stand-in deployment's modules apart from starting the hub",
+    reason = "names the stand-in deployment's modules apart from starting the hub"
 )]
 fn page_modules() -> ModulesConfig {
     static PAGE_MODULES: LazyLock<ModulesConfig> = LazyLock::new(|| {
@@ -328,7 +328,7 @@ fn page_modules() -> ModulesConfig {
 /// The [`TestServer`] for a hub serving on `addrs` under the page and websocket `schemes`.
 #[expect(
     clippy::single_call_fn,
-    reason = "turns a running hub's addresses into the URLs its callers connect to",
+    reason = "turns a running hub's addresses into the URLs its callers connect to"
 )]
 fn test_server(
     addrs: &[SocketAddr],
@@ -376,7 +376,7 @@ pub fn wait_for_connected_agents(ws_url: &str, count: usize, budget: Duration) -
 /// that exists to exclude it.
 #[expect(
     clippy::single_call_fn,
-    reason = "async body of wait_for_connected_agents; separate so the public helper stays sync",
+    reason = "async body of wait_for_connected_agents; separate so the public helper stays sync"
 )]
 async fn poll_roster(ws_url: &str, count: usize, budget: Duration) -> Vec<String> {
     let (mut socket, self_id) = connect_agent(ws_url).await;
@@ -420,7 +420,7 @@ async fn poll_roster(ws_url: &str, count: usize, budget: Duration) -> Vec<String
 /// Reduce one roster reply to the ids of the connected agents that are not the waiter.
 #[expect(
     clippy::single_call_fn,
-    reason = "distinct filtering step; kept out of the poll loop for readability",
+    reason = "distinct filtering step; kept out of the poll loop for readability"
 )]
 fn connected_peers(agents: Vec<AgentSummary>, self_id: &str) -> Vec<String> {
     agents
@@ -436,7 +436,10 @@ fn connected_peers(agents: Vec<AgentSummary>, self_id: &str) -> Vec<String> {
 /// client.
 pub async fn connect_agent(
     ws_url: &str,
-) -> (tokio_tungstenite::WebSocketStream<tokio_tungstenite::MaybeTlsStream<tokio::net::TcpStream>>, String) {
+) -> (
+    tokio_tungstenite::WebSocketStream<tokio_tungstenite::MaybeTlsStream<tokio::net::TcpStream>>,
+    String,
+) {
     connect_agent_as(ws_url, None).await
 }
 
@@ -447,7 +450,10 @@ pub async fn connect_agent(
 pub async fn connect_agent_as(
     ws_url: &str,
     requested_id: Option<&str>,
-) -> (tokio_tungstenite::WebSocketStream<tokio_tungstenite::MaybeTlsStream<tokio::net::TcpStream>>, String) {
+) -> (
+    tokio_tungstenite::WebSocketStream<tokio_tungstenite::MaybeTlsStream<tokio::net::TcpStream>>,
+    String,
+) {
     let (mut stream, _) = connect_async(ws_url).await.unwrap();
     let agent_id = requested_id.map(str::to_string);
     let connect_msg = serde_json::to_string(&ClientMessage::Connect { agent_id }).unwrap();
@@ -459,7 +465,8 @@ pub async fn connect_agent_as(
     while let Ok(Some(Ok(msg))) = tokio::time::timeout(
         deadline.saturating_duration_since(tokio::time::Instant::now()),
         stream.next(),
-    ).await
+    )
+    .await
     {
         if let Message::Text(text) = &msg
             && let Ok(ServerMessage::ConnectAck { agent_id, .. }) = serde_json::from_str::<ServerMessage>(text)

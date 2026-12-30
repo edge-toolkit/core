@@ -42,7 +42,7 @@ fn registry_with_agent() -> WsAgentRegistry {
 
 #[expect(
     clippy::future_not_send,
-    reason = "actix-web test services are Rc-backed and !Send; runs on actix's single-threaded test rt",
+    reason = "actix-web test services are Rc-backed and !Send; runs on actix's single-threaded test rt"
 )]
 async fn app(
     registry: WsAgentRegistry,
@@ -52,13 +52,14 @@ async fn app(
         App::new()
             .app_data(web::Data::new(registry))
             .configure(|cfg| configure(cfg, &config)),
-    ).await
+    )
+    .await
 }
 
 /// Assert [`AGENT_IP`] is on `registry`'s blocklist and `app` refuses its upgrade, while it accepts [`OTHER_IP`]'s.
 #[expect(
     clippy::future_not_send,
-    reason = "actix-web test services are Rc-backed and !Send; runs on actix's single-threaded test rt",
+    reason = "actix-web test services are Rc-backed and !Send; runs on actix's single-threaded test rt"
 )]
 async fn assert_only_the_agents_address_is_refused(
     registry: &WsAgentRegistry,

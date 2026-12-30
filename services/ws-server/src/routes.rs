@@ -10,7 +10,7 @@
     expect(
         clippy::exhaustive_structs,
         reason = "utoipa emits a sibling pub struct without #[non_exhaustive]; only file scope can silence the lint",
-    ),
+    )
 )]
 
 use actix_web::HttpResponse;

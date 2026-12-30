@@ -1,6 +1,6 @@
 #![expect(
     clippy::print_stdout,
-    reason = "CLI tool: the model description on stdout is its whole output",
+    reason = "CLI tool: the model description on stdout is its whole output"
 )]
 
 use clap::Parser as _;

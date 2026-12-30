@@ -6,7 +6,7 @@
 //! rounding and so name the code they came from.
 #![expect(
     clippy::single_call_fn,
-    reason = "each step of drawing a probe is a named function of its own",
+    reason = "each step of drawing a probe is a named function of its own"
 )]
 
 use et_gpu_probe::{
@@ -75,7 +75,7 @@ fn clear(context: &Context, probe: &Clear) -> Result<u32, WebGl2Error> {
     #[expect(
         clippy::as_conversions,
         clippy::cast_possible_truncation,
-        reason = "clearBufferfv takes f32 values, and std has no other conversion from f64",
+        reason = "clearBufferfv takes f32 values, and std has no other conversion from f64"
     )]
     let value = probe.value as f32;
     context.clear_bufferfv_with_f32_array(Context::COLOR, 0, &[value, 0.0, 0.0, 1.0]);
@@ -254,7 +254,7 @@ fn read_red(context: &Context, format: Format) -> Result<u32, WebGl2Error> {
             read(context, 1, Context::UNSIGNED_INT_2_10_10_10_REV, &word)?;
             #[expect(
                 clippy::little_endian_bytes,
-                reason = "Format::red reads a texel lowest bits first, as WebGPU lays it out and this word packs it",
+                reason = "Format::red reads a texel lowest bits first, as WebGPU lays it out and this word packs it"
             )]
             let texel = word.get_index(0).to_le_bytes();
             Ok(format.red(texel))

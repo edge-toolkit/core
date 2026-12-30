@@ -9,14 +9,14 @@
 //! its signature records like any other refusal.
 #![expect(
     clippy::single_call_fn,
-    reason = "each step of opening the device, running a probe set and reading the device is a named function",
+    reason = "each step of opening the device, running a probe set and reading the device is a named function"
 )]
 #![cfg_attr(
     target_arch = "wasm32",
     expect(
         clippy::future_not_send,
         reason = "a page's WebGPU objects are JavaScript's, which stay on the one thread a page has",
-    ),
+    )
 )]
 
 use std::sync::Arc;
@@ -55,7 +55,7 @@ pub(crate) const SUBMISSION_TIMEOUT: Duration = Duration::from_secs(10);
 /// How many bytes the storage buffer every probe shader reads [`INPUTS`] from holds.
 #[expect(
     clippy::as_conversions,
-    reason = "a few dozen bytes fit any u64, and a const has no fallible conversion from usize",
+    reason = "a few dozen bytes fit any u64, and a const has no fallible conversion from usize"
 )]
 const INPUT_BYTES: u64 = size_of_val(&INPUTS) as u64;
 
@@ -68,7 +68,7 @@ const SIGNATURE_BYTES: u64 = SET_WORDS * OUTPUT_BYTES;
 /// How many words a combined shader writes: one a probe.
 #[expect(
     clippy::as_conversions,
-    reason = "a few dozen probes fit any u64, and a const has no fallible conversion from usize",
+    reason = "a few dozen probes fit any u64, and a const has no fallible conversion from usize"
 )]
 const SET_WORDS: u64 = PROBE_COUNT as u64;
 
@@ -813,7 +813,7 @@ impl Gpu {
     /// A pass the device refused answers with the refusal.
     #[expect(
         clippy::little_endian_bytes,
-        reason = "WebGPU lays a texel out in little-endian order on every platform",
+        reason = "WebGPU lays a texel out in little-endian order on every platform"
     )]
     async fn pass_answers(&self, passes: &[Result<Pass, wgpu::Error>]) -> Result<Vec<Answer>, NativeError> {
         let slots = u64::try_from(passes.len()).unwrap_or(u64::MAX);
@@ -834,25 +834,23 @@ impl Gpu {
         }
         let held = self.submit_and_read(encoder, &readback).await?;
         let slot_bytes = usize::try_from(SLOT_BYTES).unwrap_or(usize::MAX);
-        Ok(
-            passes
-                .iter()
-                .zip(held.chunks(slot_bytes))
-                .map(|(pass, bytes)| {
-                    let word = bytes.first_chunk::<4>().copied().unwrap_or_default();
-                    pass.as_ref().map_or_else(
-                        |refusal| Answer::Refused(refusal.to_string()),
-                        |pass| {
-                            Answer::Bits(match pass.read {
-                                Read::Red(format) => format.red(word),
-                                Read::Word => u32::from_le_bytes(word),
-                                Read::Coverage => coverage(bytes),
-                            })
-                        },
-                    )
-                })
-                .collect(),
-        )
+        Ok(passes
+            .iter()
+            .zip(held.chunks(slot_bytes))
+            .map(|(pass, bytes)| {
+                let word = bytes.first_chunk::<4>().copied().unwrap_or_default();
+                pass.as_ref().map_or_else(
+                    |refusal| Answer::Refused(refusal.to_string()),
+                    |pass| {
+                        Answer::Bits(match pass.read {
+                            Read::Red(format) => format.red(word),
+                            Read::Word => u32::from_le_bytes(word),
+                            Read::Coverage => coverage(bytes),
+                        })
+                    },
+                )
+            })
+            .collect())
     }
 
     /// What this GPU answers to `stages`, all of them run in one submission.
@@ -862,7 +860,7 @@ impl Gpu {
     /// answers each of its probes with the refusal.
     #[expect(
         clippy::host_endian_bytes,
-        reason = "a GPU buffer holds its values in the machine's own byte order",
+        reason = "a GPU buffer holds its values in the machine's own byte order"
     )]
     async fn answers(&self, stages: &[(&Probe, u64)], inputs: &[f32; 8]) -> Result<Vec<Answer>, NativeError> {
         let input = self.buffer(INPUT_BYTES, wgpu::BufferUsages::STORAGE | wgpu::BufferUsages::COPY_DST);

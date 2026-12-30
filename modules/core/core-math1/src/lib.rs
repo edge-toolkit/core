@@ -28,16 +28,17 @@ const POINTER_WAIT_MS: u32 = 100;
 /// Wait for the input pointer, fit the model to the input it names, and store the model in this agent's bucket.
 #[expect(
     clippy::single_call_fn,
-    reason = "the guest's work, which `export!` makes its run; named apart from the export it is wrapped in",
+    reason = "the guest's work, which `export!` makes its run; named apart from the export it is wrapped in"
 )]
 fn twin(guest: &mut Guest<Host>) -> Result<(), GuestError> {
     let agent_id = guest.start()?;
     guest.info("waiting for the math1-input pointer broadcast");
     let pointer = wait_for_pointer(guest)?;
 
-    guest.info(
-        &format!("reading input from bucket={} key={}", pointer.bucket, pointer.filename,),
-    );
+    guest.info(&format!(
+        "reading input from bucket={} key={}",
+        pointer.bucket, pointer.filename,
+    ));
     let input_bytes = guest
         .get(&pointer.bucket, &pointer.filename)?
         .ok_or_else(|| GuestError::Runtime(format!("input {} not found", pointer.filename)))?;
@@ -65,7 +66,7 @@ fn twin(guest: &mut Guest<Host>) -> Result<(), GuestError> {
 /// The trigger re-broadcasts the pointer until the output lands, so each window only has to catch one of them.
 #[expect(
     clippy::single_call_fn,
-    reason = "the inbox-draining step of twin, named for what it waits on",
+    reason = "the inbox-draining step of twin, named for what it waits on"
 )]
 fn wait_for_pointer(guest: &mut Guest<Host>) -> Result<InputPointer, GuestError> {
     for _ in 0..POINTER_WAITS {

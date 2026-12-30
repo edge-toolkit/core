@@ -3,8 +3,8 @@
 #![cfg(test)]
 
 use et_gpu_probe::{
-    Answer, Backend, Browser, GpuVendor, HOST, Named, OS, RowError, Sighting, Signature, WEBGPU, Window, every_sighting,
-    reference,
+    Answer, Backend, Browser, GpuVendor, HOST, Named, OS, RowError, Sighting, Signature, WEBGPU, Window,
+    every_sighting, reference,
 };
 use pretty_assertions::assert_eq;
 use serde_json::{Value, json};

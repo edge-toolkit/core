@@ -89,9 +89,10 @@ pub(crate) fn validate_schedule(agent: &str, schedule: &Schedule) -> Result<(), 
     let cron = schedule.cron.trim();
     if cron.starts_with('@') {
         if !MACROS.contains(&cron) {
-            return Err(invalid(
-                format!("the only shorthands accepted are {}", MACROS.join(", "),),
-            ));
+            return Err(invalid(format!(
+                "the only shorthands accepted are {}",
+                MACROS.join(", "),
+            )));
         }
     } else {
         let fields: Vec<&str> = cron.split_whitespace().collect();

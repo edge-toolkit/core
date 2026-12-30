@@ -31,7 +31,8 @@ fn module(root: &Path, name: &str, main: &str, component: &[u8]) -> PathBuf {
     fs::write(
         dir.join("package.json"),
         format!(r#"{{"name": "{name}", "main": "{main}"}}"#),
-    ).unwrap();
+    )
+    .unwrap();
     fs::write(dir.join(main), component).unwrap();
     dir
 }
@@ -89,13 +90,15 @@ fn a_runner_s_module_is_compiled_for_the_board_and_built_in() {
         TARGET,
         ROOMY,
         out_dir.path(),
-    ).unwrap();
+    )
+    .unwrap();
     let compiled = out_dir.path().join("guest-0.cwasm");
     assert!(compiled.is_file());
     assert!(generated.source.contains("[(&str, &[u8]); 1]"));
-    assert!(generated.source.contains(
-        &format!("(\"data1\", include_bytes!({:?})),", compiled.display().to_string(),),
-    ));
+    assert!(generated.source.contains(&format!(
+        "(\"data1\", include_bytes!({:?})),",
+        compiled.display().to_string(),
+    ),));
     assert_eq!(generated.files, [data1.join("pkg/et_ws_wasi_data1.wasm")]);
 }
 
@@ -158,13 +161,15 @@ fn a_runner_s_core_module_is_built_in_as_its_package_holds_it() {
         TARGET,
         ROOMY,
         out_dir.path(),
-    ).unwrap();
+    )
+    .unwrap();
     // Joined a segment at a time, as the build joins it, so on Windows the expected literal has a backslash there too.
     let module = core_math1.join("pkg").join("et_ws_core_math1.wasm");
     assert!(!out_dir.path().join("guest-0.cwasm").exists());
-    assert!(generated.source.contains(
-        &format!("(\"twin\", include_bytes!({:?})),", module.display().to_string(),),
-    ));
+    assert!(generated.source.contains(&format!(
+        "(\"twin\", include_bytes!({:?})),",
+        module.display().to_string(),
+    ),));
     assert_eq!(generated.files, [module]);
 }
 
@@ -247,7 +252,8 @@ fn a_runner_s_main_outside_its_package_is_refused() {
     fs::write(
         dir.join("package.json"),
         r#"{"name": "guest", "main": "/elsewhere.wasm"}"#,
-    ).unwrap();
+    )
+    .unwrap();
     let out_dir = tempdir().unwrap();
     let refused = one_guest(&dir.display().to_string(), ROOMY, out_dir.path()).unwrap_err();
     assert!(matches!(refused, ModulesError::OutsidePackage { entry, .. } if entry == "/elsewhere.wasm"));

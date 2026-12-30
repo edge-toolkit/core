@@ -2,7 +2,7 @@
     clippy::float_arithmetic,
     clippy::future_not_send,
     clippy::single_call_fn,
-    reason = "browser WASM module: JsFuture is !Send; GPU benchmark uses float math; pipeline helpers are single-use",
+    reason = "browser WASM module: JsFuture is !Send; GPU benchmark uses float math; pipeline helpers are single-use"
 )]
 
 use et_web::{JsCastExt as _, JsFunctionExt as _, JsPromiseExt as _, describe_js_error, websocket_url};
@@ -71,7 +71,7 @@ impl GraphicsSupport {
     #[wasm_bindgen(js_name = detect)]
     #[expect(
         clippy::similar_names,
-        reason = "webgl and webgl2 are WebGL spec spellings; they must match the struct fields and JS names",
+        reason = "webgl and webgl2 are WebGL spec spellings; they must match the struct fields and JS names"
     )]
     pub fn detect() -> Result<Self, JsValue> {
         let window = web_sys::window().ok_or_else(|| JsValue::from_str("No window available"))?;
@@ -99,7 +99,7 @@ impl GraphicsSupport {
     #[wasm_bindgen(js_name = webglSupported)]
     #[expect(
         clippy::missing_const_for_fn,
-        reason = "wasm_bindgen rejects const fns; methods cannot be marked const",
+        reason = "wasm_bindgen rejects const fns; methods cannot be marked const"
     )]
     pub fn webgl_supported(&self) -> bool {
         self.webgl_supported
@@ -109,7 +109,7 @@ impl GraphicsSupport {
     #[wasm_bindgen(js_name = webgl2Supported)]
     #[expect(
         clippy::missing_const_for_fn,
-        reason = "wasm_bindgen rejects const fns; methods cannot be marked const",
+        reason = "wasm_bindgen rejects const fns; methods cannot be marked const"
     )]
     pub fn webgl2_supported(&self) -> bool {
         self.webgl2_supported
@@ -119,7 +119,7 @@ impl GraphicsSupport {
     #[wasm_bindgen(js_name = webgpuSupported)]
     #[expect(
         clippy::missing_const_for_fn,
-        reason = "wasm_bindgen rejects const fns; methods cannot be marked const",
+        reason = "wasm_bindgen rejects const fns; methods cannot be marked const"
     )]
     pub fn webgpu_supported(&self) -> bool {
         self.webgpu_supported
@@ -129,7 +129,7 @@ impl GraphicsSupport {
     #[wasm_bindgen(js_name = webnnSupported)]
     #[expect(
         clippy::missing_const_for_fn,
-        reason = "wasm_bindgen rejects const fns; methods cannot be marked const",
+        reason = "wasm_bindgen rejects const fns; methods cannot be marked const"
     )]
     pub fn webnn_supported(&self) -> bool {
         self.webnn_supported
@@ -147,7 +147,7 @@ impl WebGpuProbeResult {
     #[wasm_bindgen(js_name = test)]
     #[expect(
         clippy::cognitive_complexity,
-        reason = "one probe per graphics API, each logging what it found",
+        reason = "one probe per graphics API, each logging what it found"
     )]
     pub async fn test() -> Result<Self, JsValue> {
         let window = web_sys::window().ok_or_else(|| JsValue::from_str("No window available"))?;
@@ -194,7 +194,7 @@ impl WebGpuProbeResult {
     #[wasm_bindgen(js_name = adapterFound)]
     #[expect(
         clippy::missing_const_for_fn,
-        reason = "wasm_bindgen rejects const fns; methods cannot be marked const",
+        reason = "wasm_bindgen rejects const fns; methods cannot be marked const"
     )]
     pub fn adapter_found(&self) -> bool {
         self.adapter_found
@@ -204,7 +204,7 @@ impl WebGpuProbeResult {
     #[wasm_bindgen(js_name = deviceCreated)]
     #[expect(
         clippy::missing_const_for_fn,
-        reason = "wasm_bindgen rejects const fns; methods cannot be marked const",
+        reason = "wasm_bindgen rejects const fns; methods cannot be marked const"
     )]
     pub fn device_created(&self) -> bool {
         self.device_created
@@ -276,7 +276,7 @@ async fn probe_sets() -> serde_json::Value {
 /// description and the versions the API gives. A set that does not answer is given as a problem beside the others.
 #[expect(
     clippy::single_call_fn,
-    reason = "measures one adapter, apart from the loop asking for each",
+    reason = "measures one adapter, apart from the loop asking for each"
 )]
 async fn adapter_sets(gpu: &et_gpu_probe::native::Gpu, power: &str) -> serde_json::Value {
     let info = gpu.info();
@@ -336,7 +336,7 @@ thread_local! {
 /// The answer is `null` or `undefined` where the browser has no WebGPU, no adapter, or no device to give.
 #[expect(
     clippy::single_call_fn,
-    reason = "the request itself, kept apart from how a failed one is logged",
+    reason = "the request itself, kept apart from how a failed one is logged"
 )]
 async fn request_gpu_device(window: &web_sys::Window) -> Result<JsValue, JsValue> {
     if let Some(device) = GPU_DEVICE.with_borrow(Clone::clone) {
@@ -532,7 +532,8 @@ async fn run_gpu_compute_inner(device: &JsValue, window: &web_sys::Window) -> Re
         &buffers.output,
         &buffers.readback,
         MATRIX_BYTES,
-    ).await?;
+    )
+    .await?;
     let finished = performance_now(&performance)?;
 
     let result_c00 = js_sys::Float32Array::new(&mapped).get_index(0);
@@ -612,7 +613,7 @@ impl GpuComputeResult {
     #[wasm_bindgen(js_name = success)]
     #[expect(
         clippy::missing_const_for_fn,
-        reason = "wasm_bindgen rejects const fns; methods cannot be marked const",
+        reason = "wasm_bindgen rejects const fns; methods cannot be marked const"
     )]
     pub fn success(&self) -> bool {
         self.success
@@ -622,7 +623,7 @@ impl GpuComputeResult {
     #[wasm_bindgen(js_name = elapsedMs)]
     #[expect(
         clippy::missing_const_for_fn,
-        reason = "wasm_bindgen rejects const fns; methods cannot be marked const",
+        reason = "wasm_bindgen rejects const fns; methods cannot be marked const"
     )]
     pub fn elapsed_ms(&self) -> f64 {
         self.elapsed_ms
@@ -633,7 +634,7 @@ impl GpuComputeResult {
     #[wasm_bindgen(js_name = resultC00)]
     #[expect(
         clippy::missing_const_for_fn,
-        reason = "wasm_bindgen rejects const fns; methods cannot be marked const",
+        reason = "wasm_bindgen rejects const fns; methods cannot be marked const"
     )]
     pub fn result_c00(&self) -> f32 {
         self.result_c00
@@ -887,9 +888,10 @@ fn log_numeric(interface: &str, probe: &GpuNumericProbe) {
         probe.signature.completed(),
         probe.signature.deviations(),
     ));
-    log(
-        &format!("{interface} numeric probe: traits: {}", probe.signature.traits(),),
-    );
+    log(&format!(
+        "{interface} numeric probe: traits: {}",
+        probe.signature.traits(),
+    ));
     log(&format!(
         "{interface} numeric probe: fingerprint={}",
         probe.signature.fingerprint(),
@@ -1118,7 +1120,7 @@ pub fn init() {
 #[wasm_bindgen]
 #[expect(
     clippy::missing_const_for_fn,
-    reason = "wasm_bindgen rejects const fns; cannot be marked const",
+    reason = "wasm_bindgen rejects const fns; cannot be marked const"
 )]
 pub fn is_running() -> bool {
     false
@@ -1126,7 +1128,7 @@ pub fn is_running() -> bool {
 
 #[expect(
     clippy::too_many_lines,
-    reason = "linear scenario script: detect graphics support, probe WebGPU, run compute, emit JSON event",
+    reason = "linear scenario script: detect graphics support, probe WebGPU, run compute, emit JSON event"
 )]
 #[wasm_bindgen]
 pub async fn run() -> Result<(), JsValue> {
@@ -1273,7 +1275,8 @@ pub async fn run() -> Result<(), JsValue> {
 
         client.disconnect();
         Ok(())
-    }.await;
+    }
+    .await;
 
     if let Err(error) = &outcome {
         let message = describe_js_error(error);
@@ -1318,7 +1321,7 @@ enum FillRequest {
 /// each buffer with non-compressible data rather than zeros. A query that does not name `memory-fill` asks for none.
 #[expect(
     clippy::single_call_fn,
-    reason = "reads the page's query apart from the run that acts on it",
+    reason = "reads the page's query apart from the run that acts on it"
 )]
 fn fill_request(window: &web_sys::Window) -> Result<FillRequest, JsValue> {
     let query = web_sys::UrlSearchParams::new_with_str(&window.location().search()?)?;
@@ -1344,7 +1347,7 @@ fn fill_request(window: &web_sys::Window) -> Result<FillRequest, JsValue> {
 /// WebGPU call it refused, or the error that ended the fill, beside the mebibytes and buffers reached by then.
 #[expect(
     clippy::single_call_fn,
-    reason = "the fill a query asks for, apart from the run that reads the query",
+    reason = "the fill a query asks for, apart from the run that reads the query"
 )]
 async fn memory_fill(cap: u64, dirty: bool) -> serde_json::Value {
     let options = wgpu::RequestAdapterOptions {
@@ -1397,7 +1400,7 @@ async fn memory_fill(cap: u64, dirty: bool) -> serde_json::Value {
 /// wrapping `GPUDevice.prototype.popErrorScope` before any device is opened, as the probe page tees `requestDevice`.
 #[expect(
     clippy::single_call_fn,
-    reason = "installs the tee apart from the fill that reads it",
+    reason = "installs the tee apart from the fill that reads it"
 )]
 fn tee_error_scopes() -> Result<(), JsValue> {
     let tee = js_sys::Function::new_no_args(concat!(

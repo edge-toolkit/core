@@ -44,7 +44,7 @@ pub async fn run_module(
     expect(
         unused_variables,
         reason = "lidar gates the serial ports, linked only under the feature",
-    ),
+    )
 )]
 #[instrument(name = "run_module", skip_all, fields(module = module_name))]
 pub async fn run_module_with_stdio(
@@ -78,7 +78,7 @@ pub async fn run_module_with_stdio(
     let mut config = Config::new();
     #[expect(
         unused_results,
-        reason = "wasmtime::Config::wasm_component_model returns &mut Self for builder chaining; mutation is the intent",
+        reason = "wasmtime::Config::wasm_component_model returns &mut Self for builder chaining; mutation is the intent"
     )]
     {
         config.wasm_component_model(true);
@@ -108,7 +108,7 @@ pub async fn run_module_with_stdio(
 
     #[cfg_attr(
         not(feature = "lidar"),
-        expect(unused_mut, reason = "only the lidar feature lends it ports"),
+        expect(unused_mut, reason = "only the lidar feature lends it ports")
     )]
     let mut host_state = HostState::with_stdio(&http_base, hub.clone(), coverage, stdio);
     #[cfg(feature = "lidar")]

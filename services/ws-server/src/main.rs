@@ -2,7 +2,7 @@
     clippy::print_stderr,
     clippy::unwrap_used,
     clippy::use_debug,
-    reason = "server entry point: bootstrap crashes are intentional; eprintln! + Debug env dump precede tracing setup",
+    reason = "server entry point: bootstrap crashes are intentional; eprintln! + Debug env dump precede tracing setup"
 )]
 
 use actix_web::middleware::{DefaultHeaders, Logger};
@@ -62,7 +62,8 @@ async fn main() -> Result<(), Box<dyn std::error::Error + Send + Sync>> {
                 "TLS certificate {} or key {} is missing; this build cannot generate one",
                 cert_filename.display(),
                 key_filename.display(),
-            ).into());
+            )
+            .into());
         };
         tls::build_tls_server_config(cert_der, key_der)
     };
@@ -161,7 +162,7 @@ async fn main() -> Result<(), Box<dyn std::error::Error + Send + Sync>> {
 
 #[expect(
     clippy::single_call_fn,
-    reason = "the console fallback is reached from the `otlp` and non-`otlp` builds alike; one body serves both",
+    reason = "the console fallback is reached from the `otlp` and non-`otlp` builds alike; one body serves both"
 )]
 fn init_console_tracing() {
     tracing_subscriber::registry()

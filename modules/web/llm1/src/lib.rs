@@ -12,7 +12,7 @@
     clippy::future_not_send,
     clippy::single_call_fn,
     unused_results,
-    reason = "browser WASM module: JsFuture is !Send; module-local helpers are single-use; Reflect::set returns bool",
+    reason = "browser WASM module: JsFuture is !Send; module-local helpers are single-use; Reflect::set returns bool"
 )]
 
 use std::cell::{Cell, RefCell};
@@ -152,7 +152,8 @@ async fn chat_session(client: &WsClient, stop_requested: &Rc<Cell<bool>>) -> Res
         },
         &prompts,
         stop_requested,
-    ).await;
+    )
+    .await;
 
     listeners.detach();
     outcome
@@ -180,7 +181,7 @@ struct ChatContext<'session> {
 /// Poll the prompt queue, answering each prompt in turn, until stopped or the runtime cap is reached.
 #[expect(
     clippy::too_many_lines,
-    reason = "one prompt loop: dequeue, generate, stream tokens, report, repeat",
+    reason = "one prompt loop: dequeue, generate, stream tokens, report, repeat"
 )]
 async fn serve_prompts(
     context: &ChatContext<'_>,
@@ -223,7 +224,7 @@ async fn serve_prompts(
         };
         #[expect(
             clippy::float_arithmetic,
-            reason = "Date::now() is an f64 millisecond timestamp; the reply time is the difference of two",
+            reason = "Date::now() is an f64 millisecond timestamp; the reply time is the difference of two"
         )]
         let elapsed_ms = js_sys::Date::now() - started_ms;
 

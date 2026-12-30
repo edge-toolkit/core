@@ -14,7 +14,7 @@
 #![expect(
     clippy::future_not_send,
     clippy::single_call_fn,
-    reason = "#[wasm_bindgen_test] calls each test once from its generated wrapper; browser futures are !Send",
+    reason = "#[wasm_bindgen_test] calls each test once from its generated wrapper; browser futures are !Send"
 )]
 
 use std::cell::RefCell;
@@ -195,7 +195,8 @@ fn textarea_helpers_set_and_append() {
         appendable.as_ref(),
         &JsValue::from_str("value"),
         &JsValue::from_str("Workflow module loading..."),
-    ).unwrap();
+    )
+    .unwrap();
     append_to_textarea("ta-append", "fresh").unwrap();
     let replaced = Reflect::get(appendable.as_ref(), &JsValue::from_str("value"))
         .unwrap()

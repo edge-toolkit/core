@@ -41,9 +41,10 @@ fn the_list_gives_each_windows_plugin_and_its_directory() {
         windows_plugins(r#"{"plugins":{"windows":[{"name":"a"}]}}"#, Path::new("list")),
         Err(Error::PluginList(_)),
     ));
-    assert!(
-        matches!(windows_plugins("not json", Path::new("list")), Err(Error::Json(_)),)
-    );
+    assert!(matches!(
+        windows_plugins("not json", Path::new("list")),
+        Err(Error::Json(_)),
+    ));
 }
 
 #[test]
@@ -96,7 +97,8 @@ fn the_launcher_links_the_plugins_again_and_reruns_a_command_that_removed_them()
     fs_err::write(
         &script,
         "file(APPEND \"${RUNS}\" \"run\\n\")\nfile(REMOVE_RECURSE \"${LINKS}\")\nmessage(FATAL_ERROR \"missing\")\n",
-    ).unwrap();
+    )
+    .unwrap();
     let mut runs_arg = OsString::from("-DRUNS=");
     runs_arg.push(&runs);
     let mut links_arg = OsString::from("-DLINKS=");

@@ -15,7 +15,7 @@
 #![cfg(unix)]
 #![expect(
     clippy::deref_by_slicing,
-    reason = "test code: slice-deref in fixture assertions is intentional",
+    reason = "test code: slice-deref in fixture assertions is intentional"
 )]
 
 use std::os::unix::fs::symlink;
@@ -51,7 +51,8 @@ fn mise_layout_fixture() -> (TempDir, TempDir, ModulesConfig) {
     fs::write(
         pkg_inner.join("package.json"),
         r#"{"name":"onnxruntime-web","version":"1.27.0"}"#,
-    ).unwrap();
+    )
+    .unwrap();
     fs::write(pkg_inner.join("dist/ort.min.js"), ORT_BUNDLE).unwrap();
 
     // Also drop an et-ws-server-static stub -- `configure` panics if the
@@ -62,7 +63,8 @@ fn mise_layout_fixture() -> (TempDir, TempDir, ModulesConfig) {
     fs::write(
         static_inner.join("package.json"),
         r#"{"name":"et-ws-server-static","version":"0.0.0"}"#,
-    ).unwrap();
+    )
+    .unwrap();
     fs::write(static_inner.join("index.html"), b"<!doctype html>").unwrap();
 
     // Hop 2: `.mise/<pkg>@<version>` -> the store entry.
@@ -73,11 +75,13 @@ fn mise_layout_fixture() -> (TempDir, TempDir, ModulesConfig) {
     symlink(
         PathBuf::from(".mise/onnxruntime-web@1.27.0/node_modules/onnxruntime-web"),
         scan.path().join("onnxruntime-web"),
-    ).unwrap();
+    )
+    .unwrap();
     symlink(
         PathBuf::from(".mise/et-ws-server-static@0.0.0/node_modules/et-ws-server-static"),
         scan.path().join("et-ws-server-static"),
-    ).unwrap();
+    )
+    .unwrap();
 
     let config = ModulesConfig::new(vec![scan.path().to_path_buf()], "et-ws-server-static".to_string());
     (store, scan, config)
@@ -115,7 +119,8 @@ async fn lists_symlinked_module_in_modules_api() {
             .app_data(web::Data::new(AgentRegistry::<()>::default()))
             .app_data(web::Data::new(config.clone()))
             .configure(|cfg| configure(cfg, &config)),
-    ).await;
+    )
+    .await;
 
     let req = actix_test::TestRequest::get().uri("/modules/").to_request();
     let names: Vec<String> = actix_test::call_and_read_body_json(&app, req).await;
@@ -134,7 +139,8 @@ async fn serves_file_under_symlinked_module() {
             .app_data(web::Data::new(AgentRegistry::<()>::default()))
             .app_data(web::Data::new(config.clone()))
             .configure(|cfg| configure(cfg, &config)),
-    ).await;
+    )
+    .await;
 
     let req = actix_test::TestRequest::get()
         .uri("/modules/onnxruntime-web/dist/ort.min.js")
@@ -159,7 +165,8 @@ async fn returns_404_for_missing_file_under_symlinked_module() {
             .app_data(web::Data::new(AgentRegistry::<()>::default()))
             .app_data(web::Data::new(config.clone()))
             .configure(|cfg| configure(cfg, &config)),
-    ).await;
+    )
+    .await;
 
     let req = actix_test::TestRequest::get()
         .uri("/modules/onnxruntime-web/dist/does-not-exist.js")

@@ -14,7 +14,7 @@
     clippy::arithmetic_side_effects,
     clippy::float_arithmetic,
     clippy::single_call_fn,
-    reason = "integration test: poll math, float tolerance check, step helpers",
+    reason = "integration test: poll math, float tolerance check, step helpers"
 )]
 
 use std::error::Error;
@@ -86,10 +86,7 @@ enum Exchange {
     /// Broadcast text; parse the reply as JSON and run the checker.
     TextJson(&'static str, fn(&serde_json::Value) -> Result<(), Box<dyn Error>>),
     /// Send `key` while nothing is stored, then `key\0value`, then `key`; expect an empty reply, then `value`.
-    StoragePutGet {
-        key: &'static str,
-        value: &'static [u8],
-    },
+    StoragePutGet { key: &'static str, value: &'static [u8] },
     /// Send `key`, which the hub's storage refuses; expect the reply to be the error the module was raised.
     StorageGetRefused(&'static str),
     /// Send `[count]`; expect exactly `count` one-byte frames `0..count`.
@@ -322,7 +319,8 @@ fn fails_to_start_when_refused() -> Result<(), Box<dyn Error>> {
         return Err(format!(
             "a refused first connect should fail; got {:?} and stderr: {stderr}",
             output.status,
-        ).into());
+        )
+        .into());
     }
     Ok(())
 }
@@ -389,7 +387,7 @@ async fn exchange_text_contains(control: &mut ControlSocket, send: &str, extra: 
 /// Broadcast `payload`, parse the reply as JSON, and hand it to `check`.
 #[expect(
     clippy::single_call_fn,
-    reason = "one Exchange variant's protocol; kept separate so run_exchange stays a dispatcher",
+    reason = "one Exchange variant's protocol; kept separate so run_exchange stays a dispatcher"
 )]
 async fn exchange_text_json(
     control: &mut ControlSocket,
@@ -410,7 +408,7 @@ async fn exchange_text_json(
 /// The first read must come back empty: a key nothing has stored is an empty frame, not a missing reply.
 #[expect(
     clippy::single_call_fn,
-    reason = "one Exchange variant's protocol; kept separate so run_exchange stays a dispatcher",
+    reason = "one Exchange variant's protocol; kept separate so run_exchange stays a dispatcher"
 )]
 async fn exchange_storage_put_get(control: &mut ControlSocket, key: &str, value: &[u8]) -> Result<(), Box<dyn Error>> {
     control
@@ -442,7 +440,7 @@ async fn exchange_storage_put_get(control: &mut ControlSocket, key: &str, value:
 /// An empty reply would be a refused name read back as a missing one, which hides why a later write of it fails.
 #[expect(
     clippy::single_call_fn,
-    reason = "one Exchange variant's protocol; kept separate so run_exchange stays a dispatcher",
+    reason = "one Exchange variant's protocol; kept separate so run_exchange stays a dispatcher"
 )]
 async fn exchange_storage_get_refused(control: &mut ControlSocket, key: &str) -> Result<(), Box<dyn Error>> {
     control
@@ -458,7 +456,7 @@ async fn exchange_storage_get_refused(control: &mut ControlSocket, key: &str) ->
 /// Send `[count]` and require exactly `count` one-byte frames numbered `0..count`.
 #[expect(
     clippy::single_call_fn,
-    reason = "one Exchange variant's protocol; kept separate so run_exchange stays a dispatcher",
+    reason = "one Exchange variant's protocol; kept separate so run_exchange stays a dispatcher"
 )]
 async fn exchange_fanout(control: &mut ControlSocket, count: u8) -> Result<(), Box<dyn Error>> {
     control.send(tungstenite::Message::binary(vec![count])).await?;
@@ -473,7 +471,7 @@ async fn exchange_fanout(control: &mut ControlSocket, count: u8) -> Result<(), B
 /// Send `frame` as a binary frame and require the same bytes back.
 #[expect(
     clippy::single_call_fn,
-    reason = "one Exchange variant's protocol; kept separate so run_exchange stays a dispatcher",
+    reason = "one Exchange variant's protocol; kept separate so run_exchange stays a dispatcher"
 )]
 async fn exchange_binary_echo(control: &mut ControlSocket, frame: &[u8]) -> Result<(), Box<dyn Error>> {
     control.send(tungstenite::Message::binary(frame.to_vec())).await?;
@@ -852,7 +850,7 @@ async fn collect_binary(control: &mut ControlSocket, count: usize) -> Result<Vec
 /// faster. If torch genuinely cannot be imported, the runner says so with its own error.
 #[expect(
     clippy::single_call_fn,
-    reason = "distinct pre-step of the torch case; kept separate so module_behaves stays readable",
+    reason = "distinct pre-step of the torch case; kept separate so module_behaves stays readable"
 )]
 fn warm_torch_import() {
     let Some(install) = mise_where("python") else {

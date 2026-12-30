@@ -2,7 +2,7 @@
 
 #![expect(
     unsafe_code,
-    reason = "SpaceWasm takes each chunk as raw parts, which only unsafe code can build",
+    reason = "SpaceWasm takes each chunk as raw parts, which only unsafe code can build"
 )]
 
 #[cfg(not(feature = "std"))]
@@ -22,7 +22,7 @@ impl ModuleStream {
     /// A stream of a copy of `wasm`.
     #[expect(
         clippy::single_call_fn,
-        reason = "the stream's constructor, called where the module is decoded",
+        reason = "the stream's constructor, called where the module is decoded"
     )]
     pub(super) fn new(wasm: &[u8]) -> Self {
         Self {

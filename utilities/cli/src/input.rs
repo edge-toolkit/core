@@ -31,7 +31,7 @@ const WIFI_SETUP: &str = "Set `WIFI_NETWORK` and `WIFI_PASSWORD` to the Wi-Fi ne
 /// point the input is read.
 #[expect(
     clippy::exhaustive_enums,
-    reason = "OutputType enumerates the supported deployment formats; downstream code matches exhaustively",
+    reason = "OutputType enumerates the supported deployment formats; downstream code matches exhaustively"
 )]
 #[derive(Clone, Copy, Debug, Default, Deserialize, Eq, PartialEq, Serialize, ValueEnum)]
 #[serde(rename_all = "lowercase")]
@@ -412,7 +412,7 @@ impl Protocol {
     #[must_use]
     #[expect(
         clippy::trivially_copy_pass_by_ref,
-        reason = "serde's skip_serializing_if passes the field by reference",
+        reason = "serde's skip_serializing_if passes the field by reference"
     )]
     pub const fn is_tcp(&self) -> bool {
         matches!(self, Self::Tcp)

@@ -94,7 +94,7 @@ impl Format {
     #[must_use]
     #[expect(
         clippy::little_endian_bytes,
-        reason = "WebGPU lays a texel's channels out in little-endian order on every platform",
+        reason = "WebGPU lays a texel's channels out in little-endian order on every platform"
     )]
     pub fn red(self, first_word: [u8; 4]) -> u32 {
         u32::from_le_bytes(first_word) & low_bits(self.red_bits())
@@ -107,7 +107,7 @@ impl Format {
     #[must_use]
     #[expect(
         clippy::float_arithmetic,
-        reason = "the code a value is held as is a product of the value and the format's scale",
+        reason = "the code a value is held as is a product of the value and the format's scale"
     )]
     pub fn encode(self, value: f64) -> u32 {
         match self {
@@ -123,7 +123,7 @@ impl Format {
     #[must_use]
     #[expect(
         clippy::float_arithmetic,
-        reason = "a normalized code stands for its quotient by the format's scale",
+        reason = "a normalized code stands for its quotient by the format's scale"
     )]
     pub fn decode(self, code: u32) -> f64 {
         match self {
@@ -139,7 +139,7 @@ impl Format {
     #[must_use]
     #[expect(
         clippy::little_endian_bytes,
-        reason = "WebGPU lays a texel's channels out in little-endian order on every platform",
+        reason = "WebGPU lays a texel's channels out in little-endian order on every platform"
     )]
     pub fn texel(self, code: u32) -> Vec<u8> {
         let red = code & low_bits(self.red_bits());
@@ -166,7 +166,7 @@ fn low_bits(count: u32) -> u32 {
     clippy::as_conversions,
     clippy::cast_possible_truncation,
     clippy::cast_sign_loss,
-    reason = "the value is rounded to a whole number in range first, and std has no other conversion from f64",
+    reason = "the value is rounded to a whole number in range first, and std has no other conversion from f64"
 )]
 const fn whole(value: f64) -> u32 {
     value.round_ties_even() as u32
@@ -176,7 +176,7 @@ const fn whole(value: f64) -> u32 {
 #[expect(
     clippy::float_arithmetic,
     clippy::single_call_fn,
-    reason = "the sRGB curve is float arithmetic, kept beside its inverse",
+    reason = "the sRGB curve is float arithmetic, kept beside its inverse"
 )]
 fn srgb_encode(linear: f64) -> f64 {
     if linear <= SRGB_LINEAR_LIMIT {
@@ -190,7 +190,7 @@ fn srgb_encode(linear: f64) -> f64 {
 #[expect(
     clippy::float_arithmetic,
     clippy::single_call_fn,
-    reason = "the sRGB curve is float arithmetic, kept beside its inverse",
+    reason = "the sRGB curve is float arithmetic, kept beside its inverse"
 )]
 fn srgb_decode(encoded: f64) -> f64 {
     if encoded <= SRGB_ENCODED_LIMIT {
@@ -208,7 +208,7 @@ fn srgb_decode(encoded: f64) -> f64 {
 /// largest finite value the bits are infinity's.
 #[expect(
     clippy::float_arithmetic,
-    reason = "scaling by a power of two is exact, and it puts the rounding where the format rounds",
+    reason = "scaling by a power of two is exact, and it puts the rounding where the format rounds"
 )]
 fn small_float(value: f64, mantissa: u32) -> u32 {
     let field = (value.to_bits() >> 52_u32) & 0x7ff;
@@ -226,7 +226,7 @@ fn small_float(value: f64, mantissa: u32) -> u32 {
 /// The value the bits of a float with a five-bit exponent, `mantissa` mantissa bits and no sign stand for.
 #[expect(
     clippy::float_arithmetic,
-    reason = "a float's value is its mantissa scaled by a power of two",
+    reason = "a float's value is its mantissa scaled by a power of two"
 )]
 fn small_float_value(bits: u32, mantissa: u32) -> f64 {
     let fraction = bits & low_bits(mantissa);

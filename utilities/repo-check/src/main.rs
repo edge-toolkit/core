@@ -25,22 +25,21 @@ const ALLOW_SHALLOW: &str = "--allow-shallow";
 /// Every path git tracks, which is the same set the external analyzers see.
 #[expect(
     clippy::single_call_fn,
-    reason = "shared input every check reads; kept separate from any one of them",
+    reason = "shared input every check reads; kept separate from any one of them"
 )]
 fn tracked_files() -> Result<Vec<String>, Error> {
     let listing = Command::new("git").args(["ls-files", "-z"]).output_checked()?;
     let text = String::from_utf8(listing.stdout)?;
-    Ok(
-        text.split('\0')
-            .filter(|path| !path.is_empty())
-            .map(str::to_owned)
-            .collect(),
-    )
+    Ok(text
+        .split('\0')
+        .filter(|path| !path.is_empty())
+        .map(str::to_owned)
+        .collect())
 }
 
 #[expect(
     clippy::print_stdout,
-    reason = "an error that stopped a check is one of the tool's findings, which go to stdout",
+    reason = "an error that stopped a check is one of the tool's findings, which go to stdout"
 )]
 fn main() -> Result<(), Error> {
     let allow_shallow = std::env::args().skip(1).any(|arg| arg == ALLOW_SHALLOW);

@@ -160,9 +160,7 @@ fn image_sources(cluster: &ClusterInput) -> Result<ImageSources, CliError> {
                 docker_path,
             }),
             ModuleSource::Scenario {
-                context,
-                context_path,
-                ..
+                context, context_path, ..
             } => sources.scenario_dirs.push(ScenarioDir {
                 context,
                 context_path,

@@ -5,7 +5,7 @@
 //! (an in-process ws-server) or `et-test-otlp` (OTLP emit + capture-assertion support).
 #![expect(
     clippy::unwrap_used,
-    reason = "test helper: a missing free port or unpiped child stderr should fail the test loudly",
+    reason = "test helper: a missing free port or unpiped child stderr should fail the test loudly"
 )]
 
 use std::io::{Read as _, Write as _};
@@ -113,7 +113,8 @@ pub fn wait_for_port(port: u16) -> bool {
         port_check::is_port_reachable(("127.0.0.1", port))
             .then_some(())
             .ok_or(())
-    }).is_ok()
+    })
+    .is_ok()
 }
 
 /// Owns a spawned child process and kills + reaps it on drop, so a panicking test never leaks it.

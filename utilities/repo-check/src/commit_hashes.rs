@@ -78,7 +78,7 @@ enum Shape {
 /// case, since GitHub names a repository in any case; a commit URL ending any other way names another repository.
 #[expect(
     clippy::single_call_fn,
-    reason = "distinct step of the scan; kept separate for readability",
+    reason = "distinct step of the scan; kept separate for readability"
 )]
 fn shape(line: &str, start: usize, end: usize, own_url: &str) -> Shape {
     let before = line.get(..start).unwrap_or_default();
@@ -97,7 +97,7 @@ fn shape(line: &str, start: usize, end: usize, own_url: &str) -> Shape {
 /// Whether `line` holds nothing but whitespace and comment markers, which ends a paragraph.
 #[expect(
     clippy::single_call_fn,
-    reason = "distinct step of the scan; kept separate for readability",
+    reason = "distinct step of the scan; kept separate for readability"
 )]
 fn ends_paragraph(line: &str) -> bool {
     line.trim_start_matches(|mark: char| mark.is_whitespace() || "#/*;-!".contains(mark))
@@ -107,7 +107,7 @@ fn ends_paragraph(line: &str) -> bool {
 /// For each line, whether the paragraph it belongs to cites a job run.
 #[expect(
     clippy::single_call_fn,
-    reason = "distinct step of the scan; kept separate for readability",
+    reason = "distinct step of the scan; kept separate for readability"
 )]
 fn job_cited(lines: &[&str], job: &Regex) -> Vec<bool> {
     let mut cited = vec![false; lines.len()];
@@ -131,7 +131,7 @@ fn job_cited(lines: &[&str], job: &Regex) -> Vec<bool> {
 /// A commit URL whose paragraph cites a job run is left out: the pair is the citation `run` would ask for.
 #[expect(
     clippy::single_call_fn,
-    reason = "distinct step of the scan; kept separate for readability",
+    reason = "distinct step of the scan; kept separate for readability"
 )]
 fn collect(files: &[String], own_url: &str, job: &Regex) -> Result<BTreeMap<String, Vec<Site>>, Error> {
     let pattern = Regex::new(r"\b[0-9a-f]{40}\b")?;
@@ -175,7 +175,7 @@ fn collect(files: &[String], own_url: &str, job: &Regex) -> Result<BTreeMap<Stri
 /// moment that branch squash-merges, so accepting it now would just defer the failure.
 #[expect(
     clippy::single_call_fn,
-    reason = "distinct step of the scan; kept separate for readability",
+    reason = "distinct step of the scan; kept separate for readability"
 )]
 /// `None` where the ref is absent, which is a checkout this check cannot speak about rather than a failure.
 /// The docker image builds copy the tree in and run the battery inside the container, where there is no remote
@@ -197,7 +197,7 @@ fn permanent_commits() -> Result<Option<HashSet<String>>, Error> {
 /// The `owner/repo` this checkout pushes to, which says which commit URLs are this repository's.
 #[expect(
     clippy::single_call_fn,
-    reason = "distinct step of the report; kept separate for readability",
+    reason = "distinct step of the report; kept separate for readability"
 )]
 fn origin_slug() -> Option<String> {
     let remote = Command::new("git")
@@ -216,15 +216,16 @@ fn origin_slug() -> Option<String> {
 #[expect(
     clippy::print_stdout,
     clippy::single_call_fn,
-    reason = "one check of the repo-check CLI, called once by main; its findings on stdout are the tool's output",
+    reason = "one check of the repo-check CLI, called once by main; its findings on stdout are the tool's output"
 )]
 pub(crate) fn run(files: &[String]) -> Result<usize, Error> {
     // With no GitHub `origin` the placeholder matches no real URL, so every commit URL is left alone as foreign.
     let slug = origin_slug().unwrap_or_else(|| "<owner>/<repo>".to_owned());
     let repo_url = format!("{GITHUB}{slug}");
-    let job = Regex::new(
-        &format!(r"(?i-u){}/actions/runs/\d+/job/\d+\b", regex::escape(&repo_url),),
-    )?;
+    let job = Regex::new(&format!(
+        r"(?i-u){}/actions/runs/\d+/job/\d+\b",
+        regex::escape(&repo_url),
+    ))?;
     let own_url = format!("{repo_url}{URL_MARKER}").to_ascii_lowercase();
     let hashes = collect(files, &own_url, &job)?;
     let Some(known) = permanent_commits()? else {

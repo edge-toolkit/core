@@ -33,7 +33,8 @@ fn envelope(payload: &serde_json::Value) -> String {
         "scope": "broadcast",
         "server_received_at": "2026-07-23T00:00:00+00:00",
         "message": payload,
-    }).to_string()
+    })
+    .to_string()
 }
 
 /// A fully valid capture announcement payload for tests to mutate.

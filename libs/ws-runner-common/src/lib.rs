@@ -105,7 +105,7 @@ pub enum ConnectError {
 /// Only the upgrade handshake can produce an HTTP error, so a `403` here is the hub refusing the client.
 #[expect(
     clippy::wildcard_enum_match_arm,
-    reason = "tungstenite::Error is non_exhaustive; every error but a refused upgrade stays a WebSocket error",
+    reason = "tungstenite::Error is non_exhaustive; every error but a refused upgrade stays a WebSocket error"
 )]
 impl From<tungstenite::Error> for ConnectError {
     fn from(err: tungstenite::Error) -> Self {
@@ -184,7 +184,7 @@ pub async fn join(
 /// hammer the server) nor above the cap.
 #[expect(
     clippy::single_call_fn,
-    reason = "distinct step of connect_and_register; kept separate for readability and future reuse",
+    reason = "distinct step of connect_and_register; kept separate for readability and future reuse"
 )]
 fn backoff_for_timeout(timeout: Option<Duration>) -> Box<dyn RetryPolicy + Send + Sync> {
     let retry_min = timeout.map_or(MIN_RETRY_INTERVAL, |total| {
@@ -206,7 +206,7 @@ fn backoff_for_timeout(timeout: Option<Duration>) -> Box<dyn RetryPolicy + Send 
 /// window to connect.
 #[expect(
     clippy::single_call_fn,
-    reason = "distinct step of connect_and_register; kept separate for readability and future reuse",
+    reason = "distinct step of connect_and_register; kept separate for readability and future reuse"
 )]
 fn attempt_budget(ack_timeout: Option<Duration>, started_at: SystemTime) -> Duration {
     ack_timeout.map_or(MAX_RETRY_INTERVAL, |total| {
@@ -219,7 +219,7 @@ fn attempt_budget(ack_timeout: Option<Duration>, started_at: SystemTime) -> Dura
 /// One connect + send-`et-connect` + await-`et-connect-ack`, bounded by `budget`.
 #[expect(
     clippy::single_call_fn,
-    reason = "one attempt of the connect_and_register retry loop; separated for readability",
+    reason = "one attempt of the connect_and_register retry loop; separated for readability"
 )]
 async fn register_once(
     ws_url: &str,
@@ -348,7 +348,7 @@ pub async fn fetch_main_field(client: &et_rest_client::Client, module_name: &str
 /// so it is left to fail on the first attempt instead of being deferred for the whole window.
 #[expect(
     clippy::single_call_fn,
-    reason = "distinct step of fetch_main_field; kept separate so the retry reads apart from the parsing",
+    reason = "distinct step of fetch_main_field; kept separate so the retry reads apart from the parsing"
 )]
 async fn fetch_package_json_bytes(
     client: &et_rest_client::Client,
@@ -376,7 +376,7 @@ async fn fetch_package_json_bytes(
 /// One attempt at a module's `package.json`, with no retry of its own.
 #[expect(
     clippy::single_call_fn,
-    reason = "the single attempt fetch_package_json_bytes retries; separate so the retry loop stays readable",
+    reason = "the single attempt fetch_package_json_bytes retries; separate so the retry loop stays readable"
 )]
 async fn try_fetch_package_json(client: &et_rest_client::Client, module_name: &str) -> Result<Vec<u8>, BootstrapError> {
     fetch_module_file(client, module_name, "package.json").await

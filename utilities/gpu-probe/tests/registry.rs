@@ -393,7 +393,8 @@ fn chrome_rows(versions: &[&str]) -> String {
             version,
             "\"\n",
             rest,
-        ].concat()
+        ]
+        .concat()
     })
 }
 
@@ -443,9 +444,7 @@ fn withheld_entry(label: &str, reason: &str, browser: &str) -> String {
             "        cpu_arch: aarch64\n        gpu: apple\n        backend: unknown\n        window: normal\n",
             "    blocked: true\n    reason: \"{}\"\n",
         ),
-        label,
-        browser,
-        reason,
+        label, browser, reason,
     )
 }
 
@@ -498,7 +497,8 @@ fn compacting_leaves_apart_rows_another_entry_records_a_release_between() {
     let between = [
         otherwise.concat(),
         "    results:\n      multiply_add: \"0\"\n".to_owned(),
-    ].concat();
+    ]
+    .concat();
     let (_dir, registry) = registry(&known_rows(&chrome_rows(&["157.0.1", "159.0.1"]), &between));
     assert_eq!(registry.compact().unwrap(), []);
 }
@@ -558,7 +558,8 @@ fn browserleaks_registry(results: &str) -> String {
         "  - interface: canvas-browserleaks\n    label: \"Firefox\"\n    seen:\n",
         row,
         rest,
-    ].concat();
+    ]
+    .concat();
     ["signatures:\n", &entry, "    results:\n", results].concat()
 }
 
@@ -825,9 +826,10 @@ fn a_registry_that_cannot_be_read_parsed_or_laid_out_is_not_the_submissions_faul
     assert!(matches!(refused, RegisterError::Io(_)) && !refused.is_rejection());
 
     let (_dir, unparsable) = registry("signatures: [\n");
-    assert!(
-        matches!(unparsable.register(&new).unwrap_err(), RegisterError::Parse(_),)
-    );
+    assert!(matches!(
+        unparsable.register(&new).unwrap_err(),
+        RegisterError::Parse(_),
+    ));
 
     let flow = "signatures:\n  - {interface: webgpu-clear, label: F, results: {a: \"1\"}, seen: []}\n";
     let (_dir, flowing) = registry(flow);
@@ -849,9 +851,10 @@ fn a_seen_list_another_entry_aliases_is_not_added_to() {
     );
     let (_dir, aliased) = registry(shared);
     let new = signature("webgpu-clear", r#"{"a": "1"}"#, "firefox");
-    assert!(
-        matches!(aliased.register(&new).unwrap_err(), RegisterError::Unwritable(0),)
-    );
+    assert!(matches!(
+        aliased.register(&new).unwrap_err(),
+        RegisterError::Unwritable(0),
+    ));
     assert_eq!(text(&aliased), shared);
 }
 
@@ -860,9 +863,10 @@ fn an_empty_list_the_text_cannot_be_added_to_leaves_the_registry_as_it_was() {
     let new = signature("webgpu-clear", r#"{"a": "1"}"#, "firefox");
 
     let (_dir, empty) = registry("signatures: []\n");
-    assert!(
-        matches!(empty.register(&new).unwrap_err(), RegisterError::Unwritable(0),)
-    );
+    assert!(matches!(
+        empty.register(&new).unwrap_err(),
+        RegisterError::Unwritable(0),
+    ));
     assert_eq!(text(&empty), "signatures: []\n");
 
     let unseen =

@@ -19,7 +19,7 @@
 //! write to either, such as one taken on a CI runner.
 #![expect(
     clippy::single_call_fn,
-    reason = "each step of parse and write is a named function for readability, called from one place",
+    reason = "each step of parse and write is a named function for readability, called from one place"
 )]
 
 use std::collections::BTreeMap;

@@ -238,7 +238,7 @@ pub(crate) fn validate_machines(cluster: &ClusterInput) -> Result<(), CliError> 
 /// Reject a `services.hub.machines` that does not name each hub's machine once, the server among them.
 #[expect(
     clippy::single_call_fn,
-    reason = "the hub step of validate_machines, separate for readability",
+    reason = "the hub step of validate_machines, separate for readability"
 )]
 fn validate_hub_machines(cluster: &ClusterInput) -> Result<(), CliError> {
     let listed = &cluster.services.hub.machines;

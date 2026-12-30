@@ -33,13 +33,13 @@ pub const WS_DESCRIPTION: &str =
 #[asyncapi(
     title = "Edge Toolkit WebSocket Protocol",
     version = "0.2.0",
-    description = "Edge Toolkit WS protocol -- typed et-* messages plus relay envelopes for foreign frames.",
+    description = "Edge Toolkit WS protocol -- typed et-* messages plus relay envelopes for foreign frames."
 )]
 #[asyncapi_server(
     name = "local",
     host = "localhost:8080",
     protocol = "ws",
-    description = "Default ws-server bind address (mise run ws-server)",
+    description = "Default ws-server bind address (mise run ws-server)"
 )]
 #[asyncapi_channel(name = "ws", address = "/ws")]
 #[asyncapi_operation(name = "sendWsMessage", action = "send", channel = "ws")]
@@ -50,13 +50,13 @@ struct WsApiClient;
 #[asyncapi(
     title = "Edge Toolkit WebSocket Protocol",
     version = "0.2.0",
-    description = "Server-side half -- merged into the client-side spec by int-gen.",
+    description = "Server-side half -- merged into the client-side spec by int-gen."
 )]
 #[asyncapi_server(
     name = "local",
     host = "localhost:8080",
     protocol = "ws",
-    description = "Default ws-server bind address (mise run ws-server)",
+    description = "Default ws-server bind address (mise run ws-server)"
 )]
 #[asyncapi_channel(name = "ws", address = "/ws")]
 #[asyncapi_operation(name = "receiveWsMessage", action = "receive", channel = "ws")]
@@ -105,7 +105,7 @@ pub fn build_spec() -> Result<serde_json::Value, Error> {
 /// derives exactly the messages its operation carries, so its `components.messages` keys are that operation's list.
 #[expect(
     clippy::single_call_fn,
-    reason = "named step of build_spec(); the linking is a logical step worth its own scope, like merge_asyncapi",
+    reason = "named step of build_spec(); the linking is a logical step worth its own scope, like merge_asyncapi"
 )]
 fn link_messages(spec: &mut serde_json::Value, halves: [&serde_json::Value; 2]) -> Result<(), Error> {
     use serde_json::{Map, Value, json};
@@ -162,7 +162,7 @@ fn link_messages(spec: &mut serde_json::Value, halves: [&serde_json::Value; 2]) 
 /// the operations' lists the same whichever build writes the spec.
 #[expect(
     clippy::single_call_fn,
-    reason = "the sorting step of link_messages, kept apart so its reason sits with it",
+    reason = "the sorting step of link_messages, kept apart so its reason sits with it"
 )]
 fn message_names(half: &serde_json::Value) -> Result<Vec<&String>, Error> {
     let mut names: Vec<&String> = half
@@ -182,7 +182,7 @@ fn message_names(half: &serde_json::Value) -> Result<Vec<&String>, Error> {
 /// text or binary frame as it arrived, which the hub forwards unchanged.
 #[expect(
     clippy::single_call_fn,
-    reason = "named step of build_spec(); the relay correction is a logical step worth its own scope",
+    reason = "named step of build_spec(); the relay correction is a logical step worth its own scope"
 )]
 fn describe_relay_frames(spec: &mut serde_json::Value) -> Result<(), Error> {
     use serde_json::{Value, json};
@@ -218,7 +218,7 @@ fn describe_relay_frames(spec: &mut serde_json::Value) -> Result<(), Error> {
 /// `AsyncAPI` documents into a single spec with both directions on one channel.
 #[expect(
     clippy::single_call_fn,
-    reason = "named helper called once by build_spec(); the merge is a logical step worth its own scope",
+    reason = "named helper called once by build_spec(); the merge is a logical step worth its own scope"
 )]
 fn merge_asyncapi(target: &mut serde_json::Value, source: &serde_json::Value) {
     use serde_json::Value;

@@ -67,7 +67,7 @@ fn main() -> Result<(), CliError> {
 /// Run `et-cli generate-deployment`: render `input_file` into `output_dir` as `output_type`, reporting what it wrote.
 #[expect(
     clippy::single_call_fn,
-    reason = "the generate-deployment command, kept out of main's dispatch so main stays a list of commands",
+    reason = "the generate-deployment command, kept out of main's dispatch so main stays a list of commands"
 )]
 fn generate(input_file: &Path, output_dir: &Path, output_type: OutputType) -> Result<(), CliError> {
     println!("Reading cluster input from: {}", input_file.display());

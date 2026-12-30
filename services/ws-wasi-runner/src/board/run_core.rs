@@ -22,7 +22,7 @@ const STACK_WORDS: usize = 0x4000;
 /// than `memory` has left, traps, or its `run` returns a failure.
 #[expect(
     clippy::future_not_send,
-    reason = "SpaceWasm's engine is neither Send nor Sync, and a board runs each guest's task on its one core",
+    reason = "SpaceWasm's engine is neither Send nor Sync, and a board runs each guest's task on its one core"
 )]
 pub async fn run_core_module<P, T>(
     module: &[u8],

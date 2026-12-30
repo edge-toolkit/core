@@ -6,13 +6,15 @@
 #![expect(
     clippy::little_endian_bytes,
     clippy::single_call_fn,
-    reason = "the pixel holds the result lowest byte first; each step of drawing a probe is a named function",
+    reason = "the pixel holds the result lowest byte first; each step of drawing a probe is a named function"
 )]
 
 use et_gpu_probe::{Answer, Glsl, INPUTS, Signature, VERTEX_SHADER, WEBGL2, batched, fragment_shaders};
 use js_sys::Object;
 use wasm_bindgen::{JsCast as _, JsValue};
-use web_sys::{HtmlCanvasElement, WebGl2RenderingContext as Context, WebGlContextAttributes, WebGlProgram, WebGlShader};
+use web_sys::{
+    HtmlCanvasElement, WebGl2RenderingContext as Context, WebGlContextAttributes, WebGlProgram, WebGlShader,
+};
 
 use crate::batch;
 

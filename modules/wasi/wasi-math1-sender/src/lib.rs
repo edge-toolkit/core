@@ -56,7 +56,7 @@ impl Guest for Component {
     /// Store the canonical input in this agent's bucket, then broadcast the pointer naming it once a second.
     #[expect(
         clippy::unused_async_trait_impl,
-        reason = "entry.run is an async export of the WIT world, so the generated trait fixes the signature",
+        reason = "entry.run is an async export of the WIT world, so the generated trait fixes the signature"
     )]
     async fn run() -> Result<(), EntryError> {
         let agent_id = start(LOG_CONTEXT)?;
@@ -108,7 +108,7 @@ impl Guest for Component {
 /// treating its expiry as a failure would turn a slow hub into a failed deployment.
 #[expect(
     clippy::single_call_fn,
-    reason = "distinct step of run, named for what it waits on, as wait_for_pointer is in the twin",
+    reason = "distinct step of run, named for what it waits on, as wait_for_pointer is in the twin"
 )]
 fn wait_for_peer(own_agent_id: &str) -> bool {
     for _ in 0_u32..PEER_POLLS {

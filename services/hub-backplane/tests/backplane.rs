@@ -412,7 +412,8 @@ async fn concurrent_senders_all_land_in_one_mailbox() {
                 "busy",
                 pending(&format!("m{index:02}"), &format!("s{index:02}")),
                 NEWEST,
-            ).await
+            )
+            .await
         }));
     }
     for writer in writers {

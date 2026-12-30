@@ -19,7 +19,8 @@ fn write_module(root: &TempDir, dir: &str, name: &str) {
     fs::write(
         module_dir.join("package.json"),
         format!(r#"{{"name":"{name}","version":"0.1.0"}}"#),
-    ).unwrap();
+    )
+    .unwrap();
 }
 
 fn discovered(root: &TempDir) -> Vec<String> {
