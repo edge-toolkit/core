@@ -223,14 +223,14 @@ fn authorize(req: &HttpRequest, token: &AdminToken) -> Result<(), AdminError> {
             (status = 403, description = "Admin API disabled"),
             (status = 404, description = "Not an IP address"),
             (status = 503, description = "Hub backplane unavailable")
-        ),
-    ),
+        )
+    )
 )]
 #[cfg_attr(
     not(feature = "nats"),
     expect(
         unused_variables,
-        reason = "the admin token is all a request carries without a backplane",
+        reason = "the admin token is all a request carries without a backplane"
     )
 )]
 pub async fn block_ip(
@@ -265,14 +265,14 @@ pub async fn block_ip(
             (status = 403, description = "Admin API disabled"),
             (status = 404, description = "Agent not found"),
             (status = 503, description = "Hub backplane unavailable")
-        ),
-    ),
+        )
+    )
 )]
 #[cfg_attr(
     not(feature = "nats"),
     expect(
         unused_variables,
-        reason = "the admin token is all a request carries without a backplane",
+        reason = "the admin token is all a request carries without a backplane"
     )
 )]
 pub async fn evict_agent(

@@ -1117,10 +1117,7 @@ tools = { "cargo:apfmt" = "latest" }
 depends = ["_setup-apfmt"]
 description = "Show how apfmt would reformat the hand-written Rust, failing if it would (trial; writes nothing)"
 run = """
-files="${usage_file:-}"
-if [ -z "$files" ]; then
-  files=$(git ls-files {{ vars.handwritten_rs }})
-fi
+files=${usage_file:-$(git ls-files {{ vars.handwritten_rs }})}
 coreutils mkdir -p target/apfmt
 formatted=$(coreutils mktemp target/apfmt/check.XXXXXX)
 trap 'coreutils rm -f "$formatted"' EXIT
@@ -1138,13 +1135,10 @@ usage = 'arg "[file]..." var=#true help="Rust files to compare (default: every t
 [tasks.apfmt-fmt]
 depends = ["_setup-apfmt"]
 description = "Reformat the hand-written Rust with apfmt, in place (trial; rustfmt stays canonical)"
-# Each file is formatted aside and copied over only once apfmt has succeeded, and only where it differs, so a failure
-# leaves the source alone and an unchanged file keeps its timestamp.
+# Each file is formatted aside and copied over only once apfmt has succeeded, and only where it differs.
+# So a failure leaves the source alone, and an unchanged file keeps its timestamp.
 run = """
-files="${usage_file:-}"
-if [ -z "$files" ]; then
-  files=$(git ls-files {{ vars.handwritten_rs }})
-fi
+files=${usage_file:-$(git ls-files {{ vars.handwritten_rs }})}
 coreutils mkdir -p target/apfmt
 formatted=$(coreutils mktemp target/apfmt/fmt.XXXXXX)
 trap 'coreutils rm -f "$formatted"' EXIT

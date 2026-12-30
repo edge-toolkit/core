@@ -336,6 +336,20 @@ ignore = [
   # or extracting a package. Remove these when the generator's dependency ranges admit patched tar.
   { id = "GHSA-343g-5v7x-x325", reason = "expires 2027-01-01" },
   { id = "GHSA-5qxq-cgm8-6j7r", reason = "expires 2027-01-01" },
+  # tar 7.5.24: archive entries read differently from GNU tar, quadratic CPU, and a Windows drive root kept in a pack.
+  # Fixed between 8.0.0 and 8.2.1 with no 7.x backport, and the newest pacote 21 and node-gyp 12 require ^7 as above.
+  # Each needs a crafted archive read or repacked, or files packed on Windows, and `gen:ws-md` does none of these.
+  { id = "GHSA-2h56-6pjq-xv8m", reason = "expires 2027-01-01" },
+  { id = "GHSA-5mp5-f8vr-fwgg", reason = "expires 2027-01-01" },
+  { id = "GHSA-5vw7-xqq4-x9hg", reason = "expires 2027-01-01" },
+  { id = "GHSA-8282-h5g3-523j", reason = "expires 2027-01-01" },
+  { id = "GHSA-844h-fxvq-x544", reason = "expires 2027-01-01" },
+  { id = "GHSA-9pfw-68pj-348w", reason = "expires 2027-01-01" },
+  { id = "GHSA-fv35-hr65-fh5c", reason = "expires 2027-01-01" },
+  { id = "GHSA-hjrx-998g-jwmr", reason = "expires 2027-01-01" },
+  { id = "GHSA-p4w4-63wp-74wq", reason = "expires 2027-01-01" },
+  { id = "GHSA-q375-c72j-q2hj", reason = "expires 2027-01-01" },
+  { id = "GHSA-qm2x-gh7j-rqqf", reason = "expires 2027-01-01" },
   # hipstr 0.6.0 carries an unsound `Send` impl for its `Local` backend, and the yank that answered it.
   # That backend holds its reference count in a `Cell`, so a `Local`-backed string or byte string moved across
   # threads races on it. Fixed in 0.8.1, and every affected release, 0.5.0 through 0.8.0, was yanked for it; the two
