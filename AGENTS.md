@@ -1105,11 +1105,12 @@ Recorded here so future iterations don't re-litigate the same trade-off.
 
 Five supported platforms in two tiers. **Main tier:** macOS arm64, Linux x64, Windows x64 -- every tool in the
 `.mise/config*.toml` `[tools]` tables must use a prebuilt-binary backend (aqua/github/http) here; a `cargo:`
-source-build isn't acceptable. **Second tier:** Linux arm64, macOS x64 -- every tool must still install and run,
-but slower install mechanisms are allowed because release authors often skip prebuilts for these arches: a
-`cargo:` source-build (or alternate backend) `os`-scoped to a second-tier-only platform is fine. The conftest
-mise policy (`config/conftest/policy/mise/mise.rego`) enforces both rules, including the narrow per-name allowlist for
-tools that have no prebuilt at any triple.
+source-build isn't acceptable. A Go tool may be built again after its prebuilt install to clear an advisory, since Go
+builds most of them in seconds. **Second tier:** Linux arm64, macOS x64 -- every tool must still install and run, but
+slower install mechanisms are allowed because release authors often skip prebuilts for these arches: a `cargo:`
+source-build (or alternate backend) `os`-scoped to a second-tier-only platform is fine. The conftest mise policy
+(`config/conftest/policy/mise/mise.rego`) enforces both rules, including the narrow per-name allowlist for tools that
+have no prebuilt at any triple.
 
 Skipping a tool entirely with `MISE_DISABLE_TOOLS` is reserved for `Dockerfile.nanoserver`, where trimming the
 image to just what its build needs is expected. Other Dockerfiles may only disable tools that are unused by the
@@ -1135,8 +1136,8 @@ affects what the tool links, not what executes it):
 
 First confirm an msvc prebuilt actually exists for that `<name>@<version>` -- check cargo-quickinstall's release
 tags for `<name>-<version>-x86_64-pc-windows-msvc.tar.gz` -- then add the tool to
-`config/conftest/policy/mise/mise.rego`'s `allowed_cargo_no_prebuilt`; that conftest allowlist is the gate that
-forces you to have verified a binary exists. If no msvc prebuilt exists either, use a different backend
+`config/conftest/policy/mise/tool_allowlists.rego`'s `allowed_cargo_no_prebuilt`; that conftest allowlist is the gate
+that forces you to have verified a binary exists. If no msvc prebuilt exists either, use a different backend
 (aqua/github/http, or mirror it via the upstream-cache pattern), or os-scope the tool off Windows and provide coverage
 another way (as `dart-typegen` does via `http:dart-typegen`).
 
@@ -1253,8 +1254,8 @@ pattern is the same for every cache entry; copy the `rustpython` / `augeas` / `d
    for ad-hoc rebuilds (e.g. version bump). Keep `push:` out of the
    triggers, so a `main`-merge leaves the assets alone.
 
-Required side-effect: an `etc-` entry in `config/conftest/policy/mise/mise.rego`'s allowlist of `http:` tools that have
-no prebuilt at any triple, if applicable. (Skip if the tool is OS-scoped and the allowlist already covers it.)
+Required side-effect: an `etc-` entry in `config/conftest/policy/mise/tool_allowlists.rego`'s allowlist of `http:` tools
+that have no prebuilt at any triple, if applicable. (Skip if the tool is OS-scoped and the allowlist already covers it.)
 
 ## Fetch resilience: prefer upstream-cache, not retry wrappers
 
@@ -1682,6 +1683,61 @@ operator date every other entry uses and a comment naming the crate, the path th
 blocker that makes it unavoidable, and when the entry can go. The `advisories` conftest policy date-checks both
 shapes, so a yank entry lapses on the milestone review exactly like an advisory. The worked example is the
 `hipstr@0.6.0` entry.
+
+## Fix a CVE inside an `npm:` or `pipx:` tool by overriding the dependency, before ignoring it
+
+An advisory in a dependency of an `npm:` or `pipx:` tool can be fixed here even when the tool's newest release still
+asks for the vulnerable range. Try this before adding an ignore: "the fix is a new major that its range shuts out" is a
+reason to override, not a reason to ignore. The forced versions live in `npm_overrides` in `.mise/config.js.toml` and
+`pipx_overrides` in `.mise/config.toml`, and the tools they apply to in `npm_overridden` and `pipx_overridden`.
+
+1. **Find who asks for it.** In the tool's graph under `.mise/locks/`, note each vulnerable version and the packages
+   that depend on it. When their ranges already accept the fixed version, no override is needed:
+   `mise lock --bump <tool>`, with the tool's env in `MISE_ENV`, picks it up.
+2. **Add the override.** For an `npm:` tool the key is `<package>@<vulnerable range>`, or `<parent>><package>` for one
+   parent alone, and the value a range starting at the fixed version. A key with no range also replaces copies the
+   advisory does not reach, such as the `minimatch` 3 the generator itself calls. **Check that a release in the range is
+   over 7 days old.** When none is, the lock takes one inside the hold without a warning. Choose a range whose newest
+   release past the hold has the fewest advisories, and ignore what is left until the fixed release is old enough. For a
+   `pipx:` tool it is a requirement, `<package>==<fixed version>`, which has to support every Python version the graph
+   covers; one released after the graph's `exclude-newer` date fails to resolve.
+3. **Run `MISE_ENV=js mise run lock-npm-overrides` or `mise run lock-pipx-overrides`.** It locks, installs, and leaves
+   only the changed graph and its digest to commit. Do not edit the graph by hand.
+4. **Test what the forced package is used for, not only that it installs.** A new major often breaks its caller. Run the
+   task that uses the tool and compare its output, then call the code that uses the package with the graph from before
+   and after. What breaks must be something no task here reaches, and must fail with an error rather than a wrong
+   result. Record it beside the override. If a task does reach it, drop the override and keep the ignore.
+5. **Remove the ignores it clears** from `config/deny.toml` and from the ignore file of the scan over the installed
+   tools, regenerate the scanner config derived from `config/deny.toml`, and run the two scans that cover these tools:
+   the one over the graphs and the one over the installed tools.
+
+**Bump an overridden tool with that task too.** A plain `mise lock --bump` or `mise upgrade` resolves a new graph
+without the overrides, which brings the vulnerable versions back and turns those two scans red. The npm task bumps the
+tool itself; for a `pipx:` tool, run `mise lock --bump` first and the task after it. Drop an override once the tool's
+own release accepts the fixed version.
+
+This reaches only dependencies in a graph under `.mise/locks/`. A copy bundled inside a release, such as the `tar` in
+node's npm or in pnpm, waits for that release. So does semgrep on macOS x64, whose older version has no graph there.
+
+## Fix a CVE inside a prebuilt Go tool by rebuilding it, before ignoring it
+
+A release binary written in Go carries the standard library and the modules it was built with, so an advisory in either
+seems to need a new release. It does not: a tool's `postinstall` can run `.mise/go-rebuild.sh`, which builds the same
+version again from unmodified source, with the Go and module versions pinned here. A newer `go` in the lock therefore
+clears a standard library advisory in every rebuilt tool.
+
+- **A module advisory in a tool already rebuilt:** in `.mise/go/<name>/`, run `go get <module>@<fixed version>` and
+  `go mod tidy`, then `mise run lock-go-overrides`. Go has no hold on new releases, so check that the version is over 7
+  days old.
+- **A tool not rebuilt yet:** make `.mise/go/<name>/` with `go mod init edge-toolkit.local/<name>` and
+  `go get -tool <main package>@v<version>`. Give the tool's entry `depends = ["go"]` and a
+  `postinstall` of `{{ vars.go_rebuild }} <name> <binary>`. Compare the `--version` output before and after.
+- **After a bump of a rebuilt tool, or of `go`, run `mise run lock-go-overrides`.** The install fails until the module
+  names the locked tool version. An existing install is not rebuilt by `mise install`, so this task is also what to run
+  when the scan over the installed tools reports advisories that a checkout's modules already fix.
+
+Then remove the ignores it clears, as for the graphs above. Keep an ignore only where the tool does not compile with the
+fixed module, or where no fixed module exists, and say which.
 
 ## Taking a crate release younger than the 7-day publish age
 

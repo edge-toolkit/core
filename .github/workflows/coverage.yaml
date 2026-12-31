@@ -108,7 +108,8 @@ jobs:
 
       - name: Install mise + coverage tools
         uses: $/.github/actions/install-mise-tools
-        timeout-minutes: 20
+        # Twice what a warm install needs, as one that finds no rebuilt Go tools in the cache has to build them.
+        timeout-minutes: 40
         with:
           install-action-tools: cargo-llvm-cov,deepsource
 
@@ -517,7 +518,7 @@ jobs:
 
       - name: Install mise tools
         uses: $/.github/actions/install-mise-tools
-        timeout-minutes: 20
+        timeout-minutes: 40
 
       - name: Collect Dart coverage
         timeout-minutes: 20

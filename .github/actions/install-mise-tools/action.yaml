@@ -92,7 +92,7 @@ runs:
         # installed up front here. (An explicit install also dodges a `mise x` quirk: it has been seen
         # exec-failing on the very call that triggers a tool's install -- "couldn't exec process: No such
         # file or directory".)
-        mise install crane
+        mise install go github:uutils/coreutils crane
         # crane's login writes the standard ~/.docker/config.json for the task's pull.
         # printf-pipe rather than a `<<<` herestring: this step's declared bash has herestrings, but the
         # repo's Windows task shell (busybox ash) does not, and this line is the kind that gets copied.
@@ -102,6 +102,21 @@ runs:
         else
           echo "store not restorable (not yet published, or unreadable with this token); cold install"
         fi
+
+    # The Go tools a mise hook builds again, which takes minutes on a cold runner.
+    # The finished binaries are kept rather than Go's module and build caches: those come to about 6 GB for each
+    # platform before compression, and the whole repository has 10 GB, while the binaries compress to about 140 MB.
+    # The key has no fallback, since a binary built from any other input would be installed without a check.
+    - name: Restore rebuilt Go tools
+      id: go-tools
+      uses: actions/cache/restore@v6
+      with:
+        path: target/go-tools
+        key: go-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('.mise/mise.lock', '.mise/go*', '.mise/go/**') }}
+
+    - name: Point the rebuild hook at the restored tools
+      shell: bash --noprofile --norc -euo pipefail {0}
+      run: echo "GO_REBUILD_CACHE=target/go-tools" >> "$GITHUB_ENV"
 
     - name: Install mise tools
       id: install-mise-tools
@@ -131,6 +146,14 @@ runs:
       run: |
         sleep 20
         mise install
+
+    # Saved here rather than when the job ends, so that a test failing later does not lose it.
+    - name: Save rebuilt Go tools
+      if: steps.go-tools.outputs.cache-hit != 'true'
+      uses: actions/cache/save@v6
+      with:
+        path: target/go-tools
+        key: ${{ steps.go-tools.outputs.cache-primary-key }}
 
     - name: Remove mise shim
       uses: $/.github/actions/remove-mise-shim

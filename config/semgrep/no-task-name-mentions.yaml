@@ -129,7 +129,7 @@ rules:
         - "/config/otelcol-nvidia.yaml" # Likewise.
         - "/config/otelcol-winmetrics.yaml" # Likewise.
         - "/config/otelcol-winperf.yaml" # Likewise.
-        - "/config/conftest/policy/mise/mise.rego" # Names the task each os-scoped exporter tool exists for.
+        - "/config/conftest/policy/mise/tool_allowlists.rego" # Names the task each os-scoped exporter tool exists for.
         - "/services/ws-wasi-runner/tests/o2_ingest_search.rs" # Its subject is the server those tasks run.
         - "/utilities/cli/templates/readme/dekit.md.j2" # Emits those task names into the deployments it generates.
         - "/utilities/cli/templates/readme/mise.md.j2" # Likewise.

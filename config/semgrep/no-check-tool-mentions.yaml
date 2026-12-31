@@ -25,7 +25,7 @@ rules:
         - "/.github/actions/install-mise-tools/action.yaml" # Stages the tool for CI.
         - "/.github/workflows/test.yaml" # Notes the Windows lane's source-build fallback for it.
         - "/Dockerfile" # Disables the tool for an image whose build does not need it.
-        - "/config/conftest/policy/mise/mise.rego" # Allowlists it as a `cargo:` tool with no prebuilt.
+        - "/config/conftest/policy/mise/tool_allowlists.rego" # Allowlists it as a `cargo:` tool with no prebuilt.
         - "/config/taplo/mise-cargo-backend-allowlist.schema.json" # Same allowlist, as a TOML schema enum.
         - "/CHECKS.md" # The generated catalogue of every check, which names each tool by design.
         - "/config/semgrep/no-*-mentions.yaml" # The mention bans, which cannot help but name what they ban.
@@ -98,7 +98,7 @@ rules:
         - "/config/deny.toml" # Its own config, including which scanner honours which advisory id.
         - "/CHECKS.md" # The generated catalogue of every check, which names each tool by design.
         - "/config/semgrep/no-*-mentions.yaml" # The mention bans, which cannot help but name what they ban.
-        - "/config/conftest/policy/mise/mise.rego" # Allowlists it as a tool with no prebuilt at some triple.
+        - "/config/conftest/policy/mise/tool_allowlists.rego" # Allowlists it as a tool with no prebuilt at some triple.
         - "/config/taplo/mise-cargo-backend-allowlist.schema.json" # The same allowlist, as a TOML schema enum.
     pattern-regex: "(?i)cargo-deny"
     message: >-
@@ -149,7 +149,7 @@ rules:
         - "/AGENTS.md" # Documents which checks an agent runs for which file types.
         - "/.github/workflows/codeql.yaml" # Names the check that keeps the coverage an excluded query gave up.
         - "/config/clang-tidy.yaml" # Its own config, including which external code each check mirrors.
-        - "/config/conftest/policy/mise/mise.rego" # Allowlists it as a `cargo:` tool with no prebuilt.
+        - "/config/conftest/policy/mise/tool_allowlists.rego" # Allowlists it as a `cargo:` tool with no prebuilt.
         - "/CHECKS.md" # The generated catalogue of every check, which names each tool by design.
         - "/config/semgrep/no-*-mentions.yaml" # The mention bans, which cannot help but name what they ban.
     pattern-regex: "(?i)clang-tidy"
@@ -538,7 +538,7 @@ rules:
         - "/config/conftest/policy/mise_lock/mise_lock.rego" # Allowlists it as a tool locking a glibc build.
         - "/config/dprint.jsonc" # The other formatter, tuned to agree with it.
         - "/config/semgrep/prefer-yaml-toml.yaml" # Allowlists its config, which can only be JSONC.
-        - "/config/conftest/policy/mise/mise.rego" # Allowlists it as a tool with no prebuilt at some triple.
+        - "/config/conftest/policy/mise/tool_allowlists.rego" # Allowlists it as a tool with no prebuilt at some triple.
         - "/CHECKS.md" # The generated catalogue of every check, which names each tool by design.
         - "/config/semgrep/no-*-mentions.yaml" # The mention bans, which cannot help but name what they ban.
     pattern-regex: "(?i)oxfmt"
@@ -560,7 +560,7 @@ rules:
         - "/config/oxlintrc.jsonc" # Its own config, including which external code each rule mirrors.
         - "/config/oxfmtrc.jsonc" # Names the shared JSONC configs the formatter must skip.
         - "/config/semgrep/prefer-yaml-toml.yaml" # Allowlists its config, which can only be JSONC.
-        - "/config/conftest/policy/mise/mise.rego" # Allowlists it as a tool with no prebuilt at some triple.
+        - "/config/conftest/policy/mise/tool_allowlists.rego" # Allowlists it as a tool with no prebuilt at some triple.
         - "/CHECKS.md" # The generated catalogue of every check, which names each tool by design.
         - "/utilities/int-gen/src/checks.rs" # Reads its config, to list the linters it runs in that catalogue.
         - "/config/semgrep/no-*-mentions.yaml" # The mention bans, which cannot help but name what they ban.
@@ -599,6 +599,7 @@ rules:
         - "/config/trivyignore-tools.yaml" # Scopes each accepted finding to a tool's install path, which names it.
         - "/.mise/**" # Tool pin, lockfile entry, and the check/fix tasks.
         - "/AGENTS.md" # Documents which checks an agent runs for which file types.
+        - "/config/conftest/policy/mise/tool_allowlists.rego" # Allowlists it as a tool with no prebuilt at some triple.
         - "/config/regal.yaml" # Its own config.
         - "/CHECKS.md" # The generated catalogue of every check, which names each tool by design.
         # The generated Bluetooth SIG company table, whose `Regal Beloit America, Inc.` is a company, not the linter.
@@ -663,7 +664,7 @@ rules:
         - "/config/ryl.toml" # Its own config.
         - "/.github/workflows/gpu-probe.yaml" # Disables the tool for probe jobs, which would build it from source.
         - "/config/conftest/policy/mise_lock/mise_lock.rego" # Allowlists it as a tool locking a glibc build.
-        - "/config/conftest/policy/mise/mise.rego" # Allowlists it as a tool with no prebuilt at some triple.
+        - "/config/conftest/policy/mise/tool_allowlists.rego" # Allowlists it as a tool with no prebuilt at some triple.
         - "/config/taplo/mise-cargo-backend-allowlist.schema.json" # The same allowlist, as a TOML schema enum.
         - "/CHECKS.md" # The generated catalogue of every check, which names each tool by design.
         - "/config/semgrep/no-*-mentions.yaml" # The mention bans, which cannot help but name what they ban.

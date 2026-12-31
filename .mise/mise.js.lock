@@ -59,8 +59,8 @@ checksum = "sha256:4705fa429bc730cd4663ab5ca227d2bc73bace2a87e6c7d0882012fb4b947
 url = "https://github.com/oxc-project/oxc/releases/download/apps_v1.73.0/oxlint-x86_64-pc-windows-msvc.zip"
 
 [[tools."npm:@asyncapi/generator"]]
-version = "3.5.2"
-aube = { path = "locks/mise.js/npm-asyncapi-generator/3.5.2~39db1ca7", digest = "sha256:e4432a6e155482e56294d10b799429c6fe5407477e4e410bdd3c2a430b1764f3" }
+version = "3.5.6"
+aube = { path = "locks/mise.js/npm-asyncapi-generator/3.5.6~39db1ca7", digest = "sha256:f0f38299bafb8ccdad1fcfc8be735cbe16762973d780f1126e87f9a32d6d584e" }
 backend = "npm:@asyncapi/generator"
 specifiers = ["latest"]
 
@@ -69,7 +69,7 @@ trust_policy_excludes = '["rollup@2.80.0"]'
 
 [[tools."npm:@asyncapi/markdown-template"]]
 version = "2.0.0"
-aube = { path = "locks/mise.js/npm-asyncapi-markdown-template/2.0.0~34f72aac", digest = "sha256:57cf1e1e3960ee9f747de3409d2b274bb8fb5f3396d55a7396bde9bc019e289d" }
+aube = { path = "locks/mise.js/npm-asyncapi-markdown-template/2.0.0~34f72aac", digest = "sha256:b502ab0a91606e7ba0090d9bf1bd61e98ef71e3b944ff69bcd6454f94a99ae57" }
 backend = "npm:@asyncapi/markdown-template"
 specifiers = ["2.0.0"]
 
@@ -101,14 +101,14 @@ backend = "npm:onnxruntime-web"
 specifiers = ["latest"]
 
 [[tools."npm:oxlint-tsgolint"]]
-version = "0.24.0"
-aube = { path = "locks/mise.js/npm-oxlint-tsgolint/0.24.0", digest = "sha256:96233041bff4285f765aefea2f502e9a42da2b99af7a48b367fe0a1121429b18" }
+version = "7.1.2000"
+aube = { path = "locks/mise.js/npm-oxlint-tsgolint/7.1.2000", digest = "sha256:765ef1fdc787c82785e269bbb3efd23c4219f5fc82af58816f84429f0fbaa78b" }
 backend = "npm:oxlint-tsgolint"
-specifiers = ["0.24.0"]
+specifiers = ["7.1.2000"]
 
 [[tools."npm:pnpm"]]
-version = "11.28.11"
-aube = { path = "locks/mise.js/npm-pnpm/11.28.11", digest = "sha256:c505232b715f75dda20ad9b8bec98a8b6b34234f37704aeede16752641c54278" }
+version = "11.29.1"
+aube = { path = "locks/mise.js/npm-pnpm/11.29.1", digest = "sha256:a711eb02675ce0ab21bc2d3ce22ff73414b1cfcf2f02a67a104849ad563c8581" }
 backend = "npm:pnpm"
 specifiers = ["11"]
 

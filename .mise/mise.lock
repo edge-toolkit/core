@@ -716,34 +716,33 @@ url = "https://github.com/EmbarkStudios/cargo-deny/releases/download/0.22.1/carg
 url_api = "https://api.github.com/repos/EmbarkStudios/cargo-deny/releases/assets/787903142"
 
 [[tools."aqua:StyraInc/regal"]]
-version = "0.43.0"
+version = "0.45.0"
 backend = "aqua:StyraInc/regal"
 specifiers = ["latest"]
 
 [tools."aqua:StyraInc/regal"."platforms.linux-arm64"]
-checksum = "sha256:d4fd44a191d5b12a5ab980f56d7eddfed0718129c43d1ede5e8dbc9d217fdcb8"
-url = "https://github.com/open-policy-agent/regal/releases/download/v0.43.0/regal_Linux_arm64"
-url_api = "https://api.github.com/repos/open-policy-agent/regal/releases/assets/598403605"
+checksum = "sha256:329e515b2f3d9a12ae708224bfb109e679c1edbc0d91f2f95c763a7df111a549"
+checksum_source = "mise-versions"
+url = "https://github.com/open-policy-agent/regal/releases/download/v0.45.0/regal_Linux_arm64"
+url_api = "https://api.github.com/repos/open-policy-agent/regal/releases/assets/896113839"
 
 [tools."aqua:StyraInc/regal"."platforms.linux-x64"]
-checksum = "sha256:5e7d030064e307d54e6ffa3d85b8d9052d3d40b7afa10262c86c886f8a76559d"
-url = "https://github.com/open-policy-agent/regal/releases/download/v0.43.0/regal_Linux_x86_64"
-url_api = "https://api.github.com/repos/open-policy-agent/regal/releases/assets/598403603"
+checksum = "sha256:1fcefefe6d0e038dfa129914d96a7e3b3341b149c7d33a964b6db4bf1e8ef732"
+checksum_source = "mise-versions"
+url = "https://github.com/open-policy-agent/regal/releases/download/v0.45.0/regal_Linux_x86_64"
+url_api = "https://api.github.com/repos/open-policy-agent/regal/releases/assets/896113844"
 
 [tools."aqua:StyraInc/regal"."platforms.macos-arm64"]
-checksum = "sha256:23a6e4ef62f288c53e65d770e9325e6d8a9c35ca3f33f6ffb5943c1f381ef540"
-url = "https://github.com/open-policy-agent/regal/releases/download/v0.43.0/regal_Darwin_arm64"
-url_api = "https://api.github.com/repos/open-policy-agent/regal/releases/assets/598403601"
-
-[tools."aqua:StyraInc/regal"."platforms.macos-x64"]
-checksum = "sha256:f33fc0ac70b6a5783b92c324123c314f7ff127bb970cf1e3dde807925cd821b7"
-url = "https://github.com/open-policy-agent/regal/releases/download/v0.43.0/regal_Darwin_x86_64"
-url_api = "https://api.github.com/repos/open-policy-agent/regal/releases/assets/598403604"
+checksum = "sha256:31bd6653c97509c5d2d8c63d373d1f1c1c64aa774abad63d32cc5c51dfc77f87"
+checksum_source = "mise-versions"
+url = "https://github.com/open-policy-agent/regal/releases/download/v0.45.0/regal_Darwin_arm64"
+url_api = "https://api.github.com/repos/open-policy-agent/regal/releases/assets/896114038"
 
 [tools."aqua:StyraInc/regal"."platforms.windows-x64"]
-checksum = "sha256:7239b548b0298fd4538b2555cce9b09a359e4d77e12d31e4210b94f154c75215"
-url = "https://github.com/open-policy-agent/regal/releases/download/v0.43.0/regal_Windows_x86_64.exe"
-url_api = "https://api.github.com/repos/open-policy-agent/regal/releases/assets/598403697"
+checksum = "sha256:1021572199874f36e1d2aa4d2f2d52eab2dbab398430bac73bb85a6b06cff1d6"
+checksum_source = "mise-versions"
+url = "https://github.com/open-policy-agent/regal/releases/download/v0.45.0/regal_Windows_x86_64.exe"
+url_api = "https://api.github.com/repos/open-policy-agent/regal/releases/assets/896113843"
 
 [[tools."aqua:aquasecurity/trivy"]]
 version = "0.77.0"
@@ -961,34 +960,39 @@ checksum = "sha256:c3e0e4e867cb37aa0e84cb40d7a371701381d9d456798d5fa723dc3b440fb
 url = "https://dl.k8s.io/v1.38.0/bin/windows/amd64/kubectl.exe"
 
 [[tools."aqua:mvdan/sh"]]
-version = "3.14.1"
+version = "3.15.0"
 backend = "aqua:mvdan/sh"
 specifiers = ["latest"]
 
 [tools."aqua:mvdan/sh"."platforms.linux-arm64"]
-checksum = "sha256:5f2db09dae91fca848f7adbdd014632e921a383863a2ad7e0450ad3aba0c6489"
-url = "https://github.com/mvdan/sh/releases/download/v3.14.1/shfmt_v3.14.1_linux_arm64"
-url_api = "https://api.github.com/repos/mvdan/sh/releases/assets/547320869"
+checksum = "sha256:80d76b688845a088c186a33842ab92678de473535e8c4a52a8777d0c69bd435a"
+checksum_source = "mise-versions"
+url = "https://github.com/mvdan/sh/releases/download/v3.15.0/shfmt_v3.15.0_linux_arm64"
+url_api = "https://api.github.com/repos/mvdan/sh/releases/assets/817761931"
 
 [tools."aqua:mvdan/sh"."platforms.linux-x64"]
-checksum = "sha256:76e77641faa025814b77f153b29796b8e6fa2fca03e0c76a691608b86c7ea7bf"
-url = "https://github.com/mvdan/sh/releases/download/v3.14.1/shfmt_v3.14.1_linux_amd64"
-url_api = "https://api.github.com/repos/mvdan/sh/releases/assets/547320883"
+checksum = "sha256:f2492d84c0608cccadabf7b1f94f0b669352f17c5d19ecac5f1418b6835f5e41"
+checksum_source = "mise-versions"
+url = "https://github.com/mvdan/sh/releases/download/v3.15.0/shfmt_v3.15.0_linux_amd64"
+url_api = "https://api.github.com/repos/mvdan/sh/releases/assets/817762022"
 
 [tools."aqua:mvdan/sh"."platforms.macos-arm64"]
-checksum = "sha256:b7c872db63553ccffc7253aba3ed7d4885a27d83f1ba567b1138c6315a5847e5"
-url = "https://github.com/mvdan/sh/releases/download/v3.14.1/shfmt_v3.14.1_darwin_arm64"
-url_api = "https://api.github.com/repos/mvdan/sh/releases/assets/547320930"
+checksum = "sha256:f47c095e05b61181986ae2043ff5025b6b7232ac194a75f519ab3f8e364653a9"
+checksum_source = "mise-versions"
+url = "https://github.com/mvdan/sh/releases/download/v3.15.0/shfmt_v3.15.0_darwin_arm64"
+url_api = "https://api.github.com/repos/mvdan/sh/releases/assets/817762072"
 
 [tools."aqua:mvdan/sh"."platforms.macos-x64"]
-checksum = "sha256:d33eee0da0f92835b3562e9767a05cee7e4eaeef47daa03bfd09da17b4b590a6"
-url = "https://github.com/mvdan/sh/releases/download/v3.14.1/shfmt_v3.14.1_darwin_amd64"
-url_api = "https://api.github.com/repos/mvdan/sh/releases/assets/547320946"
+checksum = "sha256:443074cbeda9421d3733e33f2600f918f92a0e3386dfd012379a7c933f06e89d"
+checksum_source = "mise-versions"
+url = "https://github.com/mvdan/sh/releases/download/v3.15.0/shfmt_v3.15.0_darwin_amd64"
+url_api = "https://api.github.com/repos/mvdan/sh/releases/assets/817762089"
 
 [tools."aqua:mvdan/sh"."platforms.windows-x64"]
-checksum = "sha256:13629ce28442ca80b6b5a819f7574ab39e1c28c6e26734ca816c9714e04851df"
-url = "https://github.com/mvdan/sh/releases/download/v3.14.1/shfmt_v3.14.1_windows_amd64.exe"
-url_api = "https://api.github.com/repos/mvdan/sh/releases/assets/547320827"
+checksum = "sha256:78a8d36b2e43fb791f47e34a8185f0252da0111dba89f86bc66482d0815859a5"
+checksum_source = "mise-versions"
+url = "https://github.com/mvdan/sh/releases/download/v3.15.0/shfmt_v3.15.0_windows_amd64.exe"
+url_api = "https://api.github.com/repos/mvdan/sh/releases/assets/817761857"
 
 [[tools."aqua:rustwasm/wasm-pack"]]
 version = "0.15.1"
@@ -1607,73 +1611,73 @@ url_api = "https://api.github.com/repos/dprint/dprint/releases/assets/756773171"
 provenance = "github-attestations"
 
 [[tools.editorconfig-checker]]
-version = "4.0.2"
+version = "4.1.0"
 backend = "github:editorconfig-checker/editorconfig-checker"
 specifiers = ["latest"]
 
 [tools.editorconfig-checker."platforms.linux-arm64"]
-checksum = "sha256:abad76da8c9950fdc2a314bcd66969172aa823e9c595fa7e3a389a91e34d025e"
-url = "https://github.com/editorconfig-checker/editorconfig-checker/releases/download/v4.0.2/editorconfig-checker-linux-arm64.tar.gz"
-url_api = "https://api.github.com/repos/editorconfig-checker/editorconfig-checker/releases/assets/574675779"
+checksum = "sha256:ed84e86445d4880cc6098626b70c70e74348a9ce6831842fdc56f0cf16cd28e9"
+url = "https://github.com/editorconfig-checker/editorconfig-checker/releases/download/v4.1.0/editorconfig-checker-linux-arm64.tar.gz"
+url_api = "https://api.github.com/repos/editorconfig-checker/editorconfig-checker/releases/assets/900771965"
 provenance = "github-attestations"
 
 [tools.editorconfig-checker."platforms.linux-x64"]
-checksum = "sha256:44efaef3ed14c6ab52eb87481d78e5e5c204796dccf26e2f4598a61ba17f8003"
-url = "https://github.com/editorconfig-checker/editorconfig-checker/releases/download/v4.0.2/editorconfig-checker-linux-amd64.tar.gz"
-url_api = "https://api.github.com/repos/editorconfig-checker/editorconfig-checker/releases/assets/574675771"
+checksum = "sha256:2f83e123eaa339172d06548ed726a969d774965b4ddc76cad314959080c2337e"
+url = "https://github.com/editorconfig-checker/editorconfig-checker/releases/download/v4.1.0/editorconfig-checker-linux-amd64.tar.gz"
+url_api = "https://api.github.com/repos/editorconfig-checker/editorconfig-checker/releases/assets/900771957"
 provenance = "github-attestations"
 
 [tools.editorconfig-checker."platforms.macos-arm64"]
-checksum = "sha256:ff59f57717d95fc62b8e372c8051dbbb766f7d660942409a85d027b0feb2422c"
-url = "https://github.com/editorconfig-checker/editorconfig-checker/releases/download/v4.0.2/editorconfig-checker-darwin-all.tar.gz"
-url_api = "https://api.github.com/repos/editorconfig-checker/editorconfig-checker/releases/assets/574675773"
+checksum = "sha256:b3546685561e12478214289300ff6be7b84991c32026540f416ada8f62f98a32"
+url = "https://github.com/editorconfig-checker/editorconfig-checker/releases/download/v4.1.0/editorconfig-checker-darwin-all.tar.gz"
+url_api = "https://api.github.com/repos/editorconfig-checker/editorconfig-checker/releases/assets/900772091"
 provenance = "github-attestations"
 
 [tools.editorconfig-checker."platforms.macos-x64"]
-checksum = "sha256:ff59f57717d95fc62b8e372c8051dbbb766f7d660942409a85d027b0feb2422c"
-url = "https://github.com/editorconfig-checker/editorconfig-checker/releases/download/v4.0.2/editorconfig-checker-darwin-all.tar.gz"
-url_api = "https://api.github.com/repos/editorconfig-checker/editorconfig-checker/releases/assets/574675773"
+checksum = "sha256:b3546685561e12478214289300ff6be7b84991c32026540f416ada8f62f98a32"
+url = "https://github.com/editorconfig-checker/editorconfig-checker/releases/download/v4.1.0/editorconfig-checker-darwin-all.tar.gz"
+url_api = "https://api.github.com/repos/editorconfig-checker/editorconfig-checker/releases/assets/900772091"
 provenance = "github-attestations"
 
 [tools.editorconfig-checker."platforms.windows-x64"]
-checksum = "sha256:857f8f74dfc259d73dac93573e37cf3ce01150787d7b139bf839549cc6b5beb9"
-url = "https://github.com/editorconfig-checker/editorconfig-checker/releases/download/v4.0.2/editorconfig-checker-windows-amd64.zip"
-url_api = "https://api.github.com/repos/editorconfig-checker/editorconfig-checker/releases/assets/574675794"
+checksum = "sha256:cbc1a782f7061f06cf58e8667c0b8e6c3e8f502760567e5b4d4198398478f5a3"
+url = "https://github.com/editorconfig-checker/editorconfig-checker/releases/download/v4.1.0/editorconfig-checker-windows-amd64.zip"
+url_api = "https://api.github.com/repos/editorconfig-checker/editorconfig-checker/releases/assets/900772084"
 provenance = "github-attestations"
 
 [[tools.gh]]
-version = "2.106.0"
+version = "2.108.0"
 backend = "aqua:cli/cli"
 specifiers = ["latest"]
 
 [tools.gh."platforms.linux-arm64"]
-checksum = "sha256:5e8a0c51e1a8345f36bd0b8bb88604b6a5388df16f3ab3e3b9b6d794fa223a67"
-url = "https://github.com/cli/cli/releases/download/v2.106.0/gh_2.106.0_linux_arm64.tar.gz"
-url_api = "https://api.github.com/repos/cli/cli/releases/assets/793444867"
+checksum = "sha256:46bb1b078dc84ce817b6a14dc1eeb3e1d7c7e6c16f61a84b73ed8a2f4466df02"
+url = "https://github.com/cli/cli/releases/download/v2.108.0/gh_2.108.0_linux_arm64.tar.gz"
+url_api = "https://api.github.com/repos/cli/cli/releases/assets/892606301"
 provenance = "github-attestations"
 
 [tools.gh."platforms.linux-x64"]
-checksum = "sha256:a476449fa9625413c54a3734eded62e9e480e49f421ff08e7f3b3879c059a033"
-url = "https://github.com/cli/cli/releases/download/v2.106.0/gh_2.106.0_linux_amd64.tar.gz"
-url_api = "https://api.github.com/repos/cli/cli/releases/assets/793444853"
+checksum = "sha256:09e70fd99387e52be0194131aafbac111d3404970ccc0a936f77654bba5f691e"
+url = "https://github.com/cli/cli/releases/download/v2.108.0/gh_2.108.0_linux_amd64.tar.gz"
+url_api = "https://api.github.com/repos/cli/cli/releases/assets/892606262"
 provenance = "github-attestations"
 
 [tools.gh."platforms.macos-arm64"]
-checksum = "sha256:22b2b723dfbc69b6022b1b08604ff51c0db5aa8b6774b4ced1a47b8413a995d6"
-url = "https://github.com/cli/cli/releases/download/v2.106.0/gh_2.106.0_macOS_arm64.zip"
-url_api = "https://api.github.com/repos/cli/cli/releases/assets/793444946"
+checksum = "sha256:1d64e18a3b08c9c22109179b4c7e71efee59851afdcf36a67f0dbedbb77dc509"
+url = "https://github.com/cli/cli/releases/download/v2.108.0/gh_2.108.0_macOS_arm64.zip"
+url_api = "https://api.github.com/repos/cli/cli/releases/assets/892606479"
 provenance = "github-attestations"
 
 [tools.gh."platforms.macos-x64"]
-checksum = "sha256:f43a04a5ffe0717e2e39d7591cbc50db24c6c38d09d0ea4998be27cd197758e3"
-url = "https://github.com/cli/cli/releases/download/v2.106.0/gh_2.106.0_macOS_amd64.zip"
-url_api = "https://api.github.com/repos/cli/cli/releases/assets/793444939"
+checksum = "sha256:6cbee34b495083414c5d24539741b1cd0628ac96f8ee1007ca205f1a4a3f50c4"
+url = "https://github.com/cli/cli/releases/download/v2.108.0/gh_2.108.0_macOS_amd64.zip"
+url_api = "https://api.github.com/repos/cli/cli/releases/assets/892606430"
 provenance = "github-attestations"
 
 [tools.gh."platforms.windows-x64"]
-checksum = "sha256:d406f442ca0baa3d3e9c695e9cded1aa48e67dad3294b8947e5ab84f980b4844"
-url = "https://github.com/cli/cli/releases/download/v2.106.0/gh_2.106.0_windows_amd64.zip"
-url_api = "https://api.github.com/repos/cli/cli/releases/assets/793445150"
+checksum = "sha256:fbf16c540c4c167fd0b55da15e52cd62ee47a36bdb54e3092583699eff301ef7"
+url = "https://github.com/cli/cli/releases/download/v2.108.0/gh_2.108.0_windows_amd64.zip"
+url_api = "https://api.github.com/repos/cli/cli/releases/assets/892606619"
 provenance = "github-attestations"
 
 [[tools."github:Boshen/cargo-shear"]]
@@ -1744,34 +1748,39 @@ url_api = "https://api.github.com/repos/agent-sh/agnix/releases/assets/868416493
 provenance = "github-attestations"
 
 [[tools."github:benhoyt/goawk"]]
-version = "1.32.0"
+version = "1.34.0"
 backend = "github:benhoyt/goawk"
 specifiers = ["latest"]
 
 [tools."github:benhoyt/goawk"."platforms.linux-arm64"]
-checksum = "sha256:dad03aa7f07c49770bf6ffb2244716c05b21bfbc2f2d453170d3c1173a43dd5a"
-url = "https://github.com/benhoyt/goawk/releases/download/v1.32.0/goawk_v1.32.0_linux_arm64.tar.gz"
-url_api = "https://api.github.com/repos/benhoyt/goawk/releases/assets/565012007"
+checksum = "sha256:2239a62bed25b57c64f29b6884e9bb9d8a32627f665da6ed7e024769f7271743"
+checksum_source = "mise-versions"
+url = "https://github.com/benhoyt/goawk/releases/download/v1.34.0/goawk_v1.34.0_linux_arm64.tar.gz"
+url_api = "https://api.github.com/repos/benhoyt/goawk/releases/assets/924152187"
 
 [tools."github:benhoyt/goawk"."platforms.linux-x64"]
-checksum = "sha256:eda07f45b623ea9a82e9578e69632f79dd52321f2af7ff3b43935be7b805d675"
-url = "https://github.com/benhoyt/goawk/releases/download/v1.32.0/goawk_v1.32.0_linux_amd64.tar.gz"
-url_api = "https://api.github.com/repos/benhoyt/goawk/releases/assets/565011857"
+checksum = "sha256:ac428732d6abf42d4129829cd180e6b3d42ad8d42e8344571d04415c6a9fa2cf"
+checksum_source = "mise-versions"
+url = "https://github.com/benhoyt/goawk/releases/download/v1.34.0/goawk_v1.34.0_linux_amd64.tar.gz"
+url_api = "https://api.github.com/repos/benhoyt/goawk/releases/assets/924152141"
 
 [tools."github:benhoyt/goawk"."platforms.macos-arm64"]
-checksum = "sha256:ca430af69900f20b6efb34471d31bea3fc16e301d05eab5ba2e97a4385fc5329"
-url = "https://github.com/benhoyt/goawk/releases/download/v1.32.0/goawk_v1.32.0_darwin_arm64.tar.gz"
-url_api = "https://api.github.com/repos/benhoyt/goawk/releases/assets/565011159"
+checksum = "sha256:34086d5b2e67fbd59ea3f9786b69fcfe00a6479ccf77cec0904b1007696225da"
+checksum_source = "mise-versions"
+url = "https://github.com/benhoyt/goawk/releases/download/v1.34.0/goawk_v1.34.0_darwin_arm64.tar.gz"
+url_api = "https://api.github.com/repos/benhoyt/goawk/releases/assets/924151895"
 
 [tools."github:benhoyt/goawk"."platforms.macos-x64"]
-checksum = "sha256:8b0d0d58db755266916b24f6c4257cdef018fe2d7d337e0c1afa3d1036e5c09e"
-url = "https://github.com/benhoyt/goawk/releases/download/v1.32.0/goawk_v1.32.0_darwin_amd64.tar.gz"
-url_api = "https://api.github.com/repos/benhoyt/goawk/releases/assets/565010960"
+checksum = "sha256:43b43016f6d30b223aef6b026d3ee80f7466bd41b3268314c9dfed2be5524b8d"
+checksum_source = "mise-versions"
+url = "https://github.com/benhoyt/goawk/releases/download/v1.34.0/goawk_v1.34.0_darwin_amd64.tar.gz"
+url_api = "https://api.github.com/repos/benhoyt/goawk/releases/assets/924151696"
 
 [tools."github:benhoyt/goawk"."platforms.windows-x64"]
-checksum = "sha256:2cebd8d64a8eaf84b2787edec8c0274760166e077bc2bdbb69d41537b56cf32c"
-url = "https://github.com/benhoyt/goawk/releases/download/v1.32.0/goawk_v1.32.0_windows_amd64.zip"
-url_api = "https://api.github.com/repos/benhoyt/goawk/releases/assets/565012345"
+checksum = "sha256:b200c290960d2fb4d06045d1aff87ec80c83e699f4255382b9ba0af31d94bd7d"
+checksum_source = "mise-versions"
+url = "https://github.com/benhoyt/goawk/releases/download/v1.34.0/goawk_v1.34.0_windows_amd64.zip"
+url_api = "https://api.github.com/repos/benhoyt/goawk/releases/assets/924152325"
 
 [[tools."github:caldempsey/parfit"]]
 version = "0.4.4"
@@ -1812,38 +1821,39 @@ url_api = "https://api.github.com/repos/caldempsey/parfit/releases/assets/404472
 provenance = "github-attestations"
 
 [[tools."github:dbohdan/recur"]]
-version = "3.3.0"
+version = "3.4.0"
 backend = "github:dbohdan/recur"
 specifiers = ["latest"]
 
 [tools."github:dbohdan/recur"."platforms.linux-arm64"]
-checksum = "sha256:775b69bfc32e24f0bb1682a3a28dac5eb956b8e2ecc48823106ad5a2de5e24ea"
+checksum = "sha256:078582673f5e02185a0dd46f0f466aa258909fc9c3e3dd2d6f458364354dc110"
 checksum_source = "mise-versions"
-url = "https://github.com/dbohdan/recur/releases/download/v3.3.0/recur-v3.3.0-linux-arm64"
-url_api = "https://api.github.com/repos/dbohdan/recur/releases/assets/420490426"
+url = "https://github.com/dbohdan/recur/releases/download/v3.4.0/recur-v3.4.0-linux-arm64"
+url_api = "https://api.github.com/repos/dbohdan/recur/releases/assets/916183629"
 
 [tools."github:dbohdan/recur"."platforms.linux-x64"]
-checksum = "sha256:6b24252baecc2dca9607f2b5a6694f496d8344e6db2142c1c232daadfdc06f62"
+checksum = "sha256:16347be18e2eb8a688dcb4aec540f1c8d7443bc17028e483009d938e9e443541"
 checksum_source = "mise-versions"
-url = "https://github.com/dbohdan/recur/releases/download/v3.3.0/recur-v3.3.0-linux-amd64"
-url_api = "https://api.github.com/repos/dbohdan/recur/releases/assets/420490453"
+url = "https://github.com/dbohdan/recur/releases/download/v3.4.0/recur-v3.4.0-linux-amd64"
+url_api = "https://api.github.com/repos/dbohdan/recur/releases/assets/916183731"
 
 [tools."github:dbohdan/recur"."platforms.macos-arm64"]
-checksum = "sha256:1afe94c5f2a026d09c2e1c7b012c6832eab027f2d1e6b5e5e864cdad0edb8106"
-url = "https://github.com/dbohdan/recur/releases/download/v3.3.0/recur-v3.3.0-darwin-arm64"
-url_api = "https://api.github.com/repos/dbohdan/recur/releases/assets/420490435"
+checksum = "sha256:8d0fdd4ffb76820172a9a7ae013fb495125dd2798255023f4877e1b29b8849ec"
+checksum_source = "mise-versions"
+url = "https://github.com/dbohdan/recur/releases/download/v3.4.0/recur-v3.4.0-darwin-arm64"
+url_api = "https://api.github.com/repos/dbohdan/recur/releases/assets/916184159"
 
 [tools."github:dbohdan/recur"."platforms.macos-x64"]
-checksum = "sha256:0159535e031d942616653effc6b20537425959ebbbd65dd8c6deff4e04b8494b"
+checksum = "sha256:db3587ed4f59d58c6c885bf2467eba7a4ebaecc3865968ca71495edb068c71d4"
 checksum_source = "mise-versions"
-url = "https://github.com/dbohdan/recur/releases/download/v3.3.0/recur-v3.3.0-darwin-amd64"
-url_api = "https://api.github.com/repos/dbohdan/recur/releases/assets/420490457"
+url = "https://github.com/dbohdan/recur/releases/download/v3.4.0/recur-v3.4.0-darwin-amd64"
+url_api = "https://api.github.com/repos/dbohdan/recur/releases/assets/916184030"
 
 [tools."github:dbohdan/recur"."platforms.windows-x64"]
-checksum = "sha256:6e03ddc8898ec852de498e46606cc576883c15184978f4a92e086264a81d627c"
+checksum = "sha256:232198df1b72f170076f5cc35919b69d3f90706a64cf6f57de5a405a0357034e"
 checksum_source = "mise-versions"
-url = "https://github.com/dbohdan/recur/releases/download/v3.3.0/recur-v3.3.0-windows-amd64.exe"
-url_api = "https://api.github.com/repos/dbohdan/recur/releases/assets/420490341"
+url = "https://github.com/dbohdan/recur/releases/download/v3.4.0/recur-v3.4.0-windows-amd64.exe"
+url_api = "https://api.github.com/repos/dbohdan/recur/releases/assets/916183166"
 
 [[tools."github:esp-rs/espflash"]]
 version = "4.7.0"
@@ -2078,39 +2088,39 @@ url = "https://github.com/lycheeverse/lychee/releases/download/lychee-v0.24.2/ly
 url_api = "https://api.github.com/repos/lycheeverse/lychee/releases/assets/409959491"
 
 [[tools."github:nats-io/nats-server"]]
-version = "2.15.3"
+version = "2.15.4"
 backend = "github:nats-io/nats-server"
-specifiers = ["2.15.3"]
+specifiers = ["2.15.4"]
 
 [tools."github:nats-io/nats-server"."platforms.linux-arm64"]
-checksum = "sha256:4a2088b3ec7103bf79d6484f55e80ab5d10204811d9ae6f7a33e8544d98dd45d"
+checksum = "sha256:8ce448e40add804c5ed7be3fffe6d0e821d62afe4206c3241dad5c1266434d93"
 checksum_source = "mise-versions"
-url = "https://github.com/nats-io/nats-server/releases/download/v2.15.3/nats-server-v2.15.3-linux-arm64.tar.gz"
-url_api = "https://api.github.com/repos/nats-io/nats-server/releases/assets/735434673"
+url = "https://github.com/nats-io/nats-server/releases/download/v2.15.4/nats-server-v2.15.4-linux-arm64.tar.gz"
+url_api = "https://api.github.com/repos/nats-io/nats-server/releases/assets/885505070"
 
 [tools."github:nats-io/nats-server"."platforms.linux-x64"]
-checksum = "sha256:32e18c1e78d7ef4f86e483070eef3abb2647c3d4d67e29668077c7ad81da0797"
+checksum = "sha256:f18e89a0646174fef4eae3ba9f6e8bec96f277657f089f1c2e6b51d3f37b9d85"
 checksum_source = "mise-versions"
-url = "https://github.com/nats-io/nats-server/releases/download/v2.15.3/nats-server-v2.15.3-linux-amd64.tar.gz"
-url_api = "https://api.github.com/repos/nats-io/nats-server/releases/assets/735434596"
+url = "https://github.com/nats-io/nats-server/releases/download/v2.15.4/nats-server-v2.15.4-linux-amd64.tar.gz"
+url_api = "https://api.github.com/repos/nats-io/nats-server/releases/assets/885505242"
 
 [tools."github:nats-io/nats-server"."platforms.macos-arm64"]
-checksum = "sha256:a7e25e32247024449e32dcb7129ff416dca3a2cd569fe3c205603ecf8fe5f810"
+checksum = "sha256:d66e8400b8451259f3908b7098e3df59942de32266503c71ae04132b381de783"
 checksum_source = "mise-versions"
-url = "https://github.com/nats-io/nats-server/releases/download/v2.15.3/nats-server-v2.15.3-darwin-arm64.tar.gz"
-url_api = "https://api.github.com/repos/nats-io/nats-server/releases/assets/735434744"
+url = "https://github.com/nats-io/nats-server/releases/download/v2.15.4/nats-server-v2.15.4-darwin-arm64.tar.gz"
+url_api = "https://api.github.com/repos/nats-io/nats-server/releases/assets/885504958"
 
 [tools."github:nats-io/nats-server"."platforms.macos-x64"]
-checksum = "sha256:d274cfb9d6e26ffbb04007bfe744d46a8b4f4e5d218741f8ee89aa687c658bc1"
+checksum = "sha256:1242c2f024a838cc4fe3f36150cf02322df8142e718e5e6b801941d0285fd6c4"
 checksum_source = "mise-versions"
-url = "https://github.com/nats-io/nats-server/releases/download/v2.15.3/nats-server-v2.15.3-darwin-amd64.tar.gz"
-url_api = "https://api.github.com/repos/nats-io/nats-server/releases/assets/735434729"
+url = "https://github.com/nats-io/nats-server/releases/download/v2.15.4/nats-server-v2.15.4-darwin-amd64.tar.gz"
+url_api = "https://api.github.com/repos/nats-io/nats-server/releases/assets/885504953"
 
 [tools."github:nats-io/nats-server"."platforms.windows-x64"]
-checksum = "sha256:b202c46689a56b17e88939b6c53a25294021b000b9c7225209bcb1bbda347bad"
+checksum = "sha256:77775b4a249eaceb3c582c3332cd8861ad0588fbdfaef07107cacb8ab601530e"
 checksum_source = "mise-versions"
-url = "https://github.com/nats-io/nats-server/releases/download/v2.15.3/nats-server-v2.15.3-windows-amd64.zip"
-url_api = "https://api.github.com/repos/nats-io/nats-server/releases/assets/735434713"
+url = "https://github.com/nats-io/nats-server/releases/download/v2.15.4/nats-server-v2.15.4-windows-amd64.zip"
+url_api = "https://api.github.com/repos/nats-io/nats-server/releases/assets/885505200"
 
 [[tools."github:nextest-rs/nextest"]]
 version = "0.9.152"
@@ -2186,38 +2196,39 @@ url = "https://github.com/noemaforge/vimanam/releases/download/v2.2.0/vimanam-x8
 url_api = "https://api.github.com/repos/noemaforge/vimanam/releases/assets/784167469"
 
 [[tools."github:open-telemetry/opentelemetry-collector-releases"]]
-version = "0.166.0"
+version = "0.167.0"
 backend = "github:open-telemetry/opentelemetry-collector-releases"
-specifiers = ["0.166.0"]
+specifiers = ["0.167.0"]
 
 [tools."github:open-telemetry/opentelemetry-collector-releases"."platforms.linux-arm64"]
-checksum = "sha256:5f7fd2c0481d04074ac9d94e5b565da1a5e7e4df15dd59a8172f5a8f95d2bec3"
+checksum = "sha256:03c2c318ad6fce769098ad860c860c30a2a8069b9881e158f2c78daaacbdcf89"
 checksum_source = "mise-versions"
-url = "https://github.com/open-telemetry/opentelemetry-collector-releases/releases/download/v0.166.0/otelcol_0.166.0_linux_arm64.tar.gz"
-url_api = "https://api.github.com/repos/open-telemetry/opentelemetry-collector-releases/releases/assets/789375871"
+url = "https://github.com/open-telemetry/opentelemetry-collector-releases/releases/download/v0.167.0/otelcol_0.167.0_linux_arm64.tar.gz"
+url_api = "https://api.github.com/repos/open-telemetry/opentelemetry-collector-releases/releases/assets/863492375"
 
 [tools."github:open-telemetry/opentelemetry-collector-releases"."platforms.linux-x64"]
-checksum = "sha256:b2feb1185c156dc9def40d800afe58977bc2c85b2560274147a4f631f3e0deda"
+checksum = "sha256:e8a6ff7207221f7db70772c3eb9fdacee8d90153c8809fb34cfc2bf3037b02b2"
 checksum_source = "mise-versions"
-url = "https://github.com/open-telemetry/opentelemetry-collector-releases/releases/download/v0.166.0/otelcol_0.166.0_linux_amd64.tar.gz"
-url_api = "https://api.github.com/repos/open-telemetry/opentelemetry-collector-releases/releases/assets/789375728"
+url = "https://github.com/open-telemetry/opentelemetry-collector-releases/releases/download/v0.167.0/otelcol_0.167.0_linux_amd64.tar.gz"
+url_api = "https://api.github.com/repos/open-telemetry/opentelemetry-collector-releases/releases/assets/863491870"
 
 [tools."github:open-telemetry/opentelemetry-collector-releases"."platforms.macos-arm64"]
-checksum = "sha256:9109647af93b40ed737d21c7f7e00d82abbf1726d73a53f1ce65411006648c79"
-url = "https://github.com/open-telemetry/opentelemetry-collector-releases/releases/download/v0.166.0/otelcol_0.166.0_darwin_arm64.tar.gz"
-url_api = "https://api.github.com/repos/open-telemetry/opentelemetry-collector-releases/releases/assets/789375526"
+checksum = "sha256:ba39677e0979803ea29252961bc8ba502031aa84c9efa3b568eb8b62dffc0e40"
+checksum_source = "mise-versions"
+url = "https://github.com/open-telemetry/opentelemetry-collector-releases/releases/download/v0.167.0/otelcol_0.167.0_darwin_arm64.tar.gz"
+url_api = "https://api.github.com/repos/open-telemetry/opentelemetry-collector-releases/releases/assets/863491466"
 
 [tools."github:open-telemetry/opentelemetry-collector-releases"."platforms.macos-x64"]
-checksum = "sha256:4a396c877df9345c7d7e401d5a81fbc6321db45ee6d7ea1918af3ec027a9de61"
+checksum = "sha256:ec5111d435d523905863ab0a399dac36e852bb290967d508103ccda69110c44f"
 checksum_source = "mise-versions"
-url = "https://github.com/open-telemetry/opentelemetry-collector-releases/releases/download/v0.166.0/otelcol_0.166.0_darwin_amd64.tar.gz"
-url_api = "https://api.github.com/repos/open-telemetry/opentelemetry-collector-releases/releases/assets/789375530"
+url = "https://github.com/open-telemetry/opentelemetry-collector-releases/releases/download/v0.167.0/otelcol_0.167.0_darwin_amd64.tar.gz"
+url_api = "https://api.github.com/repos/open-telemetry/opentelemetry-collector-releases/releases/assets/863491471"
 
 [tools."github:open-telemetry/opentelemetry-collector-releases"."platforms.windows-x64"]
-checksum = "sha256:20462a8d1dc069c5e2727c71ba0fe03370a63edb16f66c4de405696241f6c37c"
+checksum = "sha256:c6fc1269c202c9a9135912fba44e97433adc634a627eeeb9717e4b6043588b40"
 checksum_source = "mise-versions"
-url = "https://github.com/open-telemetry/opentelemetry-collector-releases/releases/download/v0.166.0/otelcol_0.166.0_windows_amd64.tar.gz"
-url_api = "https://api.github.com/repos/open-telemetry/opentelemetry-collector-releases/releases/assets/789362000"
+url = "https://github.com/open-telemetry/opentelemetry-collector-releases/releases/download/v0.167.0/otelcol_0.167.0_windows_amd64.tar.gz"
+url_api = "https://api.github.com/repos/open-telemetry/opentelemetry-collector-releases/releases/assets/863481320"
 
 [[tools."github:owenlamont/ryl"]]
 version = "0.30.0"
@@ -2365,20 +2376,20 @@ url_api = "https://api.github.com/repos/taiki-e/cargo-hack/releases/assets/69852
 provenance = "github-attestations"
 
 [[tools."github:utkuozdemir/nvidia_gpu_exporter"]]
-version = "1.17.0"
+version = "1.19.0"
 backend = "github:utkuozdemir/nvidia_gpu_exporter"
-specifiers = ["1.17.0"]
+specifiers = ["1.19.0"]
 
 [tools."github:utkuozdemir/nvidia_gpu_exporter"."platforms.linux-arm64"]
-checksum = "sha256:7bfb3a5cca5a3e5873839c5a45d574dc45030881846b04ddd76cebce69714fce"
-url = "https://github.com/utkuozdemir/nvidia_gpu_exporter/releases/download/v1.17.0/nvidia_gpu_exporter_1.17.0_linux_arm64.tar.gz"
-url_api = "https://api.github.com/repos/utkuozdemir/nvidia_gpu_exporter/releases/assets/699892210"
+checksum = "sha256:069dde73cc14e7ae6ae05842dec9162d5f0d436d1675ff6b85aa6b188f769001"
+url = "https://github.com/utkuozdemir/nvidia_gpu_exporter/releases/download/v1.19.0/nvidia_gpu_exporter_1.19.0_linux_arm64.tar.gz"
+url_api = "https://api.github.com/repos/utkuozdemir/nvidia_gpu_exporter/releases/assets/752401166"
 provenance = "github-attestations"
 
 [tools."github:utkuozdemir/nvidia_gpu_exporter"."platforms.linux-x64"]
-checksum = "sha256:c0d0843e3c3659d6613373353f6552c041226f3627eab0e4892e45dfb03a6e02"
-url = "https://github.com/utkuozdemir/nvidia_gpu_exporter/releases/download/v1.17.0/nvidia_gpu_exporter_1.17.0_linux_x86_64.tar.gz"
-url_api = "https://api.github.com/repos/utkuozdemir/nvidia_gpu_exporter/releases/assets/699892169"
+checksum = "sha256:0aacdd51c6941d2af95b9f8439fc6f29018324dbb7182f1b9dd7f9a71fd61285"
+url = "https://github.com/utkuozdemir/nvidia_gpu_exporter/releases/download/v1.19.0/nvidia_gpu_exporter_1.19.0_linux_x86_64.tar.gz"
+url_api = "https://api.github.com/repos/utkuozdemir/nvidia_gpu_exporter/releases/assets/752401199"
 provenance = "github-attestations"
 
 [[tools."github:uutils/coreutils"]]
@@ -2549,6 +2560,11 @@ url = "https://dl.google.com/go/go1.27.5.windows-amd64.zip"
 version = "0.1.0"
 backend = "go:github.com/noperator/jqfmt/cmd/jqfmt"
 specifiers = ["0.1.0"]
+
+[[tools."go:github.com/open-policy-agent/regal"]]
+version = "0.45.0"
+backend = "go:github.com/open-policy-agent/regal"
+specifiers = ["0.45.0"]
 
 [[tools.hadolint]]
 version = "2.15.1"
@@ -2807,39 +2823,39 @@ checksum = "sha256:97cde0e6f2bfc44422cdb37ea507ca06f257b8bd70852ee532d44684e4656
 url = "https://nodejs.org/dist/v24.24.0/node-v24.24.0-win-x64.zip"
 
 [[tools.osv-scanner]]
-version = "2.7.1"
+version = "2.8.1"
 backend = "aqua:google/osv-scanner"
 specifiers = ["latest"]
 
 [tools.osv-scanner."platforms.linux-arm64"]
-checksum = "sha256:983d22fbad9724514e3fcc6acc83b5fa64c5ffa6b0d9f510028f22c1b223ff81"
+checksum = "sha256:883a9bd165b837e92a745ec87d7a307d663420009f553d1a78415a399a7d63fc"
 checksum_source = "mise-versions"
-url = "https://github.com/google/osv-scanner/releases/download/v2.7.1/osv-scanner_linux_arm64"
-url_api = "https://api.github.com/repos/google/osv-scanner/releases/assets/726165576"
+url = "https://github.com/google/osv-scanner/releases/download/v2.8.1/osv-scanner_linux_arm64"
+url_api = "https://api.github.com/repos/google/osv-scanner/releases/assets/919886885"
 
 [tools.osv-scanner."platforms.linux-x64"]
-checksum = "sha256:fb7dab19a8bd9bbe5c3189f09d4b7ee1820c9553a23bac202648a56efd2f6ee8"
+checksum = "sha256:57f5f728d1d2e5fe74c38e9e900d3ce707316b206360cfc3a798eb997d183b1f"
 checksum_source = "mise-versions"
-url = "https://github.com/google/osv-scanner/releases/download/v2.7.1/osv-scanner_linux_amd64"
-url_api = "https://api.github.com/repos/google/osv-scanner/releases/assets/726165286"
+url = "https://github.com/google/osv-scanner/releases/download/v2.8.1/osv-scanner_linux_amd64"
+url_api = "https://api.github.com/repos/google/osv-scanner/releases/assets/919886681"
 
 [tools.osv-scanner."platforms.macos-arm64"]
-checksum = "sha256:b22c02877a811c8f78956e8643efa554932b7378f590d13f8e97d4e9448a29f3"
+checksum = "sha256:93c32a5854767fe0d99a5065ee082d9d9f62a20499b3dae2d0d7d21e62d84fe5"
 checksum_source = "mise-versions"
-url = "https://github.com/google/osv-scanner/releases/download/v2.7.1/osv-scanner_darwin_arm64"
-url_api = "https://api.github.com/repos/google/osv-scanner/releases/assets/726165290"
+url = "https://github.com/google/osv-scanner/releases/download/v2.8.1/osv-scanner_darwin_arm64"
+url_api = "https://api.github.com/repos/google/osv-scanner/releases/assets/919886679"
 
 [tools.osv-scanner."platforms.macos-x64"]
-checksum = "sha256:b8420d5485ba792626315f1bf9a5a2046e971d38eea75bf9090c38852dbc3b1b"
+checksum = "sha256:a4c9f489224ef5e0696fb7bb4d85bacdf24b668107af0c072f91298d68662c45"
 checksum_source = "mise-versions"
-url = "https://github.com/google/osv-scanner/releases/download/v2.7.1/osv-scanner_darwin_amd64"
-url_api = "https://api.github.com/repos/google/osv-scanner/releases/assets/726165293"
+url = "https://github.com/google/osv-scanner/releases/download/v2.8.1/osv-scanner_darwin_amd64"
+url_api = "https://api.github.com/repos/google/osv-scanner/releases/assets/919886686"
 
 [tools.osv-scanner."platforms.windows-x64"]
-checksum = "sha256:7121dcf420aefbbf89a7f0050c4d3094e079ff93afd334dfc96f16b02ec85800"
+checksum = "sha256:aa70d283726977941ff7a0f227601f763b359b68d81f24e8514e7fe7b90809af"
 checksum_source = "mise-versions"
-url = "https://github.com/google/osv-scanner/releases/download/v2.7.1/osv-scanner_windows_amd64.exe"
-url_api = "https://api.github.com/repos/google/osv-scanner/releases/assets/726165294"
+url = "https://github.com/google/osv-scanner/releases/download/v2.8.1/osv-scanner_windows_amd64.exe"
+url_api = "https://api.github.com/repos/google/osv-scanner/releases/assets/919886684"
 
 [[tools.pipx]]
 version = "1.19.1"
@@ -2886,35 +2902,35 @@ uv = { path = "locks/pipx-j2lint/1.3.0", digest = "sha256:e9525c0767c2dd9f68f50f
 version = "1.188.0"
 backend = "pipx:semgrep"
 specifiers = ["latest"]
-uv = { path = "locks/pipx-semgrep/1.188.0", digest = "sha256:aacb81045c7f8e2db83aad220a488fa4e4473867533f35e992f7c2b822f8532f" }
+uv = { path = "locks/pipx-semgrep/1.188.0", digest = "sha256:9b2fdca3a402429d80a13089dbcd4dde1529663f902d0f309df7358b64b1eb84" }
 
 [[tools.pnpm]]
-version = "11.29.0"
+version = "11.29.1"
 backend = "aqua:pnpm/pnpm"
 specifiers = ["11"]
 
 [tools.pnpm."platforms.linux-arm64"]
-checksum = "sha256:2412eb5738ebde48330a2bd063822052cf75d039619c330e64561156aa72fe2e"
-url = "https://github.com/pnpm/pnpm/releases/download/v11.29.0/pnpm-linux-arm64.tar.gz"
-url_api = "https://api.github.com/repos/pnpm/pnpm/releases/assets/779213163"
+checksum = "sha256:4988b2d417f9548155812b19ea01b596196646715057edc1d7c79008a3a554d4"
+url = "https://github.com/pnpm/pnpm/releases/download/v11.29.1/pnpm-linux-arm64.tar.gz"
+url_api = "https://api.github.com/repos/pnpm/pnpm/releases/assets/862034285"
 provenance = "github-attestations"
 
 [tools.pnpm."platforms.linux-x64"]
-checksum = "sha256:e12858b72d12a92aa1a221dc5e698bcace14cbad6e04853e8e561fc382f1ad7e"
-url = "https://github.com/pnpm/pnpm/releases/download/v11.29.0/pnpm-linux-x64.tar.gz"
-url_api = "https://api.github.com/repos/pnpm/pnpm/releases/assets/779213162"
+checksum = "sha256:03ef20107ae3738cfad4c3cc32e54c3c1ba145d1b28c51ad6043515674aa87dc"
+url = "https://github.com/pnpm/pnpm/releases/download/v11.29.1/pnpm-linux-x64.tar.gz"
+url_api = "https://api.github.com/repos/pnpm/pnpm/releases/assets/862034280"
 provenance = "github-attestations"
 
 [tools.pnpm."platforms.macos-arm64"]
-checksum = "sha256:f324470804cc78c5ca1d75befdd7167845df1fa6832e7d4fbaaf6296882f218e"
-url = "https://github.com/pnpm/pnpm/releases/download/v11.29.0/pnpm-darwin-arm64.tar.gz"
-url_api = "https://api.github.com/repos/pnpm/pnpm/releases/assets/779213167"
+checksum = "sha256:e2f48b85e7a823a96c2f116f2df1adf9702a2760580746e862a2a93c3b222afa"
+url = "https://github.com/pnpm/pnpm/releases/download/v11.29.1/pnpm-darwin-arm64.tar.gz"
+url_api = "https://api.github.com/repos/pnpm/pnpm/releases/assets/862034279"
 provenance = "github-attestations"
 
 [tools.pnpm."platforms.windows-x64"]
-checksum = "sha256:28abb473cc61e792fc1491c3211d42cba077e066ece41cb1ce49dff2022aecdf"
-url = "https://github.com/pnpm/pnpm/releases/download/v11.29.0/pnpm-win32-x64.zip"
-url_api = "https://api.github.com/repos/pnpm/pnpm/releases/assets/779213161"
+checksum = "sha256:64f013632b5805e400c7d016e5ee816f9842ede9507bc62b2fd62577cd32abc2"
+url = "https://github.com/pnpm/pnpm/releases/download/v11.29.1/pnpm-win32-x64.zip"
+url_api = "https://api.github.com/repos/pnpm/pnpm/releases/assets/862034273"
 provenance = "github-attestations"
 
 [[tools.protoc]]
@@ -2978,34 +2994,39 @@ url = "https://github.com/astral-sh/python-build-standalone/releases/download/20
 provenance = "github-attestations"
 
 [[tools.rclone]]
-version = "1.76.0"
+version = "1.76.1"
 backend = "aqua:rclone/rclone"
 specifiers = ["latest"]
 
 [tools.rclone."platforms.linux-arm64"]
-checksum = "sha256:ee169016675e23a69d77240565133ff7dbc9b33d16fa8f7053d4af39f1eaeb78"
-url = "https://github.com/rclone/rclone/releases/download/v1.76.0/rclone-v1.76.0-linux-arm64.zip"
-url_api = "https://api.github.com/repos/rclone/rclone/releases/assets/717754279"
+checksum = "sha256:3eef4b7ed3f71f9d8c37ab63939caafb35f61441819bb91c53b4ce5c1181c698"
+checksum_source = "mise-versions"
+url = "https://github.com/rclone/rclone/releases/download/v1.76.1/rclone-v1.76.1-linux-arm64.zip"
+url_api = "https://api.github.com/repos/rclone/rclone/releases/assets/857074334"
 
 [tools.rclone."platforms.linux-x64"]
-checksum = "sha256:b00f00b3266c3764413afe599d3ec316f6f43b3e0ea8a0bc1d186d2133e46df7"
-url = "https://github.com/rclone/rclone/releases/download/v1.76.0/rclone-v1.76.0-linux-amd64.zip"
-url_api = "https://api.github.com/repos/rclone/rclone/releases/assets/717751926"
+checksum = "sha256:76e009a1d5d9325eeec3f9e0f6140c48f7b06a8cc66cec4d8ce8f1024ffa6c31"
+checksum_source = "mise-versions"
+url = "https://github.com/rclone/rclone/releases/download/v1.76.1/rclone-v1.76.1-linux-amd64.zip"
+url_api = "https://api.github.com/repos/rclone/rclone/releases/assets/857070882"
 
 [tools.rclone."platforms.macos-arm64"]
-checksum = "sha256:e72dc90b70f4947a7b72b61bde4a4fbba5777b2874fb448951ffdde67ebd0ab7"
-url = "https://github.com/rclone/rclone/releases/download/v1.76.0/rclone-v1.76.0-osx-arm64.zip"
-url_api = "https://api.github.com/repos/rclone/rclone/releases/assets/717771561"
+checksum = "sha256:f8a11796fca19cf93e8f2ea9975c63ce976b48975af3f3ccf734441479eac292"
+checksum_source = "mise-versions"
+url = "https://github.com/rclone/rclone/releases/download/v1.76.1/rclone-v1.76.1-osx-arm64.zip"
+url_api = "https://api.github.com/repos/rclone/rclone/releases/assets/857099121"
 
 [tools.rclone."platforms.macos-x64"]
-checksum = "sha256:4f5835733d52b818340f97b1fc0348a70461534d123363a183ca2b660219595a"
-url = "https://github.com/rclone/rclone/releases/download/v1.76.0/rclone-v1.76.0-osx-amd64.zip"
-url_api = "https://api.github.com/repos/rclone/rclone/releases/assets/717770733"
+checksum = "sha256:e87e6578a46f1f4fc6c47f06cc998b738c6ef4499ead8409f1a85fef63386213"
+checksum_source = "mise-versions"
+url = "https://github.com/rclone/rclone/releases/download/v1.76.1/rclone-v1.76.1-osx-amd64.zip"
+url_api = "https://api.github.com/repos/rclone/rclone/releases/assets/857098038"
 
 [tools.rclone."platforms.windows-x64"]
-checksum = "sha256:8b4fd2737ade4e70c057ef4a49deb7cffe94b0fb9d7587c189d149823f21a1dc"
-url = "https://github.com/rclone/rclone/releases/download/v1.76.0/rclone-v1.76.0-windows-amd64.zip"
-url_api = "https://api.github.com/repos/rclone/rclone/releases/assets/717775834"
+checksum = "sha256:dd427474e0cdb8bf1461c742340c893f153ec7bede92e5c1c80659248ec1dfa8"
+checksum_source = "mise-versions"
+url = "https://github.com/rclone/rclone/releases/download/v1.76.1/rclone-v1.76.1-windows-amd64.zip"
+url_api = "https://api.github.com/repos/rclone/rclone/releases/assets/857105349"
 
 [[tools.ripgrep]]
 version = "16.0.0"
@@ -3228,38 +3249,38 @@ url = "https://github.com/watchexec/watchexec/releases/download/v2.8.0/watchexec
 url_api = "https://api.github.com/repos/watchexec/watchexec/releases/assets/616138784"
 
 [[tools.yq]]
-version = "4.54.3"
+version = "4.55.1"
 backend = "aqua:mikefarah/yq"
 specifiers = ["latest"]
 
 [tools.yq."platforms.linux-arm64"]
-checksum = "sha256:89f69310b61b68d1245065a1241d1fc843f7a36cd6103ffd77ad987613bd1b67"
-url = "https://github.com/mikefarah/yq/releases/download/v4.54.3/yq_linux_arm64"
-url_api = "https://api.github.com/repos/mikefarah/yq/releases/assets/726219924"
+checksum = "sha256:69d0349df0e6b6bcedc7261d4672c09169505fbbbce277e4a20dcec8ee7580e9"
+url = "https://github.com/mikefarah/yq/releases/download/v4.55.1/yq_linux_arm64"
+url_api = "https://api.github.com/repos/mikefarah/yq/releases/assets/872912767"
 provenance = "cosign"
 
 [tools.yq."platforms.linux-x64"]
-checksum = "sha256:129534601871538efe0ba4c5e62a34fb1d5f469bcb975c4fddeb467d82974973"
-url = "https://github.com/mikefarah/yq/releases/download/v4.54.3/yq_linux_amd64"
-url_api = "https://api.github.com/repos/mikefarah/yq/releases/assets/726219936"
+checksum = "sha256:6e92be74575f4a03255b0aff9f7fcba37071a26c955387d4f62ca21ed4e190e9"
+url = "https://github.com/mikefarah/yq/releases/download/v4.55.1/yq_linux_amd64"
+url_api = "https://api.github.com/repos/mikefarah/yq/releases/assets/872912761"
 provenance = "cosign"
 
 [tools.yq."platforms.macos-arm64"]
-checksum = "sha256:a2aebb93b5bdcb61bb76f630e42a0ef6a3ee10842a6516cd7b9e4080786ec593"
-url = "https://github.com/mikefarah/yq/releases/download/v4.54.3/yq_darwin_arm64"
-url_api = "https://api.github.com/repos/mikefarah/yq/releases/assets/726219940"
+checksum = "sha256:62907c8dd0e5b1679716271c7f9b1e21f09678f0a2d3b02cbad27d86b3189c13"
+url = "https://github.com/mikefarah/yq/releases/download/v4.55.1/yq_darwin_arm64"
+url_api = "https://api.github.com/repos/mikefarah/yq/releases/assets/872912765"
 provenance = "cosign"
 
 [tools.yq."platforms.macos-x64"]
-checksum = "sha256:96d5105ffd693d6845c54fbd825b2d1bbdb8619e0a2ce6af95e5654e841e0984"
-url = "https://github.com/mikefarah/yq/releases/download/v4.54.3/yq_darwin_amd64"
-url_api = "https://api.github.com/repos/mikefarah/yq/releases/assets/726219934"
+checksum = "sha256:112156510d0b78a31ed1a6dc7277bf6c7e7b8914a5792e6df3864614e2947a4d"
+url = "https://github.com/mikefarah/yq/releases/download/v4.55.1/yq_darwin_amd64"
+url_api = "https://api.github.com/repos/mikefarah/yq/releases/assets/872912780"
 provenance = "cosign"
 
 [tools.yq."platforms.windows-x64"]
-checksum = "sha256:066ea0a09a282e47588ec1e1867280ff5ede458f7183617a2d99012e4e34f18a"
-url = "https://github.com/mikefarah/yq/releases/download/v4.54.3/yq_windows_amd64.exe"
-url_api = "https://api.github.com/repos/mikefarah/yq/releases/assets/726219881"
+checksum = "sha256:a9d709afb70d6ac5dc1a4e710560158c856b62041ca2759aa7fdb2b1f8929878"
+url = "https://github.com/mikefarah/yq/releases/download/v4.55.1/yq_windows_amd64.exe"
+url_api = "https://api.github.com/repos/mikefarah/yq/releases/assets/872912728"
 provenance = "cosign"
 
 [[tools.zizmor]]

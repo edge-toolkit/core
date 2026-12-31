@@ -110,6 +110,11 @@ required_in = [
 ]
 "config/semgrep/no-inline-suppressions.yaml" = ["/generated/rust-rest/src/retry.rs"]
 
+# The Go modules the prebuilt Go tools are rebuilt from, whose requirements and checksums repeat across tools.
+[tree.".mise/go"]
+regenerated_by = "mise run lock-go-overrides"
+required_in = ["config/jscpd.json"]
+
 # mise's npm/PyPI dependency graphs beside the .mise/mise*.lock files that reference them.
 # Package-manager lockfiles repeat the same resolution blocks across tools and against pnpm-lock.yaml by
 # construction, so only the duplication check needs to skip them.

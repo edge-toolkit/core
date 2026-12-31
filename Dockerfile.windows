@@ -128,6 +128,9 @@ COPY .mise/task-shell.sh .mise/task-shell.sh
 # .mise/locks/ holds the npm/PyPI dependency graphs the lockfiles reference, which the pipx tools replay.
 COPY .mise/mise.lock .mise/mise.lock
 COPY .mise/locks/ .mise/locks/
+# The Go tools whose postinstall builds them again with patched modules.
+COPY .mise/go-rebuild.sh .mise/go-rebuild.sh
+COPY .mise/go/ .mise/go/
 COPY .mise/config.windows.toml .mise/config.windows.toml
 COPY .mise/mise.windows.lock .mise/mise.windows.lock
 COPY .miserc.toml .miserc.toml
@@ -170,12 +173,16 @@ RUN (if exist C:\token\gh_token set /p GITHUB_TOKEN=<C:\token\gh_token) & `
 # preinstall in config.windows.toml. Both are guarded by `[settings]
 # task.run_auto_install=false`, so the preinstall task itself only runs once
 # mise has the tools it depends on.
+# Rebuilding the Go tools, here and in the next layer, leaves about 2.6 GB of modules and build cache, which nothing
+# later reads. Each layer drops its own, as a later one cannot shrink it.
 RUN (if exist C:\token\gh_token set /p GITHUB_TOKEN=<C:\token\gh_token) & `
-    mise run preinstall
+    mise run preinstall && `
+    mise exec -- go clean -cache -modcache
 
 # Install the always-loaded toolchain.
 RUN (if exist C:\token\gh_token set /p GITHUB_TOKEN=<C:\token\gh_token) & `
-    mise install
+    mise install && `
+    mise exec -- go clean -cache -modcache
 
 # build: add the guest-language toolchains (config.<lang>.toml).
 # Server Core handles dotnet + python natively (PowerShell installer; ctypes

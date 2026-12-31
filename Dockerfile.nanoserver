@@ -312,6 +312,8 @@ WORKDIR C:\workspace
 COPY .mise/config.toml .mise/config.toml
 COPY .mise/config.windows.toml .mise/config.windows.toml
 COPY .mise/task-shell.sh .mise/task-shell.sh
+# Each Go tool's postinstall runs this, which keeps the release binary here, as no lockfile is copied.
+COPY .mise/go-rebuild.sh .mise/go-rebuild.sh
 COPY .miserc.toml .miserc.toml
 
 # gh_token (a GitHub token) is OPTIONAL.

@@ -133,6 +133,17 @@ busybox_asset = "busybox64u.exe"
 dart_typegen_asset = "0.1.13-x86_64-pc-windows-msvc.tar.gz"
 gnupg_w32_asset = "2.5.20_20260513-x86_64-pc-windows.tar.gz"
 
+# `vars.task_shell` with its `bash` spelt as the path of busybox's ash, for what mise starts outside a task.
+# mise finds a task's `bash` through MISE_BASH_PATH, but looks a postinstall hook's up on PATH. In the Windows images
+# that is the msys2 bash of conda:m2-gnupg, which Nano Server cannot load and which splits PATH on `:`:
+#   bash exited with non-zero status: exit code -1073741511
+#   C:\workspace/.mise/task-shell.sh: line 74: sh: command not found
+# at https://github.com/edge-toolkit/core/actions/runs/53057831677/job/164295273291 and
+# https://github.com/edge-toolkit/core/actions/runs/53057831677/job/164295273546.
+# Keyed by the pinned http:busybox version above -- keep in sync.
+a_hook_ash = "{{ vars.a_mise_installs_fwd }}/http-busybox/1.37.0/ash.exe"
+hook_shell = '"{{ vars.a_hook_ash }}" -euo pipefail "{{ config_root }}/.mise/task-shell.sh"'
+
 # Root of mise's per-tool install dirs (the mise data dir is LOCALAPPDATA\mise).
 # The install-path vars below all hang off it, MISE_BASH_PATH among them, so it has to name wherever mise
 # actually installed -- hence the MISE_INSTALLS_DIR branch. CI sets that variable to a short path because
@@ -304,7 +315,7 @@ echo "[sha256sum-check] OK"
 # preinstall last; harmless while both exist, since the wrapper is identical in each, and re-running preinstall
 # repoints it if that checkout goes away. Single-quoted so the double quotes that keep a space-bearing path in
 # one operand reach mise intact.
-mise settings set windows_default_inline_shell_args '{{ vars.task_shell }}'
+mise settings set windows_default_inline_shell_args '{{ vars.hook_shell }}'
 
 mise install conda:m2-gnupg github:mstorsjo/llvm-mingw conda:m2-make rust
 

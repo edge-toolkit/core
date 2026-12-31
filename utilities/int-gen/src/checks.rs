@@ -69,6 +69,7 @@ const PLUMBING: &[&str] = &[
     "shift",
     "sort",
     "tr",
+    "trap",
     "true",
     "yq",
 ];

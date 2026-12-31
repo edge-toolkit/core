@@ -16,710 +16,51 @@
 # anything, so the scan fails until the entry is dropped, fixed or re-dated alongside those.
 ---
 vulnerabilities:
-  # Go standard library and Go modules compiled into upstream release binaries.
-  # Each tool here is at the newest release the seven-day minimum release age admits, and the fix needs its project to
-  # rebuild with a newer Go toolchain or module; nothing in this repository can patch a prebuilt binary. Most of them
-  # are linters and formatters that only read this repository's own files (gitleaks, regal, kubeconform, conftest,
-  # shfmt, goawk, jqfmt, editorconfig-checker, ls-lint, tsgolint, trivy, yq), so an attacker would first need
-  # a commit here. The rest reach only endpoints the operator chooses: kubectl, k3d and docker compose drive local
-  # clusters and containers, crane publishes to GHCR, gh talks to GitHub, osv-scanner queries osv.dev, rclone fetches
-  # the URLs this repository's config names, otelcol receives the local hosts' metrics, nats-server is the local hub
-  # backplane, and nvidia_gpu_exporter serves a local host's GPU metrics. recur opens no connection of its own: it only
-  # reruns the command it is handed. The Go toolchain itself is `latest`, so the next release past the seven-day age
-  # replaces it; until then it only compiles the go: tools above.
-  # pyodide's distribution ships a Windows `python.exe` launcher built with Go 1.21, which nothing runs: its install
-  # is kept off PATH, and the modules service only serves the files beside it.
-  - id: CVE-2024-34156
-    paths:
-      - "http-pyodide/314.0.8/python.exe"
-    statement: >-
-      the Go standard library as compiled into each release binary; fixed in 1.22.7, 1.23.1, which none of these
-      releases is built with yet.
-    expired_at: 2027-01-01
+  # Go modules in k3d, which is rebuilt here but cannot take the fixed versions.
+  # docker/docker has no fixed release under that module path, and k3d does not compile with the fixed docker/cli or
+  # go-archive. The docker/docker flaws are in the daemon and the docker/cli one in its plugin lookup, and k3d links
+  # neither. The go-archive one is in extracting a crafted archive, and k3d only packs files to copy into its nodes.
   - id: CVE-2025-15558
     paths:
       - "aqua-k3d-io-k3d/5.9.0/k3d{,.exe}"
     statement: >-
-      github.com/docker/cli as compiled into each release binary; fixed in 29.2.0, which none of these releases is
-      built with yet.
-    expired_at: 2027-01-01
-  - id: CVE-2025-47913
-    paths:
-      - "aqua-gitleaks-gitleaks/8.30.1/gitleaks{,.exe}"
-    statement: >-
-      golang.org/x/crypto as compiled into each release binary; fixed in 0.43.0, which none of these releases is built
-      with yet.
-    expired_at: 2027-01-01
-  - id: CVE-2025-61726
-    paths:
-      - "aqua-gitleaks-gitleaks/8.30.1/gitleaks{,.exe}"
-      - "http-pyodide/314.0.8/python.exe"
-    statement: >-
-      the Go standard library as compiled into each release binary; fixed in 1.24.12, 1.25.6, which none of these
-      releases is built with yet.
-    expired_at: 2027-01-01
-  - id: CVE-2025-61729
-    paths:
-      - "http-pyodide/314.0.8/python.exe"
-    statement: >-
-      the Go standard library as compiled into each release binary; fixed in 1.24.11, 1.25.5, which none of these
-      releases is built with yet.
-    expired_at: 2027-01-01
-  - id: CVE-2025-68121
-    paths:
-      - "aqua-gitleaks-gitleaks/8.30.1/gitleaks{,.exe}"
-      - "http-pyodide/314.0.8/python.exe"
-    statement: >-
-      the Go standard library as compiled into each release binary; fixed in 1.24.13, 1.25.7, 1.26.0-rc.3, which none
-      of these releases is built with yet.
-    expired_at: 2027-01-01
-  - id: CVE-2026-111943
-    paths:
-      - "aqua-gitleaks-gitleaks/8.30.1/gitleaks{,.exe}"
-      - "aqua-k3d-io-k3d/5.9.0/k3d{,.exe}"
-      - "aqua-mvdan-sh/3.14.1/shfmt{,.exe}"
-      - "aqua-styra-inc-regal/0.43.0/regal{,.exe}"
-      - "aqua-yannh-kubeconform/0.8.0/kubeconform{,.exe}"
-      - "conftest/0.71.1/conftest{,.exe}"
-      - "crane/0.22.1/crane{,.exe}"
-      - "crane/0.22.1/gcrane{,.exe}"
-      - "crane/0.22.1/krane{,.exe}"
-      - "editorconfig-checker/4.0.2/editorconfig-checker{,.exe}"
-      - "github-benhoyt-goawk/1.32.0/goawk{,.exe}"
-      - "github-dbohdan-recur/3.3.0/recur{,.exe}"
-      - "go-github-com-noperator-jqfmt-cmd-jqfmt/0.1.0/bin/jqfmt{,.exe}"
-      - "http-pyodide/314.0.8/python.exe"
-      - "ls-lint/2.3.2/ls-lint{,.exe}"
-      - "npm-oxlint-tsgolint/0.24.0~*/**/tsgolint{,.exe}"
-    statement: >-
-      the Go standard library as compiled into each release binary; fixed in 1.26.10, 1.27.3, which none of these
-      releases is built with yet.
-    expired_at: 2027-01-01
-  - id: CVE-2026-116587
-    paths:
-      - "conftest/0.71.1/conftest{,.exe}"
-    statement: >-
-      github.com/go-jose/go-jose/v4 as compiled into each release binary; fixed in 4.1.6, which none of these releases
-      is built with yet.
-    expired_at: 2027-01-01
+      github.com/docker/cli 28.5.2; fixed in 29.2.0, which k3d does not compile with.
+    expired_at: 2027-02-01
   - id: CVE-2026-17106
     paths:
       - "aqua-k3d-io-k3d/5.9.0/k3d{,.exe}"
     statement: >-
-      github.com/moby/go-archive as compiled into each release binary; fixed in 0.3.0, which none of these releases is
-      built with yet.
-    expired_at: 2027-01-01
-  - id: CVE-2026-25679
-    paths:
-      - "aqua-gitleaks-gitleaks/8.30.1/gitleaks{,.exe}"
-      - "aqua-styra-inc-regal/0.43.0/regal{,.exe}"
-      - "http-pyodide/314.0.8/python.exe"
-    statement: >-
-      the Go standard library as compiled into each release binary; fixed in 1.25.8, 1.26.1, which none of these
-      releases is built with yet.
-    expired_at: 2027-01-01
-  - id: CVE-2026-27137
-    paths:
-      - "aqua-styra-inc-regal/0.43.0/regal{,.exe}"
-    statement: >-
-      the Go standard library as compiled into each release binary; fixed in 1.26.1, which none of these releases is
-      built with yet.
-    expired_at: 2027-01-01
-  - id: CVE-2026-27145
-    paths:
-      - "aqua-gitleaks-gitleaks/8.30.1/gitleaks{,.exe}"
-      - "aqua-k3d-io-k3d/5.9.0/k3d{,.exe}"
-      - "aqua-styra-inc-regal/0.43.0/regal{,.exe}"
-      - "aqua-yannh-kubeconform/0.8.0/kubeconform{,.exe}"
-      - "github-benhoyt-goawk/1.32.0/goawk{,.exe}"
-      - "github-dbohdan-recur/3.3.0/recur{,.exe}"
-      - "go-github-com-noperator-jqfmt-cmd-jqfmt/0.1.0/bin/jqfmt{,.exe}"
-      - "http-pyodide/314.0.8/python.exe"
-    statement: >-
-      the Go standard library as compiled into each release binary; fixed in 1.25.11, 1.26.4, which none of these
-      releases is built with yet.
-    expired_at: 2027-01-01
-  - id: CVE-2026-32280
-    paths:
-      - "aqua-gitleaks-gitleaks/8.30.1/gitleaks{,.exe}"
-      - "aqua-styra-inc-regal/0.43.0/regal{,.exe}"
-      - "http-pyodide/314.0.8/python.exe"
-    statement: >-
-      the Go standard library as compiled into each release binary; fixed in 1.25.9, 1.26.2, which none of these
-      releases is built with yet.
-    expired_at: 2027-01-01
-  - id: CVE-2026-32281
-    paths:
-      - "aqua-gitleaks-gitleaks/8.30.1/gitleaks{,.exe}"
-      - "aqua-styra-inc-regal/0.43.0/regal{,.exe}"
-      - "http-pyodide/314.0.8/python.exe"
-    statement: >-
-      the Go standard library as compiled into each release binary; fixed in 1.25.9, 1.26.2, which none of these
-      releases is built with yet.
-    expired_at: 2027-01-01
-  - id: CVE-2026-32283
-    paths:
-      - "aqua-gitleaks-gitleaks/8.30.1/gitleaks{,.exe}"
-      - "aqua-styra-inc-regal/0.43.0/regal{,.exe}"
-      - "http-pyodide/314.0.8/python.exe"
-    statement: >-
-      the Go standard library as compiled into each release binary; fixed in 1.25.9, 1.26.2, which none of these
-      releases is built with yet.
-    expired_at: 2027-01-01
-  - id: CVE-2026-33810
-    paths:
-      - "aqua-styra-inc-regal/0.43.0/regal{,.exe}"
-    statement: >-
-      the Go standard library as compiled into each release binary; fixed in 1.26.2, which none of these releases is
-      built with yet.
-    expired_at: 2027-01-01
-  - id: CVE-2026-33811
-    paths:
-      - "aqua-gitleaks-gitleaks/8.30.1/gitleaks{,.exe}"
-      - "aqua-styra-inc-regal/0.43.0/regal{,.exe}"
-      - "github-dbohdan-recur/3.3.0/recur{,.exe}"
-      - "http-pyodide/314.0.8/python.exe"
-    statement: >-
-      the Go standard library as compiled into each release binary; fixed in 1.25.10, 1.26.3, which none of these
-      releases is built with yet.
-    expired_at: 2027-01-01
-  - id: CVE-2026-33814
-    paths:
-      - "aqua-gitleaks-gitleaks/8.30.1/gitleaks{,.exe}"
-      - "aqua-styra-inc-regal/0.43.0/regal{,.exe}"
-      - "github-dbohdan-recur/3.3.0/recur{,.exe}"
-      - "http-pyodide/314.0.8/python.exe"
-    statement: >-
-      the Go standard library as compiled into each release binary; fixed in 1.25.10, 1.26.3, which none of these
-      releases is built with yet.
-    expired_at: 2027-01-01
-  - id: CVE-2026-33818
-    paths:
-      - "aqua-gitleaks-gitleaks/8.30.1/gitleaks{,.exe}"
-      - "aqua-k3d-io-k3d/5.9.0/k3d{,.exe}"
-      - "aqua-styra-inc-regal/0.43.0/regal{,.exe}"
-      - "aqua-yannh-kubeconform/0.8.0/kubeconform{,.exe}"
-      - "github-benhoyt-goawk/1.32.0/goawk{,.exe}"
-      - "github-dbohdan-recur/3.3.0/recur{,.exe}"
-      - "go-github-com-noperator-jqfmt-cmd-jqfmt/0.1.0/bin/jqfmt{,.exe}"
-      - "http-pyodide/314.0.8/python.exe"
-      - "npm-oxlint-tsgolint/0.24.0~*/**/tsgolint{,.exe}"
-    statement: >-
-      the Go standard library as compiled into each release binary; fixed in 1.25.13, 1.26.6, 1.27.0-rc.3, which none
-      of these releases is built with yet.
-    expired_at: 2027-01-01
-  - id: CVE-2026-39820
-    paths:
-      - "aqua-gitleaks-gitleaks/8.30.1/gitleaks{,.exe}"
-      - "aqua-styra-inc-regal/0.43.0/regal{,.exe}"
-      - "github-dbohdan-recur/3.3.0/recur{,.exe}"
-      - "http-pyodide/314.0.8/python.exe"
-    statement: >-
-      the Go standard library as compiled into each release binary; fixed in 1.25.10, 1.26.3, which none of these
-      releases is built with yet.
-    expired_at: 2027-01-01
-  - id: CVE-2026-39821
-    paths:
-      - "aqua-gitleaks-gitleaks/8.30.1/gitleaks{,.exe}"
-      - "aqua-k3d-io-k3d/5.9.0/k3d{,.exe}"
-      - "aqua-styra-inc-regal/0.43.0/regal{,.exe}"
-      - "aqua-yannh-kubeconform/0.8.0/kubeconform{,.exe}"
-      - "github-benhoyt-goawk/1.32.0/goawk{,.exe}"
-      - "github-dbohdan-recur/3.3.0/recur{,.exe}"
-      - "go-github-com-noperator-jqfmt-cmd-jqfmt/0.1.0/bin/jqfmt{,.exe}"
-      - "http-pyodide/314.0.8/python.exe"
-      - "npm-oxlint-tsgolint/0.24.0~*/**/tsgolint{,.exe}"
-    statement: >-
-      the Go standard library as compiled into each release binary; fixed in 1.25.13, 1.26.6, 1.27.0-rc.3, which none
-      of these releases is built with yet.
-    expired_at: 2027-01-01
-  - id: CVE-2026-39822
-    paths:
-      - "aqua-gitleaks-gitleaks/8.30.1/gitleaks{,.exe}"
-      - "aqua-k3d-io-k3d/5.9.0/k3d{,.exe}"
-      - "aqua-styra-inc-regal/0.43.0/regal{,.exe}"
-      - "aqua-yannh-kubeconform/0.8.0/kubeconform{,.exe}"
-      - "github-benhoyt-goawk/1.32.0/goawk{,.exe}"
-      - "github-dbohdan-recur/3.3.0/recur{,.exe}"
-      - "go-github-com-noperator-jqfmt-cmd-jqfmt/0.1.0/bin/jqfmt{,.exe}"
-      - "http-pyodide/314.0.8/python.exe"
-      - "npm-oxlint-tsgolint/0.24.0~*/**/tsgolint{,.exe}"
-    statement: >-
-      the Go standard library as compiled into each release binary; fixed in 1.25.12, 1.26.5, 1.27.0-rc.2, which none
-      of these releases is built with yet.
-    expired_at: 2027-01-01
-  - id: CVE-2026-39828
-    paths:
-      - "aqua-gitleaks-gitleaks/8.30.1/gitleaks{,.exe}"
-    statement: >-
-      golang.org/x/crypto as compiled into each release binary; fixed in 0.52.0, which none of these releases is built
-      with yet.
-    expired_at: 2027-01-01
-  - id: CVE-2026-39829
-    paths:
-      - "aqua-gitleaks-gitleaks/8.30.1/gitleaks{,.exe}"
-    statement: >-
-      golang.org/x/crypto as compiled into each release binary; fixed in 0.52.0, which none of these releases is built
-      with yet.
-    expired_at: 2027-01-01
-  - id: CVE-2026-39830
-    paths:
-      - "aqua-gitleaks-gitleaks/8.30.1/gitleaks{,.exe}"
-    statement: >-
-      golang.org/x/crypto as compiled into each release binary; fixed in 0.52.0, which none of these releases is built
-      with yet.
-    expired_at: 2027-01-01
-  - id: CVE-2026-39831
-    paths:
-      - "aqua-gitleaks-gitleaks/8.30.1/gitleaks{,.exe}"
-    statement: >-
-      golang.org/x/crypto as compiled into each release binary; fixed in 0.52.0, which none of these releases is built
-      with yet.
-    expired_at: 2027-01-01
-  - id: CVE-2026-39832
-    paths:
-      - "aqua-gitleaks-gitleaks/8.30.1/gitleaks{,.exe}"
-    statement: >-
-      golang.org/x/crypto as compiled into each release binary; fixed in 0.52.0, which none of these releases is built
-      with yet.
-    expired_at: 2027-01-01
-  - id: CVE-2026-39835
-    paths:
-      - "aqua-gitleaks-gitleaks/8.30.1/gitleaks{,.exe}"
-    statement: >-
-      golang.org/x/crypto as compiled into each release binary; fixed in 0.52.0, which none of these releases is built
-      with yet.
-    expired_at: 2027-01-01
-  - id: CVE-2026-39836
-    paths:
-      - "aqua-gitleaks-gitleaks/8.30.1/gitleaks{,.exe}"
-      - "aqua-styra-inc-regal/0.43.0/regal{,.exe}"
-      - "github-dbohdan-recur/3.3.0/recur{,.exe}"
-      - "http-pyodide/314.0.8/python.exe"
-    statement: >-
-      the Go standard library as compiled into each release binary; fixed in 1.25.10, 1.26.3, which none of these
-      releases is built with yet.
-    expired_at: 2027-01-01
+      github.com/moby/go-archive 0.1.0; fixed in 0.3.0, which docker/docker 28.5.2 does not compile with.
+    expired_at: 2027-02-01
   - id: CVE-2026-41567
     paths:
       - "aqua-k3d-io-k3d/5.9.0/k3d{,.exe}"
     statement: >-
-      github.com/docker/docker as compiled into each release binary; fixed in none, which none of these releases is
-      built with yet.
-    expired_at: 2027-01-01
+      github.com/docker/docker 28.5.2; no fixed release under that module path.
+    expired_at: 2027-02-01
   - id: CVE-2026-42306
     paths:
       - "aqua-k3d-io-k3d/5.9.0/k3d{,.exe}"
     statement: >-
-      github.com/docker/docker as compiled into each release binary; fixed in none, which none of these releases is
-      built with yet.
-    expired_at: 2027-01-01
-  - id: CVE-2026-42499
-    paths:
-      - "aqua-gitleaks-gitleaks/8.30.1/gitleaks{,.exe}"
-      - "aqua-styra-inc-regal/0.43.0/regal{,.exe}"
-      - "github-dbohdan-recur/3.3.0/recur{,.exe}"
-      - "http-pyodide/314.0.8/python.exe"
-    statement: >-
-      the Go standard library as compiled into each release binary; fixed in 1.25.10, 1.26.3, which none of these
-      releases is built with yet.
-    expired_at: 2027-01-01
-  - id: CVE-2026-42504
-    paths:
-      - "aqua-gitleaks-gitleaks/8.30.1/gitleaks{,.exe}"
-      - "aqua-k3d-io-k3d/5.9.0/k3d{,.exe}"
-      - "aqua-styra-inc-regal/0.43.0/regal{,.exe}"
-      - "aqua-yannh-kubeconform/0.8.0/kubeconform{,.exe}"
-      - "github-benhoyt-goawk/1.32.0/goawk{,.exe}"
-      - "github-dbohdan-recur/3.3.0/recur{,.exe}"
-      - "go-github-com-noperator-jqfmt-cmd-jqfmt/0.1.0/bin/jqfmt{,.exe}"
-      - "http-pyodide/314.0.8/python.exe"
-    statement: >-
-      the Go standard library as compiled into each release binary; fixed in 1.25.11, 1.26.4, which none of these
-      releases is built with yet.
-    expired_at: 2027-01-01
-  - id: CVE-2026-42508
-    paths:
-      - "aqua-gitleaks-gitleaks/8.30.1/gitleaks{,.exe}"
-    statement: >-
-      golang.org/x/crypto as compiled into each release binary; fixed in 0.52.0, which none of these releases is built
-      with yet.
-    expired_at: 2027-01-01
-  - id: CVE-2026-46595
-    paths:
-      - "aqua-gitleaks-gitleaks/8.30.1/gitleaks{,.exe}"
-    statement: >-
-      golang.org/x/crypto as compiled into each release binary; fixed in 0.52.0, which none of these releases is built
-      with yet.
-    expired_at: 2027-01-01
-  - id: CVE-2026-46597
-    paths:
-      - "aqua-gitleaks-gitleaks/8.30.1/gitleaks{,.exe}"
-    statement: >-
-      golang.org/x/crypto as compiled into each release binary; fixed in 0.52.0, which none of these releases is built
-      with yet.
-    expired_at: 2027-01-01
-  - id: CVE-2026-46600
-    paths:
-      - "aqua-k3d-io-k3d/5.9.0/k3d{,.exe}"
-      - "aqua-styra-inc-regal/0.43.0/regal{,.exe}"
-      - "aqua-yannh-kubeconform/0.8.0/kubeconform{,.exe}"
-      - "github-benhoyt-goawk/1.32.0/goawk{,.exe}"
-      - "github-dbohdan-recur/3.3.0/recur{,.exe}"
-      - "go-github-com-noperator-jqfmt-cmd-jqfmt/0.1.0/bin/jqfmt{,.exe}"
-      - "npm-oxlint-tsgolint/0.24.0~*/**/tsgolint{,.exe}"
-    statement: >-
-      golang.org/x/net and the Go standard library as compiled into each release binary; fixed in 1.26.6, 1.27.0-rc.3,
-      which none of these releases is built with yet.
-    expired_at: 2027-01-01
-  - id: CVE-2026-56851
-    paths:
-      - "aqua-gitleaks-gitleaks/8.30.1/gitleaks{,.exe}"
-      - "aqua-k3d-io-k3d/5.9.0/k3d{,.exe}"
-      - "aqua-yannh-kubeconform/0.8.0/kubeconform{,.exe}"
-      - "npm-oxlint-tsgolint/0.24.0~*/**/tsgolint{,.exe}"
-    statement: >-
-      golang.org/x/text as compiled into each release binary; fixed in 0.41.0, which none of these releases is built
-      with yet.
-    expired_at: 2027-01-01
-  - id: CVE-2026-56852
-    paths:
-      - "aqua-gitleaks-gitleaks/8.30.1/gitleaks{,.exe}"
-      - "aqua-k3d-io-k3d/5.9.0/k3d{,.exe}"
-      - "aqua-yannh-kubeconform/0.8.0/kubeconform{,.exe}"
-      - "npm-oxlint-tsgolint/0.24.0~*/**/tsgolint{,.exe}"
-    statement: >-
-      golang.org/x/text as compiled into each release binary; fixed in 0.39.0, which none of these releases is built
-      with yet.
-    expired_at: 2027-01-01
-  - id: CVE-2026-56853
-    paths:
-      - "aqua-gitleaks-gitleaks/8.30.1/gitleaks{,.exe}"
-      - "aqua-k3d-io-k3d/5.9.0/k3d{,.exe}"
-      - "aqua-styra-inc-regal/0.43.0/regal{,.exe}"
-      - "aqua-yannh-kubeconform/0.8.0/kubeconform{,.exe}"
-      - "github-benhoyt-goawk/1.32.0/goawk{,.exe}"
-      - "github-dbohdan-recur/3.3.0/recur{,.exe}"
-      - "go-github-com-noperator-jqfmt-cmd-jqfmt/0.1.0/bin/jqfmt{,.exe}"
-      - "http-pyodide/314.0.8/python.exe"
-      - "npm-oxlint-tsgolint/0.24.0~*/**/tsgolint{,.exe}"
-    statement: >-
-      the Go standard library as compiled into each release binary; fixed in 1.25.13, 1.26.6, 1.27.0-rc.3, which none
-      of these releases is built with yet.
-    expired_at: 2027-01-01
-  - id: CVE-2026-56854
-    paths:
-      - "aqua-gitleaks-gitleaks/8.30.1/gitleaks{,.exe}"
-      - "crane/0.22.1/krane{,.exe}"
-    statement: >-
-      golang.org/x/crypto as compiled into each release binary; fixed in 0.55.0, which none of these releases is built
-      with yet.
-    expired_at: 2027-01-01
-  - id: CVE-2026-56858
-    paths:
-      - "aqua-gitleaks-gitleaks/8.30.1/gitleaks{,.exe}"
-      - "aqua-k3d-io-k3d/5.9.0/k3d{,.exe}"
-      - "aqua-styra-inc-regal/0.43.0/regal{,.exe}"
-      - "aqua-yannh-kubeconform/0.8.0/kubeconform{,.exe}"
-      - "github-benhoyt-goawk/1.32.0/goawk{,.exe}"
-      - "github-dbohdan-recur/3.3.0/recur{,.exe}"
-      - "go-github-com-noperator-jqfmt-cmd-jqfmt/0.1.0/bin/jqfmt{,.exe}"
-      - "http-pyodide/314.0.8/python.exe"
-      - "npm-oxlint-tsgolint/0.24.0~*/**/tsgolint{,.exe}"
-    statement: >-
-      the Go standard library as compiled into each release binary; fixed in 1.25.13, 1.26.6, 1.27.0-rc.3, which none
-      of these releases is built with yet.
-    expired_at: 2027-01-01
-  - id: CVE-2026-56859
-    paths:
-      - "aqua-gitleaks-gitleaks/8.30.1/gitleaks{,.exe}"
-      - "aqua-k3d-io-k3d/5.9.0/k3d{,.exe}"
-      - "aqua-styra-inc-regal/0.43.0/regal{,.exe}"
-      - "aqua-yannh-kubeconform/0.8.0/kubeconform{,.exe}"
-      - "github-benhoyt-goawk/1.32.0/goawk{,.exe}"
-      - "github-dbohdan-recur/3.3.0/recur{,.exe}"
-      - "go-github-com-noperator-jqfmt-cmd-jqfmt/0.1.0/bin/jqfmt{,.exe}"
-      - "http-pyodide/314.0.8/python.exe"
-      - "npm-oxlint-tsgolint/0.24.0~*/**/tsgolint{,.exe}"
-    statement: >-
-      the Go standard library as compiled into each release binary; fixed in 1.25.13, 1.26.6, 1.27.0-rc.3, which none
-      of these releases is built with yet.
-    expired_at: 2027-01-01
-  - id: CVE-2026-56860
-    paths:
-      - "aqua-gitleaks-gitleaks/8.30.1/gitleaks{,.exe}"
-      - "aqua-k3d-io-k3d/5.9.0/k3d{,.exe}"
-      - "aqua-styra-inc-regal/0.43.0/regal{,.exe}"
-      - "aqua-yannh-kubeconform/0.8.0/kubeconform{,.exe}"
-      - "github-benhoyt-goawk/1.32.0/goawk{,.exe}"
-      - "github-dbohdan-recur/3.3.0/recur{,.exe}"
-      - "go-github-com-noperator-jqfmt-cmd-jqfmt/0.1.0/bin/jqfmt{,.exe}"
-      - "http-pyodide/314.0.8/python.exe"
-      - "npm-oxlint-tsgolint/0.24.0~*/**/tsgolint{,.exe}"
-    statement: >-
-      the Go standard library as compiled into each release binary; fixed in 1.25.13, 1.26.6, 1.27.0-rc.3, which none
-      of these releases is built with yet.
-    expired_at: 2027-01-01
-  - id: CVE-2026-56862
-    paths:
-      - "aqua-gitleaks-gitleaks/8.30.1/gitleaks{,.exe}"
-      - "aqua-k3d-io-k3d/5.9.0/k3d{,.exe}"
-      - "aqua-styra-inc-regal/0.43.0/regal{,.exe}"
-      - "aqua-yannh-kubeconform/0.8.0/kubeconform{,.exe}"
-      - "github-benhoyt-goawk/1.32.0/goawk{,.exe}"
-      - "github-dbohdan-recur/3.3.0/recur{,.exe}"
-      - "go-github-com-noperator-jqfmt-cmd-jqfmt/0.1.0/bin/jqfmt{,.exe}"
-      - "http-pyodide/314.0.8/python.exe"
-      - "npm-oxlint-tsgolint/0.24.0~*/**/tsgolint{,.exe}"
-    statement: >-
-      the Go standard library as compiled into each release binary; fixed in 1.25.13, 1.26.6, 1.27.0-rc.3, which none
-      of these releases is built with yet.
-    expired_at: 2027-01-01
-  - id: CVE-2026-56864
-    paths:
-      - "aqua-k3d-io-k3d/5.9.0/k3d{,.exe}"
-    statement: >-
-      golang.org/x/mod as compiled into each release binary; fixed in 0.40.0, which none of these releases is built
-      with yet.
-    expired_at: 2027-01-01
-  - id: CVE-2026-56865
-    paths:
-      - "aqua-k3d-io-k3d/5.9.0/k3d{,.exe}"
-    statement: >-
-      golang.org/x/mod as compiled into each release binary; fixed in 0.40.0, which none of these releases is built
-      with yet.
-    expired_at: 2027-01-01
-  - id: CVE-2026-63209
-    paths:
-      - "aqua-gitleaks-gitleaks/8.30.1/gitleaks{,.exe}"
-      - "aqua-k3d-io-k3d/5.9.0/k3d{,.exe}"
-    statement: >-
-      github.com/klauspost/compress as compiled into each release binary; fixed in 1.18.7, which none of these
-      releases is built with yet.
-    expired_at: 2027-01-01
-  - id: CVE-2026-116591
-    paths:
-      - "aqua-gitleaks-gitleaks/8.30.1/gitleaks{,.exe}"
-      - "aqua-k3d-io-k3d/5.9.0/k3d{,.exe}"
-      - "conftest/0.71.1/conftest{,.exe}"
-      - "crane/0.22.1/crane{,.exe}"
-      - "crane/0.22.1/gcrane{,.exe}"
-      - "crane/0.22.1/krane{,.exe}"
-    statement: >-
-      github.com/klauspost/compress as compiled into each release binary; fixed in 1.20.2, which none of these
-      releases is built with yet.
-    expired_at: 2027-01-01
-  - id: CVE-2026-78661
-    paths:
-      - "aqua-docker-compose/5.8.1/docker-cli-plugin-docker-compose{,.exe}"
-      - "aqua-k3d-io-k3d/5.9.0/k3d{,.exe}"
-      - "aqua-styra-inc-regal/0.43.0/regal{,.exe}"
-      - "conftest/0.71.1/conftest{,.exe}"
-      - "github-open-telemetry-opentelemetry-collector-releases/0.166.0/otelcol{,.exe}"
-    statement: >-
-      golang.org/x/net as compiled into each release binary; fixed in 0.62.0, which none of these releases is built
-      with yet.
-    expired_at: 2027-01-01
-  - id: CVE-2026-78667
-    paths:
-      - "aqua-gitleaks-gitleaks/8.30.1/gitleaks{,.exe}"
-      - "aqua-k3d-io-k3d/5.9.0/k3d{,.exe}"
-      - "aqua-mvdan-sh/3.14.1/shfmt{,.exe}"
-      - "aqua-styra-inc-regal/0.43.0/regal{,.exe}"
-      - "aqua-yannh-kubeconform/0.8.0/kubeconform{,.exe}"
-      - "conftest/0.71.1/conftest{,.exe}"
-      - "crane/0.22.1/crane{,.exe}"
-      - "crane/0.22.1/gcrane{,.exe}"
-      - "crane/0.22.1/krane{,.exe}"
-      - "editorconfig-checker/4.0.2/editorconfig-checker{,.exe}"
-      - "github-benhoyt-goawk/1.32.0/goawk{,.exe}"
-      - "github-dbohdan-recur/3.3.0/recur{,.exe}"
-      - "go-github-com-noperator-jqfmt-cmd-jqfmt/0.1.0/bin/jqfmt{,.exe}"
-      - "http-pyodide/314.0.8/python.exe"
-      - "npm-oxlint-tsgolint/0.24.0~*/**/tsgolint{,.exe}"
-    statement: >-
-      the Go standard library as compiled into each release binary; fixed in 1.26.9, 1.27.2, which none of these
-      releases is built with yet.
-    expired_at: 2027-01-01
-  - id: CVE-2026-78669
-    paths:
-      - "aqua-gitleaks-gitleaks/8.30.1/gitleaks{,.exe}"
-      - "aqua-k3d-io-k3d/5.9.0/k3d{,.exe}"
-      - "aqua-mvdan-sh/3.14.1/shfmt{,.exe}"
-      - "aqua-styra-inc-regal/0.43.0/regal{,.exe}"
-      - "aqua-yannh-kubeconform/0.8.0/kubeconform{,.exe}"
-      - "conftest/0.71.1/conftest{,.exe}"
-      - "crane/0.22.1/crane{,.exe}"
-      - "crane/0.22.1/gcrane{,.exe}"
-      - "crane/0.22.1/krane{,.exe}"
-      - "editorconfig-checker/4.0.2/editorconfig-checker{,.exe}"
-      - "github-benhoyt-goawk/1.32.0/goawk{,.exe}"
-      - "github-dbohdan-recur/3.3.0/recur{,.exe}"
-      - "go-github-com-noperator-jqfmt-cmd-jqfmt/0.1.0/bin/jqfmt{,.exe}"
-      - "http-pyodide/314.0.8/python.exe"
-      - "npm-oxlint-tsgolint/0.24.0~*/**/tsgolint{,.exe}"
-    statement: >-
-      the Go standard library and golang.org/x/net as compiled into each release binary; fixed in 1.26.9, 1.27.2,
-      which none of these releases is built with yet.
-    expired_at: 2027-01-01
-  - id: CVE-2026-84304
-    paths:
-      - "aqua-k3d-io-k3d/5.9.0/k3d{,.exe}"
-    statement: >-
-      google.golang.org/grpc as compiled into each release binary; fixed in 1.83.1, which none of these releases is
-      built with yet.
-    expired_at: 2027-01-01
-  - id: CVE-2026-84445
-    paths:
-      - "aqua-k3d-io-k3d/5.9.0/k3d{,.exe}"
-    statement: >-
-      google.golang.org/grpc as compiled into each release binary; fixed in 1.82.2, 1.83.2,
-      1.84.0-dev.0.20260825144003-d5a41119e0e3, 1.85.0-dev.0.20260825072537-93e31b48545e, which none of these releases
-      is built with yet.
-    expired_at: 2027-01-01
+      github.com/docker/docker 28.5.2; no fixed release under that module path.
+    expired_at: 2027-02-01
   - id: CVE-2026-92543
     paths:
       - "aqua-k3d-io-k3d/5.9.0/k3d{,.exe}"
     statement: >-
-      github.com/docker/docker as compiled into each release binary; fixed in none, which none of these releases is
-      built with yet.
-    expired_at: 2027-01-01
-  - id: CVE-2026-97031
-    paths:
-      - "aqua-gitleaks-gitleaks/8.30.1/gitleaks{,.exe}"
-      - "aqua-k3d-io-k3d/5.9.0/k3d{,.exe}"
-      - "aqua-mvdan-sh/3.14.1/shfmt{,.exe}"
-      - "aqua-styra-inc-regal/0.43.0/regal{,.exe}"
-      - "aqua-yannh-kubeconform/0.8.0/kubeconform{,.exe}"
-      - "conftest/0.71.1/conftest{,.exe}"
-      - "crane/0.22.1/crane{,.exe}"
-      - "crane/0.22.1/gcrane{,.exe}"
-      - "crane/0.22.1/krane{,.exe}"
-      - "editorconfig-checker/4.0.2/editorconfig-checker{,.exe}"
-      - "github-benhoyt-goawk/1.32.0/goawk{,.exe}"
-      - "github-dbohdan-recur/3.3.0/recur{,.exe}"
-      - "go-github-com-noperator-jqfmt-cmd-jqfmt/0.1.0/bin/jqfmt{,.exe}"
-      - "http-pyodide/314.0.8/python.exe"
-      - "npm-oxlint-tsgolint/0.24.0~*/**/tsgolint{,.exe}"
-    statement: >-
-      the Go standard library as compiled into each release binary; fixed in 1.26.9, 1.27.2, which none of these
-      releases is built with yet.
-    expired_at: 2027-01-01
-  # An entry of its own because kubectl is built with a fixed Go, leaving only the module's copy of the flaw.
-  # It costs CPU time on an over-long hostname, and kubectl is only given the addresses of local clusters.
+      github.com/docker/docker 28.5.2; no fixed release under that module path.
+    expired_at: 2027-02-01
+
+  # A Go module compiled into the two release binaries that are not rebuilt here.
+  # It costs CPU time on an over-long hostname: kubectl is only given the addresses of local clusters, and rclone the
+  # hosts this repository's config names.
   - id: CVE-2026-97044
     paths:
       - "aqua-kubernetes-kubernetes-kubectl/1.38.0/kubectl{,.exe}"
+      - "rclone/1.76.1/rclone-v1.76.1-*/rclone{,.exe}"
     statement: >-
-      golang.org/x/net as compiled into the release binary; fixed in 0.64.0, which no kubectl release is built with yet.
-    expired_at: 2027-01-01
-  # The next six are one Go security release, and the five that reach Go before 1.27 share the first one's binaries.
-  - id: CVE-2026-97044
-    paths: &built-before-go-1-27-5
-      - "aqua-aquasecurity-trivy/0.77.0/trivy{,.exe}"
-      - "aqua-docker-compose/5.8.1/docker-cli-plugin-docker-compose{,.exe}"
-      - "aqua-gitleaks-gitleaks/8.30.1/gitleaks{,.exe}"
-      - "aqua-k3d-io-k3d/5.9.0/k3d{,.exe}"
-      - "aqua-mvdan-sh/3.14.1/shfmt{,.exe}"
-      - "aqua-styra-inc-regal/0.43.0/regal{,.exe}"
-      - "aqua-yannh-kubeconform/0.8.0/kubeconform{,.exe}"
-      - "conftest/0.71.1/conftest{,.exe}"
-      - "crane/0.22.1/crane{,.exe}"
-      - "crane/0.22.1/gcrane{,.exe}"
-      - "crane/0.22.1/krane{,.exe}"
-      - "editorconfig-checker/4.0.2/editorconfig-checker{,.exe}"
-      - "gh/2.106.0/**/gh{,.exe}"
-      - "github-benhoyt-goawk/1.32.0/goawk{,.exe}"
-      - "github-dbohdan-recur/3.3.0/recur{,.exe}"
-      - "github-nats-io-nats-server/2.15.3/nats-server{,.exe}"
-      - "github-open-telemetry-opentelemetry-collector-releases/0.166.0/otelcol{,.exe}"
-      - "github-utkuozdemir-nvidia-gpu-exporter/1.17.0/nvidia_gpu_exporter{,.exe}"
-      - "go-github-com-noperator-jqfmt-cmd-jqfmt/0.1.0/bin/jqfmt{,.exe}"
-      - "http-pyodide/314.0.8/python.exe"
-      - "ls-lint/2.3.2/ls-lint{,.exe}"
-      - "npm-oxlint-tsgolint/0.24.0~*/**/tsgolint{,.exe}"
-      - "osv-scanner/2.7.1/osv-scanner{,.exe}"
-      - "rclone/1.76.0/rclone-v1.76.0-*/rclone{,.exe}"
-      - "yq/4.54.3/yq{,.exe}"
-    statement: >-
-      golang.org/x/net and the Go standard library as compiled into each release binary; fixed in 0.64.0 and in
-      1.26.12, 1.27.5, which none of these releases is built with yet.
-    expired_at: 2027-01-01
-  - id: CVE-2026-97047
-    paths: *built-before-go-1-27-5
-    statement: >-
-      golang.org/x/net and the Go standard library as compiled into each release binary; fixed in 0.64.0 and in
-      1.26.12, 1.27.5, which none of these releases is built with yet.
-    expired_at: 2027-01-01
-  - id: CVE-2026-97048
-    paths: *built-before-go-1-27-5
-    statement: >-
-      the Go standard library as compiled into each release binary; fixed in 1.26.12, 1.27.5, which none of these
-      releases is built with yet.
-    expired_at: 2027-01-01
-  - id: CVE-2026-97049
-    paths: *built-before-go-1-27-5
-    statement: >-
-      the Go standard library as compiled into each release binary; fixed in 1.26.12, 1.27.5, which none of these
-      releases is built with yet.
-    expired_at: 2027-01-01
-  - id: CVE-2026-97050
-    paths:
-      - "aqua-aquasecurity-trivy/0.77.0/trivy{,.exe}"
-      - "aqua-docker-compose/5.8.1/docker-cli-plugin-docker-compose{,.exe}"
-      - "aqua-mvdan-sh/3.14.1/shfmt{,.exe}"
-      - "conftest/0.71.1/conftest{,.exe}"
-      - "editorconfig-checker/4.0.2/editorconfig-checker{,.exe}"
-      - "gh/2.106.0/**/gh{,.exe}"
-      - "github-nats-io-nats-server/2.15.3/nats-server{,.exe}"
-      - "github-open-telemetry-opentelemetry-collector-releases/0.166.0/otelcol{,.exe}"
-      - "github-utkuozdemir-nvidia-gpu-exporter/1.17.0/nvidia_gpu_exporter{,.exe}"
-      - "ls-lint/2.3.2/ls-lint{,.exe}"
-      - "osv-scanner/2.7.1/osv-scanner{,.exe}"
-      - "rclone/1.76.0/rclone-v1.76.0-*/rclone{,.exe}"
-      - "yq/4.54.3/yq{,.exe}"
-    statement: >-
-      the Go standard library as compiled into each release binary; fixed in 1.27.5, which none of these releases is
-      built with yet.
-    expired_at: 2027-01-01
-  - id: CVE-2026-97053
-    paths: *built-before-go-1-27-5
-    statement: >-
-      the Go standard library as compiled into each release binary; fixed in 1.26.12, 1.27.5, which none of these
-      releases is built with yet.
-    expired_at: 2027-01-01
-  - id: CVE-2026-97054
-    paths:
-      - "aqua-gitleaks-gitleaks/8.30.1/gitleaks{,.exe}"
-      - "aqua-k3d-io-k3d/5.9.0/k3d{,.exe}"
-      - "aqua-mvdan-sh/3.14.1/shfmt{,.exe}"
-      - "aqua-styra-inc-regal/0.43.0/regal{,.exe}"
-      - "aqua-yannh-kubeconform/0.8.0/kubeconform{,.exe}"
-      - "conftest/0.71.1/conftest{,.exe}"
-      - "crane/0.22.1/crane{,.exe}"
-      - "crane/0.22.1/gcrane{,.exe}"
-      - "crane/0.22.1/krane{,.exe}"
-      - "editorconfig-checker/4.0.2/editorconfig-checker{,.exe}"
-      - "github-benhoyt-goawk/1.32.0/goawk{,.exe}"
-      - "github-nats-io-nats-server/2.15.3/nats-server{,.exe}"
-      - "github-open-telemetry-opentelemetry-collector-releases/0.166.0/otelcol{,.exe}"
-      - "github-utkuozdemir-nvidia-gpu-exporter/1.17.0/nvidia_gpu_exporter{,.exe}"
-      - "go-github-com-noperator-jqfmt-cmd-jqfmt/0.1.0/bin/jqfmt{,.exe}"
-      - "http-pyodide/314.0.8/python.exe"
-      - "ls-lint/2.3.2/ls-lint{,.exe}"
-      - "npm-oxlint-tsgolint/0.24.0~*/**/tsgolint{,.exe}"
-      - "rclone/1.76.0/rclone-v1.76.0-*/rclone{,.exe}"
-    statement: >-
-      the Go standard library as compiled into each release binary; fixed in 1.26.11, 1.27.4, which none of these
-      releases is built with yet.
-    expired_at: 2027-01-01
-  - id: GHSA-hrxh-6v49-42gf
-    paths:
-      - "aqua-k3d-io-k3d/5.9.0/k3d{,.exe}"
-    statement: >-
-      google.golang.org/grpc as compiled into each release binary; fixed in 1.82.1, which none of these releases is
-      built with yet.
-    expired_at: 2027-01-01
+      golang.org/x/net as compiled into each release binary; fixed in 0.64.0, which neither release is built with yet.
+    expired_at: 2027-02-01
 
   # The npm CLI that ships inside node.
   # No task runs npm: JavaScript dependencies install through pnpm and mise's own npm backend, so this copy is never
@@ -730,7 +71,7 @@ vulnerabilities:
       - "node/24.24.0/**/npm/node_modules/promzard/package.json"
     statement: >-
       promzard 3.0.1; no fixed release yet.
-    expired_at: 2027-01-01
+    expired_at: 2027-02-01
 
   # pip's vendored setuptools, listed in pip/_vendor/vendor.txt inside the python install.
   # pip vendors only setuptools' `pkg_resources`. The advisory is a path traversal in `setuptools.package_index`, which
@@ -740,7 +81,7 @@ vulnerabilities:
       - "pkg:pypi/setuptools@70.3.0"
     statement: >-
       setuptools 70.3.0; fixed in 78.1.1.
-    expired_at: 2027-01-01
+    expired_at: 2027-02-01
 
   # cryptography in semgrep 1.182.0, the release macOS x64 is held to; no other platform installs this version.
   # 48.0.1 is the last cryptography with a macOS x86_64 wheel, so the fixed releases cannot be installed there at all.
@@ -751,284 +92,178 @@ vulnerabilities:
       - "pipx-semgrep/1.182.0~*/**/cryptography-48.0.1.dist-info/METADATA"
     statement: >-
       cryptography 48.0.1; fixed in 50.0.0, which has no macOS x86_64 wheel.
-    expired_at: 2027-01-01
+    expired_at: 2027-02-01
   - id: CVE-2026-69249
     paths:
       - "pipx-semgrep/1.182.0~*/**/cryptography-48.0.1.dist-info/METADATA"
     statement: >-
       cryptography 48.0.1; fixed in 49.0.0, which has no macOS x86_64 wheel.
-    expired_at: 2027-01-01
+    expired_at: 2027-02-01
 
-  # mcp, the Model Context Protocol SDK that semgrep installs for its `semgrep mcp` server.
-  # The advisory is in the SDK's OAuth support for MCP clients over HTTP, `mcp.client.auth`, and it names servers built
-  # with the SDK as not affected. Semgrep imports only the SDK's server, shared and type modules, never `mcp.client`,
-  # and the tasks here only run it as a scanner over this repository's own files. Every semgrep release, 1.189.0
-  # included, pins mcp==1.29.0 exactly, so no bump clears it until https://github.com/semgrep/semgrep/pull/12057 or a
-  # successor ships.
+  # mcp in semgrep 1.182.0, which semgrep installs for its `semgrep mcp` server.
+  # Only macOS x64 installs this version, and it has no graph under .mise/locks to force a patched mcp into. The
+  # advisory is in the SDK's OAuth support for MCP clients over HTTP, `mcp.client.auth`, and it names servers built with
+  # the SDK as not affected. Semgrep imports only the SDK's server, shared and type modules, never `mcp.client`, and the
+  # tasks here only run it as a scanner over this repository's own files.
   - id: CVE-2026-115563
     paths:
       - "pipx-semgrep/1.182.0~*/**/mcp-1.29.0.dist-info/METADATA"
-      - "pipx-semgrep/1.188.0~*/**/mcp-1.29.0.dist-info/METADATA"
     statement: >-
       mcp 1.29.0; fixed in 1.30.0, 2.2.0.
-    expired_at: 2027-01-01
+    expired_at: 2027-02-01
 
-  # Dependencies of the AsyncAPI generator, which `gen:ws-md` drives through its library API.
-  # Its only input is generated/specs/ws.yaml, which et-int-gen writes from this repository's own Rust types, and its
-  # only template is the pinned markdown template installed beside it. jsonpath-plus therefore evaluates expressions
-  # from that document alone, and simple-git, which the generator uses to fetch a template from a git URL, is never
-  # called, since the template is a local path. 3.5.0 is the newest generator release, and it still depends on both.
-  - id: CVE-2024-21534
+  # tar 8.0.2 inside pnpm, which unpacks packages with it.
+  # One flaw exits the process when a gzip stream breaks off partway, and the other hands back spare process memory with
+  # a small entry read into an array buffer. pnpm extracts only the packages this repository's lockfiles name, each
+  # checked against the integrity hash recorded there, and a crash there only fails the install. pnpm 11.29.2 bundles
+  # the fixed 8.2.3 and is inside the seven-day release-age hold.
+  - id: CVE-2026-162048
     paths:
-      - "npm-asyncapi-generator/3.5.2~*/**/jsonpath-plus/package.json"
+      - "pnpm/11.29.1/dist/node_modules/tar/package.json"
     statement: >-
-      jsonpath-plus 7.2.0; fixed in 10.2.0.
-    expired_at: 2027-01-01
-  - id: CVE-2025-1302
+      tar 8.0.2; fixed in 8.1.5.
+    expired_at: 2027-02-01
+  - id: CVE-2026-162092
     paths:
-      - "npm-asyncapi-generator/3.5.2~*/**/jsonpath-plus/package.json"
+      - "pnpm/11.29.1/dist/node_modules/tar/package.json"
     statement: >-
-      jsonpath-plus 7.2.0; fixed in 10.3.0.
-    expired_at: 2027-01-01
-  - id: CVE-2026-102826
-    paths:
-      - "npm-asyncapi-generator/3.5.2~*/**/simple-git/package.json"
-    statement: >-
-      simple-git 3.36.0; fixed in 4.0.0.
-    expired_at: 2027-01-01
-  - id: CVE-2026-102827
-    paths:
-      - "npm-asyncapi-generator/3.5.2~*/**/simple-git/package.json"
-    statement: >-
-      simple-git 3.36.0; fixed in 4.0.0.
-    expired_at: 2027-01-01
-  - id: CVE-2026-102828
-    paths:
-      - "npm-asyncapi-generator/3.5.2~*/**/simple-git/package.json"
-    statement: >-
-      simple-git 3.36.0; fixed in 4.0.1.
-    expired_at: 2027-01-01
-  - id: CVE-2026-102829
-    paths:
-      - "npm-asyncapi-generator/3.5.2~*/**/@simple-git/argv-parser/package.json"
-    statement: >-
-      @simple-git/argv-parser 1.1.1; fixed in 2.0.1.
-    expired_at: 2027-01-01
-  # cross-spawn, pulled in by foreground-child, can inject a command when spawning a Windows batch file.
-  # It takes crafted arguments to do it, and the generator spawns nothing from `gen:ws-md`'s input. The fixed release
-  # is inside the seven-day release-age hold.
-  - id: CVE-2026-137199
-    paths:
-      - "npm-asyncapi-generator/3.5.2~*/**/cross-spawn/package.json"
-    statement: >-
-      cross-spawn 7.0.6; fixed in 7.1.0.
-    expired_at: 2027-01-01
-  # The same cross-spawn also passes a backslash before a double quote through unescaped into a Windows command line.
-  # It needs crafted arguments too, which `gen:ws-md` never passes, and its fix is the same held 7.1.0.
-  - id: CVE-2026-137198
-    paths:
-      - "npm-asyncapi-generator/3.5.2~*/**/cross-spawn/package.json"
-    statement: >-
-      cross-spawn 7.0.6; fixed in 7.1.0.
-    expired_at: 2027-01-01
+      tar 8.0.2; fixed in 8.1.4.
+    expired_at: 2027-02-01
 
-  # tar inside node's bundled npm, inside pnpm, and inside the AsyncAPI generator, each unpacking packages with it.
+  # tar inside node's bundled npm, which unpacks packages with it.
   # Its flaws need an archive extracted: escapes from the extraction directory, forged headers, and hangs and crashes.
-  # npm and pnpm extract only the packages this repository's lockfiles name, each checked against the integrity hash
-  # recorded there, so an attacker would first need a commit here; the generator's pacote and node-gyp extract nothing,
-  # as `gen:ws-md` renders a local template and installs nothing. Each is fixed only in 8.0.0 or 8.0.2, published from
-  # 2026-11-28, so no release of the three that the seven-day release-age hold admits carries it; CVE-2026-140242 is
-  # fixed in 7.5.24 too, which the hold admits from 2026-12-03. `**` covers npm sitting under `lib/` on Unix but
-  # directly under the install directory on Windows.
+  # No task runs npm. All but CVE-2026-140242 are fixed only in tar 8, which npm 11 does not accept, and a copy bundled
+  # in node's release cannot be overridden. `**` covers npm sitting under `lib/` on Unix but directly under the install
+  # directory on Windows.
   - id: CVE-2026-140118
     paths:
       - "node/24.24.0/**/npm/node_modules/tar/package.json"
-      - "pnpm/11.29.0/dist/node_modules/tar/package.json"
-      - "npm-asyncapi-generator/3.5.2~*/**/tar/package.json"
     statement: >-
-      tar 7.5.22, 7.5.23 and 7.5.24; fixed in 8.0.0.
-    expired_at: 2027-01-01
+      tar 7.5.22; fixed in 8.0.0.
+    expired_at: 2027-02-01
   - id: CVE-2026-140119
     paths:
       - "node/24.24.0/**/npm/node_modules/tar/package.json"
-      - "pnpm/11.29.0/dist/node_modules/tar/package.json"
-      - "npm-asyncapi-generator/3.5.2~*/**/tar/package.json"
     statement: >-
-      tar 7.5.22, 7.5.23 and 7.5.24; fixed in 8.0.0.
-    expired_at: 2027-01-01
+      tar 7.5.22; fixed in 8.0.0.
+    expired_at: 2027-02-01
   - id: CVE-2026-140229
     paths:
       - "node/24.24.0/**/npm/node_modules/tar/package.json"
-      - "pnpm/11.29.0/dist/node_modules/tar/package.json"
-      - "npm-asyncapi-generator/3.5.2~*/**/tar/package.json"
     statement: >-
-      tar 7.5.22, 7.5.23 and 7.5.24; fixed in 8.0.0.
-    expired_at: 2027-01-01
+      tar 7.5.22; fixed in 8.0.0.
+    expired_at: 2027-02-01
   - id: CVE-2026-140230
     paths:
       - "node/24.24.0/**/npm/node_modules/tar/package.json"
-      - "pnpm/11.29.0/dist/node_modules/tar/package.json"
-      - "npm-asyncapi-generator/3.5.2~*/**/tar/package.json"
     statement: >-
-      tar 7.5.22 and 7.5.23; fixed in 8.0.0.
-    expired_at: 2027-01-01
+      tar 7.5.22; fixed in 8.0.0.
+    expired_at: 2027-02-01
   - id: CVE-2026-140231
     paths:
       - "node/24.24.0/**/npm/node_modules/tar/package.json"
-      - "pnpm/11.29.0/dist/node_modules/tar/package.json"
-      - "npm-asyncapi-generator/3.5.2~*/**/tar/package.json"
     statement: >-
-      tar 7.5.22 and 7.5.23; fixed in 8.0.0.
-    expired_at: 2027-01-01
+      tar 7.5.22; fixed in 8.0.0.
+    expired_at: 2027-02-01
   - id: CVE-2026-140234
     paths:
       - "node/24.24.0/**/npm/node_modules/tar/package.json"
-      - "pnpm/11.29.0/dist/node_modules/tar/package.json"
-      - "npm-asyncapi-generator/3.5.2~*/**/tar/package.json"
     statement: >-
-      tar 7.5.22 and 7.5.23; fixed in 8.0.0.
-    expired_at: 2027-01-01
+      tar 7.5.22; fixed in 8.0.0.
+    expired_at: 2027-02-01
   - id: CVE-2026-140235
     paths:
       - "node/24.24.0/**/npm/node_modules/tar/package.json"
-      - "pnpm/11.29.0/dist/node_modules/tar/package.json"
-      - "npm-asyncapi-generator/3.5.2~*/**/tar/package.json"
     statement: >-
-      tar 7.5.22 and 7.5.23; fixed in 8.0.0.
-    expired_at: 2027-01-01
+      tar 7.5.22; fixed in 8.0.0.
+    expired_at: 2027-02-01
   - id: CVE-2026-140236
     paths:
       - "node/24.24.0/**/npm/node_modules/tar/package.json"
-      - "pnpm/11.29.0/dist/node_modules/tar/package.json"
-      - "npm-asyncapi-generator/3.5.2~*/**/tar/package.json"
     statement: >-
-      tar 7.5.22 and 7.5.23; fixed in 8.0.0.
-    expired_at: 2027-01-01
+      tar 7.5.22; fixed in 8.0.0.
+    expired_at: 2027-02-01
   - id: CVE-2026-140238
     paths:
       - "node/24.24.0/**/npm/node_modules/tar/package.json"
-      - "pnpm/11.29.0/dist/node_modules/tar/package.json"
-      - "npm-asyncapi-generator/3.5.2~*/**/tar/package.json"
     statement: >-
-      tar 7.5.22 and 7.5.23; fixed in 8.0.0.
-    expired_at: 2027-01-01
+      tar 7.5.22; fixed in 8.0.0.
+    expired_at: 2027-02-01
   - id: CVE-2026-140239
     paths:
       - "node/24.24.0/**/npm/node_modules/tar/package.json"
-      - "pnpm/11.29.0/dist/node_modules/tar/package.json"
-      - "npm-asyncapi-generator/3.5.2~*/**/tar/package.json"
     statement: >-
-      tar 7.5.22 and 7.5.23; fixed in 8.0.0.
-    expired_at: 2027-01-01
+      tar 7.5.22; fixed in 8.0.0.
+    expired_at: 2027-02-01
   - id: CVE-2026-140240
     paths:
       - "node/24.24.0/**/npm/node_modules/tar/package.json"
-      - "pnpm/11.29.0/dist/node_modules/tar/package.json"
-      - "npm-asyncapi-generator/3.5.2~*/**/tar/package.json"
     statement: >-
-      tar 7.5.22 and 7.5.23; fixed in 8.0.2.
-    expired_at: 2027-01-01
+      tar 7.5.22; fixed in 8.0.2.
+    expired_at: 2027-02-01
   - id: CVE-2026-140241
     paths:
       - "node/24.24.0/**/npm/node_modules/tar/package.json"
-      - "pnpm/11.29.0/dist/node_modules/tar/package.json"
-      - "npm-asyncapi-generator/3.5.2~*/**/tar/package.json"
     statement: >-
-      tar 7.5.22 and 7.5.23; fixed in 8.0.0.
-    expired_at: 2027-01-01
+      tar 7.5.22; fixed in 8.0.0.
+    expired_at: 2027-02-01
   - id: CVE-2026-140242
     paths:
       - "node/24.24.0/**/npm/node_modules/tar/package.json"
-      - "pnpm/11.29.0/dist/node_modules/tar/package.json"
-      - "npm-asyncapi-generator/3.5.2~*/**/tar/package.json"
     statement: >-
-      tar 7.5.22 and 7.5.23; fixed in 7.5.24.
-    expired_at: 2027-01-01
+      tar 7.5.22; fixed in 7.5.24.
+    expired_at: 2027-02-01
   - id: CVE-2026-140244
     paths:
       - "node/24.24.0/**/npm/node_modules/tar/package.json"
-      - "pnpm/11.29.0/dist/node_modules/tar/package.json"
-      - "npm-asyncapi-generator/3.5.2~*/**/tar/package.json"
     statement: >-
-      tar 7.5.22 and 7.5.23; fixed in 8.0.0.
-    expired_at: 2027-01-01
+      tar 7.5.22; fixed in 8.0.0.
+    expired_at: 2027-02-01
   - id: CVE-2026-140245
     paths:
       - "node/24.24.0/**/npm/node_modules/tar/package.json"
-      - "pnpm/11.29.0/dist/node_modules/tar/package.json"
-      - "npm-asyncapi-generator/3.5.2~*/**/tar/package.json"
     statement: >-
-      tar 7.5.22 and 7.5.23; fixed in 8.0.0.
-    expired_at: 2027-01-01
+      tar 7.5.22; fixed in 8.0.0.
+    expired_at: 2027-02-01
   - id: CVE-2026-140246
     paths:
       - "node/24.24.0/**/npm/node_modules/tar/package.json"
-      - "pnpm/11.29.0/dist/node_modules/tar/package.json"
-      - "npm-asyncapi-generator/3.5.2~*/**/tar/package.json"
     statement: >-
-      tar 7.5.22 and 7.5.23; fixed in 8.0.0.
-    expired_at: 2027-01-01
+      tar 7.5.22; fixed in 8.0.0.
+    expired_at: 2027-02-01
   - id: CVE-2026-140247
     paths:
       - "node/24.24.0/**/npm/node_modules/tar/package.json"
-      - "pnpm/11.29.0/dist/node_modules/tar/package.json"
-      - "npm-asyncapi-generator/3.5.2~*/**/tar/package.json"
     statement: >-
-      tar 7.5.22 and 7.5.23; fixed in 8.0.0.
-    expired_at: 2027-01-01
+      tar 7.5.22; fixed in 8.0.0.
+    expired_at: 2027-02-01
   - id: CVE-2026-140248
     paths:
       - "node/24.24.0/**/npm/node_modules/tar/package.json"
-      - "pnpm/11.29.0/dist/node_modules/tar/package.json"
-      - "npm-asyncapi-generator/3.5.2~*/**/tar/package.json"
     statement: >-
-      tar 7.5.22 and 7.5.23; fixed in 8.0.0.
-    expired_at: 2027-01-01
+      tar 7.5.22; fixed in 8.0.0.
+    expired_at: 2027-02-01
   - id: CVE-2026-140249
     paths:
       - "node/24.24.0/**/npm/node_modules/tar/package.json"
-      - "pnpm/11.29.0/dist/node_modules/tar/package.json"
-      - "npm-asyncapi-generator/3.5.2~*/**/tar/package.json"
     statement: >-
-      tar 7.5.22 and 7.5.23; fixed in 8.0.0.
-    expired_at: 2027-01-01
+      tar 7.5.22; fixed in 8.0.0.
+    expired_at: 2027-02-01
   - id: CVE-2026-140250
     paths:
       - "node/24.24.0/**/npm/node_modules/tar/package.json"
-      - "pnpm/11.29.0/dist/node_modules/tar/package.json"
-      - "npm-asyncapi-generator/3.5.2~*/**/tar/package.json"
     statement: >-
-      tar 7.5.22 and 7.5.23; fixed in 8.0.0.
-    expired_at: 2027-01-01
+      tar 7.5.22; fixed in 8.0.0.
+    expired_at: 2027-02-01
   - id: CVE-2026-140251
     paths:
       - "node/24.24.0/**/npm/node_modules/tar/package.json"
-      - "pnpm/11.29.0/dist/node_modules/tar/package.json"
-      - "npm-asyncapi-generator/3.5.2~*/**/tar/package.json"
     statement: >-
-      tar 7.5.22 and 7.5.23; fixed in 8.0.0.
-    expired_at: 2027-01-01
+      tar 7.5.22; fixed in 8.0.0.
+    expired_at: 2027-02-01
   - id: CVE-2026-140252
     paths:
       - "node/24.24.0/**/npm/node_modules/tar/package.json"
-      - "pnpm/11.29.0/dist/node_modules/tar/package.json"
-      - "npm-asyncapi-generator/3.5.2~*/**/tar/package.json"
     statement: >-
-      tar 7.5.22 and 7.5.23; fixed in 8.0.0.
-    expired_at: 2027-01-01
-
-  # picomatch inside node's bundled npm, inside pnpm, and inside the AsyncAPI generator and its markdown template.
-  # A denial of service from a glob pattern with a single-branch repeated extglob. The patterns both package managers
-  # match come from this repository's own package.json and pnpm workspace files, and the generator's from the pinned
-  # template installed beside it, so an attacker would first need a commit here. No picomatch release fixes it yet, so
-  # no bump of any of the three clears it. `**` covers npm sitting under `lib/` on Unix but directly under the install
-  # directory on Windows, and the generator's two picomatch versions sitting at different depths in its install.
-  - id: CVE-2026-112366
-    paths:
-      - "node/24.24.0/**/npm/node_modules/tinyglobby/node_modules/picomatch/package.json"
-      - "pnpm/11.29.0/dist/node_modules/picomatch/package.json"
-      - "npm-asyncapi-generator/3.5.2~*/**/picomatch/package.json"
-      - "npm-asyncapi-markdown-template/2.0.0~*/**/picomatch/package.json"
-    statement: >-
-      picomatch 2.3.2, 4.0.4 and 4.0.7; no fixed release yet.
-    expired_at: 2027-01-01
+      tar 7.5.22; fixed in 8.0.0.
+    expired_at: 2027-02-01
