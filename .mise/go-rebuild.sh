@@ -11,8 +11,8 @@
 # the release does: k3d, for one, takes its default k3s version from a `-X`. A release built with `-trimpath` records no
 # `-X`, so a tool that needs one for its version names the variable, with `v` after the `=` when the release prints one.
 #
-# Without the lockfile beside this script, as in `Dockerfile.nanoserver`, a `latest` tool can be newer than its module
-# here, so the release binary stays as it is.
+# Without the lockfile beside this script, a `latest` tool can be newer than its module here, so the release binary
+# stays as it is. It does too without `.mise/go/`, which `Dockerfile.nanoserver` leaves out to skip the builds.
 #
 # Only go and, for crane, coreutils are used here, as the other [tools] entries may not be installed yet.
 #
@@ -32,8 +32,8 @@ drop_unused() {
 
 name=$1
 cd "$(dirname "$0")"
-if [ ! -f mise.lock ]; then
-  echo "go-rebuild: no lockfile pins $name, so its release binary is kept"
+if [ ! -f mise.lock ] || [ ! -d go ]; then
+  echo "go-rebuild: no lockfile and modules here for $name, so its release binary is kept"
   exit 0
 fi
 # Try the `.exe` name first.

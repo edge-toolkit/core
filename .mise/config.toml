@@ -145,12 +145,6 @@ cargo-binstall = "latest"
 # cargo-quickinstall publishes cargo-kani for every Linux and macOS target; Kani itself publishes no Windows build.
 "cargo:kani-verifier" = { version = "latest", os = ["linux", "macos"] }
 "cargo:open" = "latest"
-# wasm-opt builds with macOS 10.15 as its minimum, since it runs only on the host.
-# binaryen uses std::filesystem, which Apple's libc++ offers from 10.15, above the 10.12 floor rustc keeps for
-# macos/x64, where the tool builds from source:
-#   binaryen/src/support/path.cpp:57:55: error: 'path' is unavailable: introduced in macOS 10.15
-# at https://github.com/edge-toolkit/core/actions/runs/47242294316/job/144735909356.
-"cargo:wasm-opt" = { version = "latest", os = ["linux", "macos"], install_env = { MACOSX_DEPLOYMENT_TARGET = "10.15" } }
 cmake = "latest"
 "conda:openssl" = "3"
 conftest = { version = "latest", depends = ["go"], postinstall = "{{ vars.go_rebuild }} conftest conftest" }
@@ -202,6 +196,12 @@ ripgrep = "latest"
 # three musl or native -- because there is no Windows or macOS x86_64 asset in the release to install. The
 # task skips where the tool cannot be installed rather than failing on a missing binary.
 "github:zhupanov/agent-lint" = { version = "4.0.7", os = ["linux", "macos/arm64"] }
+# binaryen: the wasm-opt that wasm-pack runs over each module, and the wasm2js behind the GPU probe's legacy page.
+# Its own release covers every platform, and its Linux binaries are static. The `wasm-opt` crate compiles the same C++
+# wherever no prebuilt is accepted, which openSUSE Leap's compiler is too old for:
+#   Error: C++ compiler does not support `-std=c++20` flag
+# at https://github.com/edge-toolkit/core/actions/runs/53065582817/job/164320834717.
+"github:WebAssembly/binaryen" = { version = "latest", version_prefix = "version_", strip_components = 1 }
 # agnix: the linter behind agnix-check, over the agent instruction files, skills, hooks and MCP configuration.
 # Upstream publishes no macOS x86_64 archive of the CLI, so that platform builds the same pin from crates.io.
 "cargo:agnix-cli" = { version = "0.66.1", os = ["macos/x64"] }

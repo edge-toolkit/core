@@ -224,22 +224,6 @@ ENV RUST_BACKTRACE=full
 # revert once mise stops panicking.
 ENV MISE_GPG_VERIFY=false
 
-# Lockfiles are off on Nano because this image cannot satisfy the provenance they record.
-# `mise settings set aqua.{github_attestations,cosign,slsa} false` below is required here (their sigstore/TUF
-# step has no cache dir on Nano), so aqua verifies nothing -- but .mise/mise.lock carries a recorded
-# `provenance` for every aqua tool, and mise treats "lockfile expects provenance, none was verified" as a
-# downgrade attack and refuses the install:
-# mise ERROR Failed to install aqua:cli/cli@latest: Lockfile requires github-attestations provenance for
-# aqua:cli/cli@2.97.0 but no verification was used. This may indicate a downgrade attack. Enable the
-# corresponding verification setting or update the lockfile.
-# observed on commit https://github.com/edge-toolkit/core/commit/4f28cf1e3fa71ac195c8189d35b014823d2e54e6 at
-# https://github.com/edge-toolkit/core/actions/runs/31685098295/job/94399242373, where gh was simply the
-# first aqua tool to install -- every other one would have hit it in turn. `lockfile = false` makes every
-# lockfile read return None (mise's settings.lockfile_enabled gate), so no expectation reaches the installer.
-# The cost is that this lane resolves `latest` against api.github.com again, which the GITHUB_TOKEN staged
-# below covers. Drop this line once aqua verification can run on Nano.
-ENV MISE_LOCKFILE=false
-
 # Verbose mise is disabled because it floods the log with tool/task resolution and the exact bash it launches.
 # Re-enable it (noisy but invaluable) when diagnosing a
 # Windows build failure on the bare-Nano-Server path:
@@ -312,7 +296,22 @@ WORKDIR C:\workspace
 COPY .mise/config.toml .mise/config.toml
 COPY .mise/config.windows.toml .mise/config.windows.toml
 COPY .mise/task-shell.sh .mise/task-shell.sh
-# Each Go tool's postinstall runs this, which keeps the release binary here, as no lockfile is copied.
+# The lockfiles are what let a signed tool install on Nano.
+# mise takes a tool whose lock entry holds a checksum and its provenance as verified, and compares the checksum. Any
+# other signed tool it verifies here, which needs signing certificates newer than the ones built into mise. Fetching
+# those needs a cache directory, which comes from a shell32 call Nano does not implement:
+# TSA timestamp verification failed: Failed to verify timestamp signature: CMS signer does not match any trusted TSA
+# certificate; GitHub TUF trusted root retry also failed: Trust root error: TUF error: Could not determine cache
+# directory
+# at https://github.com/edge-toolkit/core/actions/runs/53065582769/job/164320701695.
+# The signature settings have to stay on, as mise refuses an entry whose kind of check is turned off:
+# Lockfile requires github-attestations provenance for aqua:cli/cli@2.97.0 but no verification was used. This may
+# indicate a downgrade attack.
+# at https://github.com/edge-toolkit/core/actions/runs/31685098295/job/94399242373.
+COPY .mise/mise.lock .mise/mise.lock
+COPY .mise/mise.windows.lock .mise/mise.windows.lock
+COPY .mise/locks/ .mise/locks/
+# Each Go tool's postinstall runs this, which keeps the release binary here, as .mise/go/ is not copied yet.
 COPY .mise/go-rebuild.sh .mise/go-rebuild.sh
 COPY .miserc.toml .miserc.toml
 
@@ -332,8 +331,8 @@ COPY .miserc.toml gh_token* C:/token/
 # `mise settings` writes the global config (C:\.config\mise on Windows, not
 # auto-trusted -- hence the explicit trust); experimental enables the conda/cargo
 # backends; cargo.binstall lets cargo: tools use prebuilt binaries where they
-# exist; aqua signature checks (attestations/cosign/slsa) and npm provenance are off (their
-# sigstore/TUF step can't find a cache dir here), the npm one failing every npm: tool as
+# exist; npm provenance is off, as it is checked on every install whatever the lockfile holds, which
+# fails every npm: tool here as
 # mise ERROR Failed to install tools: ... npm:@flakiness/junit-xml@latest: aube install failed: npm provenance for
 # @flakiness/junit-xml@1.4.0 did not verify: Trust root error: Trust root error: TUF error: Could not determine cache
 # directory
@@ -343,9 +342,6 @@ RUN (if exist C:\token\gh_token set /p GITHUB_TOKEN=<C:\token\gh_token) & `
     mise trust && `
     mise settings experimental=true && `
     mise settings set cargo.binstall true && `
-    mise settings set aqua.github_attestations false && `
-    mise settings set aqua.cosign false && `
-    mise settings set aqua.slsa false && `
     mise settings set npm.provenance false && `
     mise settings set pipx.uvx false && `
     mise trust C:\.config\mise\config.toml
@@ -428,18 +424,7 @@ RUN (if exist C:\token\gh_token set /p GITHUB_TOKEN=<C:\token\gh_token) & `
 ARG MISE_DT_BASE=cargo:open,conda:m2-gnupg,lychee,pipx:cowsay,pipx:cpplint,pipx:flawfinder,pipx:j2lint,pipx:semgrep
 ARG MISE_DT_DOTNET=dotnet:roslynator.dotnet.cli
 ARG MISE_DT_PY=pipx:componentize-py,pipx:datamodel-code-generator,pipx:openapi-python-client,pipx:pytest,pipx:torch
-# jscpd additionally trips mise's attestation verifier, which cannot resolve a cache directory on Nano.
-# mise ERROR Failed to install github:kucherenko/jscpd@5.1.1: GitHub artifact attestations verification
-# error for github:kucherenko/jscpd@5.1.1: Verification failed: Sigstore error: TUF error: Could not
-# determine cache directory
-# on commit https://github.com/edge-toolkit/core/commit/5212a7a84adf4c9b9332ee882410d5e68155f692 at
-# https://github.com/edge-toolkit/core/actions/runs/33950696515/job/101264776072. Dropping the tool rather
-# than the verification keeps attestation checking on everywhere it works. jscpd drives only jscpd-check and
-# its siblings, every one of them part of `check`, which this image never runs -- it stops at preinstall,
-# prefetch-ci, build-modules and test -- so it joins lychee/cpplint/flawfinder/semgrep as a lint tool Nano
-# has no use for.
-ARG MISE_DT_LINT=github:kucherenko/jscpd
-ENV MISE_DISABLE_TOOLS=${MISE_DT_BASE},${MISE_DT_DOTNET},${MISE_DT_PY},${MISE_DT_LINT}
+ENV MISE_DISABLE_TOOLS=${MISE_DT_BASE},${MISE_DT_DOTNET},${MISE_DT_PY}
 
 # Wire mise's pipx backend at the bootstrapped pipx.
 # preinstall above installed it via rustpython into target/preinstall-pipx. PATH points at
@@ -470,7 +455,6 @@ ENV PIPX_DEFAULT_BACKEND=pip `
     PATH="C:\workspace\target\preinstall-pipx\site\bin;${PATH}"
 
 # Install the remaining always-loaded tools now that rust links via gnullvm.
-# These are the cargo: tools; python is already installed above.
 RUN (if exist C:\token\gh_token set /p GITHUB_TOKEN=<C:\token\gh_token) & `
     mise install
 

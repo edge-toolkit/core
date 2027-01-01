@@ -414,7 +414,6 @@ rules:
         - "/config/generated-trees.toml" # Maps each generated tree onto the exclusion key this tool needs.
         - "/config/semgrep/prefer-yaml-toml.yaml" # Allowlists its two files, which cannot be YAML or take comments.
         - "/config/typos.toml" # The same carve-out for those two files.
-        - "/Dockerfile.nanoserver" # Disables the tool for an image whose verifier cannot install it.
         - "/.github/workflows/docker-linux.yaml" # Skips the tool for an image that leaves out files it must see.
         - "/CHECKS.md" # The generated catalogue of every check, which names each tool by design.
         - "/config/semgrep/no-*-mentions.yaml" # The mention bans, which cannot help but name what they ban.

@@ -64,7 +64,8 @@ jobs:
   # One platform is enough: the analyzer reads the same Dart sources whichever it runs on.
   lint:
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    # An install that finds no rebuilt Go tools in the cache takes about 15 of these.
+    timeout-minutes: 30
     env:
       MISE_ENV: app
     steps:

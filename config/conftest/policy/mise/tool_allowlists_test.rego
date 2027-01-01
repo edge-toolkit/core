@@ -6,7 +6,7 @@ package mise_test
 import data.mise
 
 test_a_listed_cargo_tool_may_build_from_source if {
-	msgs := mise.deny with input as config(".mise/config.toml", {"tools": {"cargo:wasm-opt": "0.116.1"}})
+	msgs := mise.deny with input as config(".mise/config.toml", {"tools": {"cargo:open": "5.4.5"}})
 	count(msgs) == 0
 }
 

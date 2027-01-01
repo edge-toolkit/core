@@ -12,7 +12,6 @@ allowed_cargo_no_prebuilt := {
 	"cargo:dart-typegen",
 	"cargo:kani-verifier",
 	"cargo:open",
-	"cargo:wasm-opt",
 }
 
 # The `http:` tools allowed to fetch from a forge.
@@ -106,8 +105,6 @@ allowed_os_scoped_tool := {
 	# It trips `error[E0463]: can't find crate for 'core'`; coverage is preserved via http:dart-typegen in
 	# config.windows.toml, which serves the upstream-cache prebuilt.
 	"cargo:dart-typegen",
-	# cargo:wasm-opt: gnullvm source-build fails, so os-scoped off Windows (msvc override in config.windows.toml).
-	"cargo:wasm-opt",
 	# cargo:kani-verifier: Kani has no Windows build; cargo-quickinstall has a prebuilt for each Linux and macOS target.
 	"cargo:kani-verifier",
 	# github:mstorsjo/llvm-mingw: its clang-tidy analyzes the Windows-only mingw-shim C.
