@@ -6,9 +6,8 @@
 
 [tools]
 # The tools build-gpu-probe-page-legacy makes the probe page with for browsers with no WebAssembly or ES modules.
-# binaryen's wasm2js turns the probes' WebAssembly into JavaScript, esbuild bundles it with the page's script into one
-# file, and swc lowers that file to ES5, naming the core-js polyfills it uses, which esbuild then bundles in.
-"github:WebAssembly/binaryen" = { version = "latest", version_prefix = "version_", strip_components = 1 }
+# wasm2js turns the probes' WebAssembly into JavaScript, esbuild bundles it with the page's script into one file, and
+# swc lowers that file to ES5, naming the core-js polyfills it uses, which esbuild then bundles in.
 "github:swc-project/swc" = { version = "latest", rename_exe = "swc" }
 # Held to the release swc's swc.jsonc `coreJs` names, which is the one swc picks polyfill modules for.
 "npm:core-js" = "3.51.0"

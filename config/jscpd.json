@@ -4,6 +4,7 @@
   "mode": "mild",
   "ignorePattern": ["- name: Checkout[\\s\\S]*?persist-credentials: false"],
   "ignore": [
+    ".mise/go/**",
     ".mise/locks/**",
     "generated/**",
     "verification/**",

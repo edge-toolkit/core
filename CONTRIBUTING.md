@@ -65,21 +65,12 @@ written to your global `~/.config/mise/config.toml`, so it stays per-machine and
 ### The credential command on Windows
 
 On Windows, the `credential_command` set above does not work, and has to be replaced once `gh` is installed and
-authenticated. The repo sets `windows_default_inline_shell_args = "bash -euo pipefail -c"` (its tasks need bash),
-and mise runs `github.credential_command` **through that inline shell** -- with its own shims stripped from `PATH`,
-and ignoring `MISE_BASH_PATH` (that override only applies to task execution, not credential commands). The repo's
-only bash is busybox `ash.exe`, reached solely via `MISE_BASH_PATH`, so a literal `bash` is not found: the
-credential command fails silently and installs fall back to unauthenticated, rate-limited requests.
-
-Two per-machine settings fix it -- the repo's `bash` inline-shell setting stays untouched:
+authenticated. mise runs `github.credential_command` through the inline shell, which `mise run preinstall` sets to
+busybox's `ash.exe`, where a backslash is an escape character: a `C:\...` path is mangled, `gh` is not found, and
+installs fall back to unauthenticated, rate-limited requests without a message. Run the preinstall first, then give
+the command `gh`'s absolute path with forward slashes:
 
 ```powershell
-# 1. Put a real bash on PATH via a single scoop shim, pointing at the bash that ships with scoop's git.
-#    Nothing else from git lands on PATH, and scoop's shims dir is on PATH and is not stripped by mise.
-scoop shim add bash "$(scoop prefix git)\bin\bash.exe"
-
-# 2. Point credential_command at gh's ABSOLUTE path with FORWARD slashes: inside `bash -c` a backslash is
-#    an escape character, so a `C:\...` path would be mangled and gh would not be found.
 mise settings set github.credential_command "$((mise which gh) -replace '\\','/') auth token"
 ```
 

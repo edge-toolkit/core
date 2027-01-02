@@ -2,6 +2,6 @@
   "name": "mise-npm-install",
   "private": true,
   "dependencies": {
-    "oxlint-tsgolint": "0.24.0"
+    "pnpm": "11.29.1"
   }
 }

@@ -30,13 +30,6 @@ version = "20261117"
 # (cargo:dart-typegen has no quickinstall release at all -- not just no gnullvm one -- so it can't use this
 # pattern; it stays in MISE_DISABLE_TOOLS for the Windows test lane, with http:dart-typegen providing coverage.)
 # "cargo:cargo-expand" = { version = "latest", install_env = { CARGO_BUILD_TARGET = "x86_64-pc-windows-msvc" } }
-# wasm-opt uses the aqua binaryen prebuilt on Windows, not the cargo: backend.
-# The cargo: source-build fallback compiles link-cplusplus for the gnullvm target, which llvm-mingw's clang 22
-# (the toolchain pinned above -- conda:libclang is only the bindgen DLL, not the compiler) rejects ("version
-# 'llvm' in target triple 'x86_64-pc-windows-gnullvm' is invalid"); and under mise 2026.7.1 the per-tool msvc
-# `install_env` no longer steers cargo-binstall to the (existing) msvc prebuilt. binaryen ships a self-contained
-# Windows prebuilt, so aqua sidesteps the source build and clang entirely.
-"aqua:WebAssembly/binaryen" = "latest"
 # action-validator uses aqua on Linux/macOS but has no aqua/github Windows build, so it's cargo: only here.
 # Failing due to latest mise.
 # "cargo:action-validator" = { version = "latest", install_env = { CARGO_BUILD_TARGET = "x86_64-pc-windows-msvc" } }
@@ -132,6 +125,17 @@ clang_resource_arg = "-resource-dir {{ vars.a_mise_installs_fwd }}/github-mstors
 busybox_asset = "busybox64u.exe"
 dart_typegen_asset = "0.1.13-x86_64-pc-windows-msvc.tar.gz"
 gnupg_w32_asset = "2.5.20_20260513-x86_64-pc-windows.tar.gz"
+
+# `vars.task_shell` with its `bash` spelt as the path of busybox's ash, for what mise starts outside a task.
+# mise finds a task's `bash` through MISE_BASH_PATH, but looks a postinstall hook's up on PATH. In the Windows images
+# that is the msys2 bash of conda:m2-gnupg, which Nano Server cannot load and which splits PATH on `:`:
+#   bash exited with non-zero status: exit code -1073741511
+#   C:\workspace/.mise/task-shell.sh: line 74: sh: command not found
+# at https://github.com/edge-toolkit/core/actions/runs/53057831677/job/164295273291 and
+# https://github.com/edge-toolkit/core/actions/runs/53057831677/job/164295273546.
+# Keyed by the pinned http:busybox version above -- keep in sync.
+a_hook_ash = "{{ vars.a_mise_installs_fwd }}/http-busybox/1.37.0/ash.exe"
+hook_shell = '"{{ vars.a_hook_ash }}" -euo pipefail "{{ config_root }}/.mise/task-shell.sh"'
 
 # Root of mise's per-tool install dirs (the mise data dir is LOCALAPPDATA\mise).
 # The install-path vars below all hang off it, MISE_BASH_PATH among them, so it has to name wherever mise
@@ -304,7 +308,7 @@ echo "[sha256sum-check] OK"
 # preinstall last; harmless while both exist, since the wrapper is identical in each, and re-running preinstall
 # repoints it if that checkout goes away. Single-quoted so the double quotes that keep a space-bearing path in
 # one operand reach mise intact.
-mise settings set windows_default_inline_shell_args '{{ vars.task_shell }}'
+mise settings set windows_default_inline_shell_args '{{ vars.hook_shell }}'
 
 mise install conda:m2-gnupg github:mstorsjo/llvm-mingw conda:m2-make rust
 

@@ -45,7 +45,7 @@ const requestTimestampDevice = async () => {
     return null;
   }
   const adapter = await navigator.gpu.requestAdapter();
-  if (!adapter || !adapter.features.has("timestamp-query")) {
+  if (!adapter?.features.has("timestamp-query")) {
     return null;
   }
   return adapter.requestDevice({ requiredFeatures: ["timestamp-query"] });

@@ -11,8 +11,8 @@ yanked = "deny"
 # here. Drop entries as upstream catches up; never silence one without a written reason.
 #
 # This one list serves every language, so no single command uses all of it -- expect, and ignore, the noise.
-# It is also the source of config/osv-scanner.toml, so npm and Maven ids belong here next to the Rust ones, and
-# each scan (cargo-deny, osv-scanner over the lockfiles, osv-scanner-npm) sees only its own slice. cargo-deny
+# It is also the source of config/osv-scanner.toml, so npm, PyPI and Maven ids belong here next to the Rust ones, and
+# each scan (cargo-deny, osv-scanner over the lockfiles, osv-scanner-tools) sees only its own slice. cargo-deny
 # therefore warns `unknown-advisory` ("advisory not found in any advisory database") and `advisory-not-detected`
 # for the ids outside its view, and osv-scanner lists the same kind under "has unused ignores". Those warnings are
 # expected: agents must ignore them, and must never drop an entry because of one. An entry goes only when its own
@@ -29,31 +29,26 @@ ignore = [
   # Proc-macro pulled by v8 (rusty_v8) via deno_core / serde_v8; expands at compile time only, so there is no
   # runtime exposure. Every published v8 release through 158.1.0 declares it as a non-optional dependency, so no
   # upgrade clears this -- only a rusty_v8 move to the maintained pastey fork. Awaiting that migration.
-  { id = "RUSTSEC-2024-0436", reason = "expires 2027-01-01" },
+  { id = "RUSTSEC-2024-0436", reason = "expires 2027-02-01" },
   # rustls-pemfile 2.2.0 (unmaintained; final release -- parsing moved into rustls-pki-types).
   # PEM cert parser for loading the system CA bundle. Unmaintained, not vulnerable. Pulled directly by both
   # deno_native_certs and deno_tls, each at its newest release, so no bump drops it. rustls-native-certs
   # migrated at 0.8.1 and our 0.8.4 copy is clean; the affected 0.7.3 copy is pinned by deno_native_certs.
-  { id = "RUSTSEC-2025-0134", reason = "expires 2027-01-01" },
+  { id = "RUSTSEC-2025-0134", reason = "expires 2027-02-01" },
   # cookie 0.16.2 private-cookie nonces can repeat in a process that forks, fixed only in the 0.18 line.
   # Needs cookie's `private` feature, which our resolution does not enable -- `cargo tree -i cookie -e features`
   # reports default,percent-encode,percent-encoding -- so the private jar is never compiled in, and nothing here
-  # forks either. Pulled by actix-web's default `cookies` feature, which actix-web-thiserror turns on for
-  # et-storage-service; actix-web requires cookie ^0.16 through 4.23.1, its newest release.
-  { id = "RUSTSEC-2026-0594", reason = "expires 2027-01-01" },
-  # smartstring 1.0.1 (unmaintained; repo archived 2026-05-03).
-  # Pulled only by the swc stack (swc_ecma_lexer/parser 26/27) under deno_ast -> deno_runtime. Maintenance
-  # notice, not a vulnerability. Upstream swc migrated to compact_str at swc_ecma_lexer 41.0.0 and
-  # swc_ecma_parser 42.0.0, and deno_ast 0.54.0 pins the migrated swc, but deno_runtime pins deno_ast =0.53.3 through
-  # 0.269.0, its newest release, so no bump on our side reaches it. Drop when deno_runtime moves to deno_ast 0.54.
-  { id = "RUSTSEC-2026-0249", reason = "expires 2027-01-01" },
+  # forks either. Pulled by actix-web's default `cookies` feature, which our own crates and actix-web-thiserror both
+  # turn on. actix-web 4.24 offers cookie 0.18 behind `cookies-0_18`, but its default features still pull 0.16, so this
+  # goes only once every dependent turns those defaults off or actix-web moves them to 0.18.
+  { id = "RUSTSEC-2026-0594", reason = "expires 2027-02-01" },
   # hickory-proto 0.25.2 NSEC3 closest-encloser proof unbounded loop (DoS on DNSSEC validation).
   # Pulled by deno_net for resolver. The advisory scopes reachability to builds carrying dnssec-ring or
   # dnssec-aws-lc-rs, and our resolution enables neither -- cargo tree -i hickory-proto -f "{p} [{f}]" reports
   # default,futures-io,serde,std,tokio -- so DnssecDnsHandle is never compiled in. (Cargo.lock listing ring
   # under hickory-proto is not evidence otherwise; it records optional deps regardless of activation.) The fix
   # landed in 0.26.0-beta.1, but deno_net requires ^0.25.2 through its newest release, so it is out of reach.
-  { id = "RUSTSEC-2026-0118", reason = "expires 2027-01-01" },
+  { id = "RUSTSEC-2026-0118", reason = "expires 2027-02-01" },
   # hickory-proto 0.25.2 -- ten flaws in how DNSSEC validation reads a response, fixed in no hickory-proto release.
   # An NSEC3 comparison is inverted, NSEC3 owner names are not checked against the zone, NXDOMAIN is accepted for a
   # proven empty non-terminal, an unrelated signed RRset is accepted as the answer, the NSEC or NSEC3 a parent signs
@@ -63,50 +58,50 @@ ignore = [
   # and records of a class other than the query's are marked secure without being checked. Each needs a response to
   # be validated, and the entry above gives why none is: without a dnssec-* feature the validating handle is not
   # compiled in. The fixes are in hickory-net 0.26.2, where validation moved, behind the same deno_net pin.
-  { id = "RUSTSEC-2026-0504", reason = "expires 2027-01-01" },
-  { id = "RUSTSEC-2026-0505", reason = "expires 2027-01-01" },
-  { id = "RUSTSEC-2026-0511", reason = "expires 2027-01-01" },
-  { id = "RUSTSEC-2026-0512", reason = "expires 2027-01-01" },
-  { id = "RUSTSEC-2026-0530", reason = "expires 2027-01-01" },
-  { id = "RUSTSEC-2026-0531", reason = "expires 2027-01-01" },
-  { id = "RUSTSEC-2026-0532", reason = "expires 2027-01-01" },
-  { id = "RUSTSEC-2026-0549", reason = "expires 2027-01-01" },
-  { id = "RUSTSEC-2026-0550", reason = "expires 2027-01-01" },
-  { id = "RUSTSEC-2026-0551", reason = "expires 2027-01-01" },
+  { id = "RUSTSEC-2026-0504", reason = "expires 2027-02-01" },
+  { id = "RUSTSEC-2026-0505", reason = "expires 2027-02-01" },
+  { id = "RUSTSEC-2026-0511", reason = "expires 2027-02-01" },
+  { id = "RUSTSEC-2026-0512", reason = "expires 2027-02-01" },
+  { id = "RUSTSEC-2026-0530", reason = "expires 2027-02-01" },
+  { id = "RUSTSEC-2026-0531", reason = "expires 2027-02-01" },
+  { id = "RUSTSEC-2026-0532", reason = "expires 2027-02-01" },
+  { id = "RUSTSEC-2026-0549", reason = "expires 2027-02-01" },
+  { id = "RUSTSEC-2026-0550", reason = "expires 2027-02-01" },
+  { id = "RUSTSEC-2026-0551", reason = "expires 2027-02-01" },
   # hickory-proto 0.25.2 O(n^2) name compression during message encode.
   # Encoder side, hit only when we *send* a DNS message. The runner uses the OS resolver via hickory. It
   # never crafts outbound DNS frames with attacker-controlled name lists.
-  { id = "RUSTSEC-2026-0119", reason = "expires 2027-01-01" },
+  { id = "RUSTSEC-2026-0119", reason = "expires 2027-02-01" },
   # hickory-proto 0.25.2 -- three panics parsing a record or zone file from its text form, all fixed in 0.26.2.
   # A malformed `alpn` value, a parameter value that is a lone quote, and a token of 4096 characters or more each
   # panic the text parser. Records decoded from the DNS wire format do not go through it, and wire format is all the
   # web runner's resolver reads: it loads no zone file and parses no record text, and its system configuration is
   # read by another parser. The same deno_net pin as the entries above keeps 0.26.2 out of reach.
-  { id = "RUSTSEC-2026-0487", reason = "expires 2027-01-01" },
-  { id = "RUSTSEC-2026-0489", reason = "expires 2027-01-01" },
-  { id = "RUSTSEC-2026-0490", reason = "expires 2027-01-01" },
+  { id = "RUSTSEC-2026-0487", reason = "expires 2027-02-01" },
+  { id = "RUSTSEC-2026-0489", reason = "expires 2027-02-01" },
+  { id = "RUSTSEC-2026-0490", reason = "expires 2027-02-01" },
   # hickory-proto 0.25.2 reserves memory for the record counts a DNS message header claims, fixed in 0.26.2.
   # Live code: every response the web runner's resolver decodes goes through it, and one small packet claiming
   # 65,535 records reserves about 18 MB before the decode fails. The cost is that allocation per forged response,
   # not a wrong answer, and the runner resolves only the ws-server host it is configured with, so the responses
   # come from the operator's own DNS unless an attacker can spoof it. The same deno_net pin keeps the fix out of
   # reach.
-  { id = "RUSTSEC-2026-0491", reason = "expires 2027-01-01" },
+  { id = "RUSTSEC-2026-0491", reason = "expires 2027-02-01" },
   # hickory-resolver 0.25.2 lookup() / lookup_ip() return Ok for a response DNSSEC validation found bogus.
   # Pulled by deno_net and deno_fetch for the web runner's resolver. The advisory needs a resolver with DNSSEC
   # validation enabled, which needs a dnssec-* feature, and our resolution enables none -- cargo tree -i
   # hickory-resolver -e features reports default,serde,system-config,tokio -- so no response is ever validated and
   # none can be passed off as valid. The fix is 0.26.2, but deno_net and deno_fetch require ^0.25.2 through their
   # newest releases (0.253.0 / 0.285.0), so it is out of reach.
-  { id = "GHSA-5j98-2g5x-46v6", reason = "expires 2027-01-01" },
+  { id = "GHSA-5j98-2g5x-46v6", reason = "expires 2027-02-01" },
   # The same advisory under its RustSec id, which is the one cargo-deny knows it by.
-  { id = "RUSTSEC-2026-0514", reason = "expires 2027-01-01" },
+  { id = "RUSTSEC-2026-0514", reason = "expires 2027-02-01" },
   # hickory-resolver 0.25.2 follows CNAME records outside the answer's chain, sending queries it does not need.
   # Same deno_net / deno_fetch path and the same unreachable 0.26.2 fix as the entry above. Unlike that one, no
   # feature gates it, so the code is live: a response carrying stray CNAMEs costs extra queries. The cost is query
   # amplification, not a wrong answer, and the runner resolves only the ws-server host it is configured with, so
   # the responses come from the operator's own DNS rather than one an attacker chooses.
-  { id = "GHSA-6f2x-v7q7-m7m5", reason = "expires 2027-01-01" },
+  { id = "GHSA-6f2x-v7q7-m7m5", reason = "expires 2027-02-01" },
   # rand 0.8.5 unsound ThreadRng reseed when a custom `log` logger calls rand::rng() (UB via aliased &mut).
   # Transitive via deno_crypto / deno_fs / deno_node (web-runner), used for non-cryptographic randomness
   # (jitter, salt scratchpads). The advisory's first precondition is the `log` feature, which our resolution
@@ -114,14 +109,14 @@ ignore = [
   # Fixed in the 0.8 line at 0.8.6, which deleted the log optional dep -- but deno_crypto pins rand "=0.8.5"
   # by equality through its newest release, so neither a lockfile bump nor a deno bump moves it. cargo-deny
   # does not match this id and warns advisory-not-detected; the entry stays because osv-scanner does flag it.
-  { id = "RUSTSEC-2026-0097", reason = "expires 2027-01-01" },
+  { id = "RUSTSEC-2026-0097", reason = "expires 2027-02-01" },
   # rsa 0.9.10 Marvin Attack timing sidechannel on RSA decryption.
   # Fixed only in 0.10.0, and both crates that pull it, deno_crypto and deno_node_crypto, require ^0.9.9 through
   # their newest releases (0.275.0 / 0.31.0), so no bump reaches it. The runner doesn't hold private
   # RSA keys or decrypt RSA payloads. Only TLS server cert verification, which uses *signature* checks, no
   # decryption. Not reachable unless guest JS explicitly imports crypto.subtle and performs RSA-OAEP decrypt
   # with a private key. Our modules don't.
-  { id = "RUSTSEC-2023-0071", reason = "expires 2027-01-01" },
+  { id = "RUSTSEC-2023-0071", reason = "expires 2027-02-01" },
   # crypto-bigint 0.5.5 secret-dependent branches in operations meant to be constant-time (timing side channel).
   # The arithmetic under elliptic-curve 0.13, which deno_crypto and deno_node_crypto use for P-256/384/521 and
   # secp256k1 in WebCrypto and node:crypto. The fix is only in 0.7.6 and later, and deno_crypto requires
@@ -130,7 +125,7 @@ ignore = [
   # those operations on the same host. Our modules do neither; the hub's TLS uses rustls and aws-lc, not this. Drop
   # when deno_crypto moves to elliptic-curve 0.14. cargo-deny ignores by id only, so this also mutes the 0.7 copy
   # elliptic-curve 0.14 pulls -- Cargo.lock pins the patched 0.7.10 there, so re-check that copy when touching this.
-  { id = "RUSTSEC-2026-0387", reason = "expires 2027-01-01" },
+  { id = "RUSTSEC-2026-0387", reason = "expires 2027-02-01" },
   # libsqlite3-sys 0.38.2 bundles SQLite 3.53.2, which can return stale page-cache memory, fixed in SQLite 3.54.0.
   # Needs a database file opened together with a sibling `-wal` file of a different page size that a less trusted
   # party wrote. rusqlite's `bundled` feature compiles the affected copy in, and the patched libsqlite3-sys 0.39 needs
@@ -141,7 +136,7 @@ ignore = [
   # never do. That is the whole of the mitigation: the runner grants every module all permissions, so a deployer's own
   # module that opens a database and `-wal` a less trusted party can write is exposed, and nothing in the runner stops
   # it. Drop when those crates move to rusqlite 0.41.
-  { id = "RUSTSEC-2026-0459", reason = "expires 2027-01-01" },
+  { id = "RUSTSEC-2026-0459", reason = "expires 2027-02-01" },
   # h2 0.3.27 unbounded empty DATA frames (low-severity HTTP/2 DoS: undrained streams grow memory).
   # Accepted for the 0.3 copy only. hyperium patched the 0.4 line (>= 0.4.16; Cargo.lock now pins 0.4.20 for the
   # hyper/reqwest path) and shipped no 0.3 backport, so 0.3.27 is the last release of a dead line. It arrives
@@ -151,223 +146,109 @@ ignore = [
   # this when it ships one built on h2 0.4. cargo-deny 0.20 ignores by id only (no version scoping), so this
   # also mutes the 0.4 line -- Cargo.lock pins 0.4.20 there, and a bump below 0.4.16 would have to come back
   # through this entry, so re-check both copies when touching it.
-  { id = "RUSTSEC-2026-0258", reason = "expires 2027-01-01" },
+  { id = "RUSTSEC-2026-0258", reason = "expires 2027-02-01" },
   # unsafe-libyaml 0.2.11 (unmaintained; repository archived 2024-03-25, so no version is patched).
   # A c2rust translation of libyaml, reached through serde_yaml, itself deprecated. Two things pull serde_yaml:
   # our own crates, for registry, scenario and generated-deployment YAML, and progenitor-macro, which parses the
   # OpenAPI document at compile time. Unmaintained, not vulnerable. Moving our crates to a safe-Rust parser
   # (serde-saphyr is the advisory's suggestion) is in our hands, but progenitor-macro would still carry it, so
   # drop this only once both have moved.
-  { id = "RUSTSEC-2024-0449", reason = "expires 2027-01-01" },
-  # zstd 0.13.2 / zstd-safe 7.3.0 -- the zstd entries below share one blocker, so it is described once, here.
-  # The fixes are only in zstd 0.14.3 and zstd-safe 8.2.0, and Cargo.lock pins those for every consumer that
-  # accepts them (actix-http, compression-codecs, tonic). Two cannot: deno_node pins `zstd = "=0.13.2"` by equality
-  # through its newest release, 0.199.0, and wasmtime-internal-cache requires ^0.13 through 50.0.4. cargo-deny
-  # ignores by id only, so these also mute the patched 0.14 copy -- re-check it when touching them. All of them go
-  # when both move to zstd 0.14. Our resolution enables zstd-safe's arrays,legacy,std,zdict_builder features only
-  # (`cargo tree -i zstd-safe@7.3.0 -e features`); `experimental`, `seekable` and `zstdmt` are all off.
-  #
-  # Leftover input from an abandoned stream leaks into the next one on a reused context, fixed in zstd 0.14.3.
-  # Reached only through the `with_context` stream constructors. deno_node's node:zlib ops build their raw
-  # encoders and decoders with `new`, and wasmtime-internal-cache calls only `encode_all` / `decode_all`.
-  { id = "RUSTSEC-2026-0391", reason = "expires 2027-01-01" },
-  # Three memory-safety flaws in `Seekable`, all fixed in 8.2.0 and all in the `seekable` feature, which is off.
-  # `decompress` sets a `Vec` length past its capacity for an offset past the end, an uninitialized or failed
-  # `Seekable` reads a NULL seek table, and `seekable_compressStream` reads past an `InBuffer` whose `pos` is out
-  # of range.
-  { id = "RUSTSEC-2026-0396", reason = "expires 2027-01-01" },
-  { id = "RUSTSEC-2026-0398", reason = "expires 2027-01-01" },
-  { id = "RUSTSEC-2026-0405", reason = "expires 2027-01-01" },
-  # Three memory-safety flaws in `experimental` APIs, all fixed in 8.2.0; that feature is off, so none is compiled in.
-  # `CParameter::StableInBuffer` compresses freed input, `init_using_cdict` / `init_using_ddict` outlive their
-  # dictionary, and `DCtx::try_clone` double-frees one.
-  { id = "RUSTSEC-2026-0395", reason = "expires 2027-01-01" },
-  { id = "RUSTSEC-2026-0399", reason = "expires 2027-01-01" },
-  { id = "RUSTSEC-2026-0404", reason = "expires 2027-01-01" },
-  # Two memory-safety flaws in multithreaded compression, both fixed in 8.2.0 and both needing `zstdmt` (off).
-  # `CCtx::try_clone` overflows the heap after a multithreaded frame, and an unfinished one lets a reset free a
-  # dictionary or job table a worker still uses. deno_node does pass guest JS's `NbWorkers` through, but without
-  # `zstdmt` the bundled library has no worker threads, so no multithreaded frame is ever started.
-  { id = "RUSTSEC-2026-0402", reason = "expires 2027-01-01" },
-  { id = "RUSTSEC-2026-0406", reason = "expires 2027-01-01" },
-  # `OutBuffer::around_pos` marks a `Vec` initialized up to a position past its length, fixed in 8.2.0.
-  # deno_node wraps plain slices with `OutBuffer::around`, and wasmtime-internal-cache calls only
-  # `encode_all` / `decode_all`, so neither consumer ever builds an `OutBuffer` over a `Vec` with a position.
-  { id = "RUSTSEC-2026-0397", reason = "expires 2027-01-01" },
-  # A one-shot call on a context with an unfinished stream leaves it pointing at a freed dictionary, fixed in 8.2.0.
-  # Needs one context used for both streaming and one-shot calls. deno_node's node:zlib ops only stream, on a
-  # context per JS stream, and wasmtime-internal-cache only makes one-shot calls, each on a context of its own.
-  { id = "RUSTSEC-2026-0400", reason = "expires 2027-01-01" },
-  # `train_from_buffer` reads past its samples buffer when the sample sizes overflow, fixed in 8.2.0.
-  # `zdict_builder` is on, but neither consumer trains a dictionary, so the trainer is compiled in and never called.
-  { id = "RUSTSEC-2026-0401", reason = "expires 2027-01-01" },
-  # A failed streaming decompression of a legacy (v0.4 to v0.7) frame exposes uninitialized memory, fixed in 8.2.0.
-  # Live: `legacy` is on, and deno_node's raw decoder runs `decompress_stream`. It is reached only when guest JS in
-  # the web runner decompresses zstd through node:zlib, which our modules never do. wasmtime-internal-cache
-  # decompresses only its own compilation cache, and ws-wasi-runner configures none, so that path never runs.
-  { id = "RUSTSEC-2026-0403", reason = "expires 2027-01-01" },
-  # block-buffer 0.10.4: a panic caught inside the compress callback leaves the buffer's cursor corrupted.
-  # Fixed only in 0.12.1, and the 0.10 line is pulled by digest 0.10, which the RustCrypto hashes under deno_crypto,
-  # deno_node_crypto and curve25519-dalek require through their newest releases, so no bump reaches it; Cargo.lock
-  # already pins 0.12.1 for the consumers that accept it, and since cargo-deny ignores by id only this also mutes
-  # that copy. Exploiting it needs the callback to panic, the panic to be caught, and the same buffer to be used
-  # again. The callbacks are the hashes' fixed-size block functions, which do not panic, and nothing here catches
-  # a panic mid-hash and keeps the hasher. Drop this when digest 0.10 leaves the tree.
-  { id = "GHSA-qwgh-2vcv-g2f7", reason = "expires 2027-01-01" },
+  { id = "RUSTSEC-2024-0449", reason = "expires 2027-02-01" },
+  # zstd 0.13.2: leftover input from an abandoned stream leaks into the next one on a reused context.
+  # Fixed in 0.13.4 and 0.14.3, but deno_node pins `zstd = "=0.13.2"` by equality through its newest release, and that
+  # holds wasmtime-internal-cache, which accepts any 0.13, to the same copy. Reached only through the `with_context`
+  # stream constructors: deno_node's node:zlib ops build their raw encoders and decoders with `new`, and
+  # wasmtime-internal-cache calls only `encode_all` / `decode_all`. cargo-deny ignores by id only, so this also mutes
+  # the patched 0.14 copy the other consumers use -- re-check it when touching this. Drop when deno_node moves its pin.
+  { id = "RUSTSEC-2026-0391", reason = "expires 2027-02-01" },
   # bare-metal 0.2.5 (deprecated and archived, so no version is patched).
   # Pulled only by the Pico 2 W firmware, through cortex-m 0.7, which cyw43 0.7 and embassy-rp 0.10 require through
   # their newest releases. Deprecated != vulnerable: cortex-m uses it for its single-core `Mutex` and
   # `CriticalSection` types, and the firmware takes its critical sections from embassy-rp's `critical-section`
   # implementation. Drop this when cortex-m 0.8 reaches them.
-  { id = "RUSTSEC-2026-0110", reason = "expires 2027-01-01" },
+  { id = "RUSTSEC-2026-0110", reason = "expires 2027-02-01" },
   # proc-macro-error2 2.0.1 (unmaintained, so no version is patched).
   # Pulled only by the Pico 2 W firmware, through the pio-proc assembler macro embassy-rp 0.10 requires through its
   # newest release. It runs at compile time inside that macro and reports its errors; none of it is in the firmware.
   # Drop this when pio-proc leaves it.
-  { id = "RUSTSEC-2026-0173", reason = "expires 2027-01-01" },
-  # chrono 0.4.45 (unmaintained, so no version is patched) and humantime 2.4.0, unmaintained because it wraps chrono.
-  # Maintenance notices, not vulnerabilities. Our own crates use chrono, but leaving it would not drop it: chrono also
-  # comes in through deno_runtime's crates, cloudevents-sdk, object_store, schemars and croner, and humantime, which
-  # our crates no longer use, through object_store, each at its newest release. Drop these when those move to jiff or
-  # time.
-  { id = "RUSTSEC-2026-0542", reason = "expires 2027-01-01" },
-  { id = "RUSTSEC-2026-0543", reason = "expires 2027-01-01" },
-  # heapless 0.8.0 and 0.9.3 -- nine memory-safety flaws, all fixed in 0.9.4 and in no 0.8 release.
-  # The 0.8 copy comes through faster-hex, under deno_runtime, and picoserve, which require it through their newest
-  # releases (faster-hex 1.0.0, picoserve 0.21.0), so no bump reaches it. The 0.9 copy, through embassy-sync and
-  # picoserve, moves to 0.9.4 once that release clears the 7-day publish age; cargo-deny ignores by id only, so
-  # these also mute it until then. None is reached: faster-hex, serde-json-core and picoserve use only heapless's
-  # `String` and `Vec`, and embassy-sync's `Channel` uses `Deque`, whose `clear` the board runner calls, but that
-  # flaw needs an element whose `Drop` panics, and the runner's `Result<Frame, NetError>` has none. Nothing in the
-  # tree uses `IndexMap`, `SortedLinkedList`, `spsc`, the pools, `Deque::make_contiguous` or `Deque::try_from`.
-  { id = "RUSTSEC-2026-0574", reason = "expires 2027-01-01" },
-  { id = "RUSTSEC-2026-0575", reason = "expires 2027-01-01" },
-  { id = "RUSTSEC-2026-0576", reason = "expires 2027-01-01" },
-  { id = "RUSTSEC-2026-0577", reason = "expires 2027-01-01" },
-  { id = "RUSTSEC-2026-0578", reason = "expires 2027-01-01" },
-  { id = "RUSTSEC-2026-0579", reason = "expires 2027-01-01" },
-  { id = "RUSTSEC-2026-0580", reason = "expires 2027-01-01" },
-  { id = "RUSTSEC-2026-0581", reason = "expires 2027-01-01" },
-  { id = "RUSTSEC-2026-0582", reason = "expires 2027-01-01" },
-  # The npm: AsyncAPI generator tools -- the entries below share one setting, so it is described once, here.
-  # @asyncapi/generator 3.5.0 and @asyncapi/markdown-template 2.0.0 are the newest releases, and every fix is a major
-  # version past a range one of them or their dependencies requires, so no reinstall reaches any of them. They run
-  # only in `gen:ws-md`, a developer-time render of generated/specs/ws.yaml -- a spec this repo generates from its
-  # own Rust types -- through the template's local install path, so every input is ours, nothing is fetched or
-  # cloned, and neither tool is shipped or reachable from a deployment.
+  { id = "RUSTSEC-2026-0173", reason = "expires 2027-02-01" },
+  # chrono 0.4.45 (unmaintained, so no version is patched).
+  # A maintenance notice, not a vulnerability. Our own crates use chrono, but leaving it would not drop it: chrono also
+  # comes in through deno_runtime's crates, cloudevents-sdk, object_store, schemars and croner, each at its newest
+  # release. Drop this when those move to jiff or time.
+  { id = "RUSTSEC-2026-0543", reason = "expires 2027-02-01" },
+  # heapless 0.8.0 -- nine memory-safety flaws, all fixed in 0.9.4 and in no 0.8 release.
+  # It comes through faster-hex 0.10, which deno_runtime's crates require, through picoserve and its serde-json-core
+  # 0.6, and through the embassy-sync 0.6 and 0.7 copies under esp-sync, so no bump reaches it. cargo-deny ignores by
+  # id only, so these also mute the patched 0.9.4 copy the others use -- re-check it when touching them. None is
+  # reached: faster-hex, serde-json-core and picoserve use only heapless's `String` and `Vec`, and embassy-sync's
+  # `Channel` uses `Deque`, whose `clear` the board runner calls, but that flaw needs an element whose `Drop` panics,
+  # and the runner's `Result<Frame, NetError>` has none. Nothing in the tree uses `IndexMap`, `SortedLinkedList`,
+  # `spsc`, the pools, `Deque::make_contiguous` or `Deque::try_from`.
+  { id = "RUSTSEC-2026-0574", reason = "expires 2027-02-01" },
+  { id = "RUSTSEC-2026-0575", reason = "expires 2027-02-01" },
+  { id = "RUSTSEC-2026-0576", reason = "expires 2027-02-01" },
+  { id = "RUSTSEC-2026-0577", reason = "expires 2027-02-01" },
+  { id = "RUSTSEC-2026-0578", reason = "expires 2027-02-01" },
+  { id = "RUSTSEC-2026-0579", reason = "expires 2027-02-01" },
+  { id = "RUSTSEC-2026-0580", reason = "expires 2027-02-01" },
+  { id = "RUSTSEC-2026-0581", reason = "expires 2027-02-01" },
+  { id = "RUSTSEC-2026-0582", reason = "expires 2027-02-01" },
+  # curve25519-dalek 4.1.3 has a scalar-multiplication bug in its AVX-512 backend, fixed in 4.1.4.
+  # Pulled only by Deno: deno_crypto requires ^4.1.3, and ed25519-dalek 2.2.0 and x25519-dalek 2.0.1 require ^4, so all
+  # three accept the fix once it clears the 7-day publish age. The bug is only in the AVX-512 backend, which these
+  # builds never enable: it needs `--cfg curve25519_dalek_backend="avx512"` or the avx512ifma/avx512vl target features
+  # on nightly, while the default serial/simd backend on stable is unaffected. Drop this with
+  # `cargo update -p curve25519-dalek`.
+  { id = "RUSTSEC-2026-0620", reason = "expires 2027-02-01" },
+  # The npm: AsyncAPI generator, whose glob, minimatch and tar are forced past the ranges it accepts.
+  # Each fix below was published less than 7 days ago, so the forced versions are the newest past the hold. The
+  # generator runs only in `gen:ws-md`, a developer-time render of generated/specs/ws.yaml, a spec this repo generates
+  # from its own Rust types, through a local template, so every pattern, file name and input is ours. Drop these with
+  # `mise run lock-npm-overrides`, raising the tar range first, once the fixed releases are 7 days old.
   #
-  # @babel/core 7.12.9 reads any source map named by a sourceMappingURL in the code it compiles, fixed in 7.29.6.
-  # @asyncapi/generator-react-sdk 1.1.3 pins it by equality. It compiles only the template's own JSX.
-  { id = "GHSA-4x5r-pxfx-6jf8", reason = "expires 2027-01-01" },
-  # simple-git 3.36.0 and its @simple-git/argv-parser 1.1.1 have gaps in their unsafe-operations guard.
-  # It misses `VISUAL`, abbreviated long options, `include.path` and `trailer.<token>.cmd`, fixed in simple-git 4,
-  # and the generator requires ^3.36.0. All four need attacker-controlled git arguments or config, and the generator
-  # reaches git only to clone a template named by a remote URL, which `gen:ws-md` never passes.
-  { id = "GHSA-858h-whjf-mvg5", reason = "expires 2027-01-01" },
-  { id = "GHSA-g4wm-2vf7-vfgr", reason = "expires 2027-01-01" },
-  { id = "GHSA-v5rq-49vh-5v5c", reason = "expires 2027-01-01" },
-  { id = "GHSA-x6jw-m9v5-85vh", reason = "expires 2027-01-01" },
-  # ajv 5.5.2 and 6.5.2: ReDoS through a `$data` pattern, and prototype pollution from a crafted schema.
-  # Pulled by json-schema-migrate 0.2.0 and webapi-parser 0.5.0 under the generator's parser stack; both need an
-  # attacker-supplied schema or instance, and the only schema validated here is our own spec.
-  { id = "GHSA-2g4f-4pwh-qvx6", reason = "expires 2027-01-01" },
-  { id = "GHSA-v88g-cgmw-v5xw", reason = "expires 2027-01-01" },
-  # jsonpath-plus 7.2.0 code execution through a crafted JSONPath expression, fixed in 10.3.0.
-  # Pulled by the parser 1.x and 2.x copies @asyncapi/multi-parser bundles for old spec versions. The expressions
-  # come from the parser's own rulesets and our spec, never from an untrusted source.
-  { id = "GHSA-hw8r-x6gr-5gjp", reason = "expires 2027-01-01" },
-  { id = "GHSA-pppg-cpfq-h7wr", reason = "expires 2027-01-01" },
-  # glob 10.5.0 / 13.0.6 and minimatch 3.1.5 / 9.0.9 / 10.2.6 can be made to do excess work.
-  # glob keeps walking after its AbortSignal fires, and minimatch amplifies a crafted pattern. Both are fixed only in
-  # new majors that @npmcli and @stoplight require below. Each costs time only, and only for a caller that aborts a
-  # walk or matches an attacker's pattern; the patterns here are fixed.
-  { id = "GHSA-3g3m-2fjr-6pw4", reason = "expires 2027-01-01" },
-  { id = "GHSA-g3hv-75wg-m249", reason = "expires 2027-01-01" },
-  # glob 13.0.7 applies no braceExpandMax limit to its `ignore` patterns, fixed in 14.0.6.
-  # Pulled by @npmcli/map-workspaces 5, @npmcli/package-json 7 and cacache 20 under @npmcli/arborist 9; their glob 14
-  # majors come only with arborist 10, and the generator requires ^9.2.0. The ignore patterns are those packages' own.
-  { id = "GHSA-qxr8-q827-836c", reason = "expires 2027-01-01" },
-  # glob 7.2.3, 10.5.0 and 13.0.7 drop an absolute `ignore` pattern when the walk's root path contains braces.
-  # Fixed only in 14.0.6: typescript-json-schema 0.58.1 requires ^7, @npmcli/map-workspaces 3 and @npmcli/package-json
-  # 5 require ^10, and the ^13 users are the ones above. Every walk here starts from a path in this repo or the tool's
-  # own install, and none of them has braces in it.
-  { id = "GHSA-c6wh-w8c3-cv3g", reason = "expires 2027-01-01" },
-  # picomatch 2.3.2 and 4.0.7: denial of service from a glob pattern with a single-branch repeated extglob.
-  # No picomatch release fixes it yet. It costs time only, and only for a caller that matches an attacker's pattern;
-  # the patterns here are the generator's and the template's own.
-  { id = "GHSA-fc5q-39xc-vjpf", reason = "expires 2027-01-01" },
-  # minimatch 9.0.9 and 10.2.6: `minimatch.escape()` returns a pattern matching more or less than its literal input.
-  # Fixed only in 11.0.8, and glob 10 and 13, @npmcli/arborist 9, @npmcli/map-workspaces, @tufjs/models 4 and
-  # ignore-walk 8 require ^9 or ^10. The generator's own minimatch is 3.1.5, older than the flaw, and nothing in the
-  # tree calls escape(): glob only re-exports it.
-  { id = "GHSA-c859-jr93-m5j4", reason = "expires 2027-01-01" },
-  # tar 7.5.23: synchronous extraction never finishes once any entry of the archive fails.
-  # Fixed only in 8.0.0, and pacote 21 and node-gyp 12 under @npmcli/arborist 9 require ^7. They unpack a package
-  # the generator installs from the registry, which `gen:ws-md` never asks for: it renders a local template.
-  { id = "GHSA-25mm-r35j-6hgm", reason = "expires 2027-01-01" },
-  # tar 7.5.24: escaping symlinks, forged PAX headers, unbounded decompression memory, and extraction hangs.
-  # Each is fixed only in 8.0.0 or 8.0.2, which the same ^7 ranges shut out, and each needs an archive extracted;
-  # the tree unpacks nothing `gen:ws-md` runs, as above.
-  { id = "GHSA-3wwj-8j6r-q339", reason = "expires 2027-01-01" },
-  { id = "GHSA-4pf9-5fpx-xmr6", reason = "expires 2027-01-01" },
-  { id = "GHSA-6wwr-g865-f46r", reason = "expires 2027-01-01" },
-  { id = "GHSA-72fp-85cc-g945", reason = "expires 2027-01-01" },
-  { id = "GHSA-7c32-79xj-j3jp", reason = "expires 2027-01-01" },
-  { id = "GHSA-9239-v992-p74f", reason = "expires 2027-01-01" },
-  { id = "GHSA-98v3-7xjr-fg83", reason = "expires 2027-01-01" },
-  { id = "GHSA-ffhw-4r4q-5cwv", reason = "expires 2027-01-01" },
-  { id = "GHSA-gvrf-jx37-rjv5", reason = "expires 2027-01-01" },
-  { id = "GHSA-hqgx-p3r3-2cfg", reason = "expires 2027-01-01" },
-  { id = "GHSA-jmj2-9c5q-vw73", reason = "expires 2027-01-01" },
-  { id = "GHSA-mhqm-9wj8-w7r4", reason = "expires 2027-01-01" },
-  { id = "GHSA-mpg7-vg3p-wc3m", reason = "expires 2027-01-01" },
-  { id = "GHSA-p96f-8xj2-g85p", reason = "expires 2027-01-01" },
-  { id = "GHSA-qv2w-fc3h-pm27", reason = "expires 2027-01-01" },
-  { id = "GHSA-rgjp-p5j7-w36x", reason = "expires 2027-01-01" },
-  { id = "GHSA-wpwg-r92p-fjjh", reason = "expires 2027-01-01" },
-  # tar 7.5.23: unbounded memory from a crafted archive, through inflate buffering or a deep symlink linkpath.
-  # Both are fixed only in 8.0.0. @asyncapi/generator 3.5.2 still requires @npmcli/arborist ^9.2.0 and so the same
-  # ^7 ranges, and both need a crafted archive extracted, which `gen:ws-md` never does.
-  { id = "GHSA-9hmx-4f52-v64x", reason = "expires 2027-01-01" },
-  { id = "GHSA-xm6h-2993-3ch9", reason = "expires 2027-01-01" },
-  # tar 7.5.24: async extraction of a deep linkpath exhausts memory in path reservations.
-  # Fixed in 8.0.0; generator 3.5.2 -> arborist 9 -> pacote 21 / node-gyp 12 still requires ^7.
-  # Even the latest pacote 22 and node-gyp 13 retain ^7. Our local template is resolved without installing
-  # or extracting a package. Remove these when the generator's dependency ranges admit patched tar.
-  { id = "GHSA-343g-5v7x-x325", reason = "expires 2027-01-01" },
-  { id = "GHSA-5qxq-cgm8-6j7r", reason = "expires 2027-01-01" },
-  # tar 7.5.24: archive entries read differently from GNU tar, quadratic CPU, and a Windows drive root kept in a pack.
-  # Fixed between 8.0.0 and 8.2.1 with no 7.x backport, and the newest pacote 21 and node-gyp 12 require ^7 as above.
-  # Each needs a crafted archive read or repacked, or files packed on Windows, and `gen:ws-md` does none of these.
-  { id = "GHSA-2h56-6pjq-xv8m", reason = "expires 2027-01-01" },
-  { id = "GHSA-5mp5-f8vr-fwgg", reason = "expires 2027-01-01" },
-  { id = "GHSA-5vw7-xqq4-x9hg", reason = "expires 2027-01-01" },
-  { id = "GHSA-8282-h5g3-523j", reason = "expires 2027-01-01" },
-  { id = "GHSA-844h-fxvq-x544", reason = "expires 2027-01-01" },
-  { id = "GHSA-9pfw-68pj-348w", reason = "expires 2027-01-01" },
-  { id = "GHSA-fv35-hr65-fh5c", reason = "expires 2027-01-01" },
-  { id = "GHSA-hjrx-998g-jwmr", reason = "expires 2027-01-01" },
-  { id = "GHSA-p4w4-63wp-74wq", reason = "expires 2027-01-01" },
-  { id = "GHSA-q375-c72j-q2hj", reason = "expires 2027-01-01" },
-  { id = "GHSA-qm2x-gh7j-rqqf", reason = "expires 2027-01-01" },
-  # hipstr 0.6.0 carries an unsound `Send` impl for its `Local` backend, and the yank that answered it.
-  # That backend holds its reference count in a `Cell`, so a `Local`-backed string or byte string moved across
-  # threads races on it. Fixed in 0.8.1, and every affected release, 0.5.0 through 0.8.0, was yanked for it; the two
-  # entries below are that one defect. Nothing here is affected: both consumers name the default `hipstr::HipStr`,
-  # the `ThreadSafe` alias the advisory excludes -- deno_semver in its `StackString`, capacity_builder behind its
-  # `hipstr` feature -- and neither reaches a `Local` type. 0.6.0 is the only release satisfying ^0.6, which both
-  # require through their newest releases (deno_semver 0.10.2, capacity_builder 0.5.0), and the whole Deno train pins
-  # deno_semver by equality, so `cargo update -p hipstr` has nothing to move to. Drop both when those two move to
-  # hipstr 0.8.1 or later, or hipstr un-yanks a release in ^0.6.
-  { crate = "hipstr@0.6.0", reason = "expires 2027-01-01" },
-  { id = "RUSTSEC-2026-0619", reason = "expires 2027-01-01" },
-  # curve25519-dalek 4.1.3 has an AVX-512 backend scalar-multiplication bug, present in every release 1.1.0-5.0.0.
-  # Pulled only by Deno: deno_crypto 0.275.0 pins ^4.1.3 through deno_runtime and ws-web-runner, and ed25519-dalek
-  # 2.2.0 and x25519-dalek 2.0.1 require ^4, so no upgrade escapes it. The bug is only in the AVX-512 backend, which
-  # these builds never enable: it needs `--cfg curve25519_dalek_backend="avx512"` or the avx512ifma/avx512vl target
-  # features on nightly, while the default serial/simd backend on stable is unaffected. Drop when the Deno stack moves
-  # to a curve25519-dalek that fixes it.
-  { id = "RUSTSEC-2026-0620", reason = "expires 2027-01-01" },
+  # glob 15.0.10 lets a pattern with a literal prefix into a directory a custom `childrenIgnored()` excludes.
+  # Fixed in 15.0.14.
+  { id = "GHSA-w4g8-mp59-hhc3", reason = "expires 2027-02-01" },
+  # minimatch 11.0.22 and its @isaacs/nonrecursive-glob-match 1.1.10 keep every non-ASCII character they match cached.
+  # Memory grows with the file names an attacker supplies. Fixed in 11.0.23 and 1.1.11.
+  { id = "GHSA-69rp-mmxg-f33g", reason = "expires 2027-02-01" },
+  # minimatch 11.0.22 takes seconds to compile a crafted extglob pattern, fixed in 11.0.25.
+  { id = "GHSA-p9q2-3w37-w9wr", reason = "expires 2027-02-01" },
+  # tar 8.1.12 keeps a Windows drive root when packing a file whose name encodes one, fixed in 8.2.1.
+  # The 8.2 releases before 8.2.2 add a flaw of their own, GHSA-h4px-73qx-fmc4, so the range stays on 8.1.
+  { id = "GHSA-q375-c72j-q2hj", reason = "expires 2027-02-01" },
+  # wcmatch 8.5.2 takes seconds to minutes to reject a crafted path against a pattern with several wildcards.
+  # Fixed in 11.2 for `*` and in 13.0.0 for `**`. Only the graph of the pipx: tool in `pipx_overridden` has it. That
+  # tool asks for `wcmatch~=8.3`, and forcing 13.0.0 does not resolve: it needs Python 3.11, while the graph also covers
+  # 3.10. The tool matches only this repository's paths against the `paths:` patterns of this repository's rules, so a
+  # slow match needs a commit here and only delays a check. Drop these once a release of the tool accepts wcmatch 13.
+  { id = "GHSA-53pm-wgxf-c6qf", reason = "expires 2027-02-01" },
+  { id = "GHSA-5fhc-4v76-7q52", reason = "expires 2027-02-01" },
+  # otlptrace 1.48.0 in the rebuilt k3d and docker compose, whose exporters could retry past their limit.
+  # The flaw is in its otlptracegrpc and otlptracehttp submodules, both forced to the fixed 1.48.0. The advisory also
+  # lists the parent module, with no fixed version, so every release of it is reported.
+  { id = "GHSA-fjhj-hvgg-j937", reason = "expires 2027-02-01" },
+  # docker/docker 28.5.2 in the rebuilt k3d, which no release under that module path fixes.
+  # The fixes are only in moby/moby/v2, which k3d does not import. They are all in the Docker daemon: authorization and
+  # plugin checks, `docker cp`, registry fallback and Swarm networking. k3d has only the client, and drives the local
+  # daemon with it. Drop these once a k3d release moves to the moby modules.
+  { id = "GHSA-6m9p-4h64-m6vh", reason = "expires 2027-02-01" },
+  { id = "GHSA-7cfq-22r6-qp73", reason = "expires 2027-02-01" },
+  { id = "GHSA-pxq6-2prw-chj9", reason = "expires 2027-02-01" },
+  { id = "GHSA-rg2x-37c3-w2rh", reason = "expires 2027-02-01" },
+  { id = "GHSA-vp62-88p7-qqf5", reason = "expires 2027-02-01" },
+  { id = "GHSA-x744-4wpc-v9h2", reason = "expires 2027-02-01" },
+  { id = "GHSA-x86f-5xw2-fm2r", reason = "expires 2027-02-01" },
+  # docker/cli 28.5.2 in the rebuilt k3d looks for its plugins in a folder any Windows user can write to.
+  # Fixed in 29.2.0, which k3d 5.9.0 does not compile with. k3d does not link the plugin lookup.
+  { id = "GHSA-p436-gjf2-799p", reason = "expires 2027-02-01" },
+  # docker/distribution 2.8.3 in the rebuilt k3d does not check a fetched manifest against the digest asked for.
+  # Fixed only in distribution/v3, a different module. k3d links only its parser of authentication challenges.
+  { id = "GHSA-685w-q87j-wqw3", reason = "expires 2027-02-01" },
+  # moby/go-archive 0.1.0 in the rebuilt k3d lets a crafted tar archive write outside the extraction directory.
+  # Fixed in 0.3.0, which docker/docker 28.5.2 does not compile with. k3d packs archives to copy into its nodes.
+  { id = "GHSA-hfg8-hc9c-6c3h", reason = "expires 2027-02-01" },
 ]
 
 [licenses]

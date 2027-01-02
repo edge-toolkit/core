@@ -231,9 +231,10 @@ jobs:
           persist-credentials: false
 
       # Both compilers' installs took 14-17m when the test step's budget was last raised.
+      # The rest is for one that finds no rebuilt Go tools in the cache and has to build them.
       - name: Install mise + tools
         uses: $/.github/actions/install-mise-tools
-        timeout-minutes: 30
+        timeout-minutes: 50
 
       # Restore the portable MSVC + Windows SDK that prefetch:msvc stages, so a hit never reaches Microsoft.
       # The stage is a pure function of config.msvc.toml -- the pinned script and its version flags live there --

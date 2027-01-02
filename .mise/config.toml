@@ -12,10 +12,10 @@
 
 # Pinned at the newest mise taiki-e/install-action can fetch; the floor also covers auto_env in .miserc.toml.
 # 2026.9.1 exists but is absent from install-action's manifest, so requesting it drops CI into a cargo-binstall
-# source build. Coming off 2026.8.5 took three workarounds, each carried at its own call site: osv-scanner-npm
-# installs node ahead of any npm: tool, install-mise-tools stops restoring the GHCR store, and every task
-# declares a `shell` that routes its body through a wrapper script. A warm checkout needs `mise install` re-run
-# once -- a tool this mise cannot resolve still reports as installed, so nothing refetches it on its own.
+# source build. Coming off 2026.8.5 took two workarounds, each carried at its own call site: install-mise-tools
+# stops restoring the GHCR store, and every task declares a `shell` that routes its body through a wrapper script. A
+# warm checkout needs `mise install` re-run once -- a tool this mise cannot resolve still reports as installed, so
+# nothing refetches it on its own.
 min_version = "2026.12.0"
 
 [settings]
@@ -100,30 +100,44 @@ action-validator = { version = "latest", os = ["linux", "macos"] }
 "aqua:01mf02/jaq" = "latest"
 # cargo-deny ships no macos/x64 archive from 0.22.1, so second-tier macos/x64 builds it from source instead.
 "aqua:EmbarkStudios/cargo-deny" = { version = "latest", os = ["linux", "macos/arm64", "windows"] }
-"aqua:StyraInc/regal" = "latest"
+# regal ships no macos/x64 binary from 0.45.0, so second-tier macos/x64 builds the same version from source below.
+"aqua:StyraInc/regal".depends = ["go"]
+"aqua:StyraInc/regal".os = ["linux", "macos/arm64", "windows"]
+"aqua:StyraInc/regal".postinstall = "{{ vars.go_rebuild }} regal regal"
+"aqua:StyraInc/regal".version = "latest"
 "cargo:cargo-deny" = { version = "latest", os = ["macos/x64"] }
 # Names the machine a benchmark ran on, from the maker and model the firmware reports.
 "aqua:fastfetch-cli/fastfetch" = "latest"
 # The secret scanner Codacy and DeepSource both run against a pushed branch.
-"aqua:gitleaks/gitleaks" = "latest"
+"aqua:gitleaks/gitleaks".depends = ["go"]
+"aqua:gitleaks/gitleaks".postinstall = "{{ vars.go_rebuild }} gitleaks gitleaks"
+"aqua:gitleaks/gitleaks".version = "latest"
 "aqua:koalaman/shellcheck" = "latest"
 # shfmt (the `sh` repo's formatter binary) formats the multi-line bash bodies of mise tasks.
-"aqua:mvdan/sh" = "latest"
+"aqua:mvdan/sh".depends = ["go"]
+"aqua:mvdan/sh".postinstall = "{{ vars.go_rebuild }} shfmt shfmt"
+"aqua:mvdan/sh".version = "latest"
 "aqua:rustwasm/wasm-pack" = "latest"
 # Vector ships no darwin/amd64 prebuilt, so second-tier macos/x64 builds the same pin from source below.
 # The aqua error was: `unsupported env: darwin/amd64 (supported: ["linux", "darwin/arm64", "windows/amd64"])`.
 "aqua:vectordotdev/vector" = { version = "0.62.0", os = ["linux", "macos/arm64", "windows"] }
 # Validates the generated Kubernetes manifests against the API schemas, which the drift check cannot do.
-"aqua:yannh/kubeconform" = "latest"
+"aqua:yannh/kubeconform".depends = ["go"]
+"aqua:yannh/kubeconform".postinstall = "{{ vars.go_rebuild }} kubeconform kubeconform main.version=v"
+"aqua:yannh/kubeconform".version = "latest"
 # k3d runs a real k3s cluster in Docker, paired with kubectl to drive it.
 # That is what lets the generated manifests be applied and asserted against rather than only schema-checked.
-"aqua:k3d-io/k3d" = "latest"
+"aqua:k3d-io/k3d".depends = ["go"]
+"aqua:k3d-io/k3d".postinstall = "{{ vars.go_rebuild }} k3d k3d"
+"aqua:k3d-io/k3d".version = "latest"
 "aqua:kubernetes/kubernetes/kubectl" = "latest"
 # Reproduces locally the Kubernetes hardening findings Codacy reports on the generated manifests.
 # Codacy's three -- privilege escalation, writable root filesystem, absent security context -- are trivy's
 # KSV-0001, KSV-0014 and KSV-0118, and trivy additionally covers seccomp, capabilities, resource bounds and
 # UID/GID, so the local check is a superset of the pushed one rather than a mirror of it.
-"aqua:aquasecurity/trivy" = "latest"
+"aqua:aquasecurity/trivy".depends = ["go"]
+"aqua:aquasecurity/trivy".postinstall = "{{ vars.go_rebuild }} trivy trivy"
+"aqua:aquasecurity/trivy".version = "latest"
 ast-grep = "latest"
 cargo-binstall = "latest"
 "cargo:cargo-expand" = { version = "latest", os = ["linux", "macos"] }
@@ -131,22 +145,18 @@ cargo-binstall = "latest"
 # cargo-quickinstall publishes cargo-kani for every Linux and macOS target; Kani itself publishes no Windows build.
 "cargo:kani-verifier" = { version = "latest", os = ["linux", "macos"] }
 "cargo:open" = "latest"
-# wasm-opt builds with macOS 10.15 as its minimum, since it runs only on the host.
-# binaryen uses std::filesystem, which Apple's libc++ offers from 10.15, above the 10.12 floor rustc keeps for
-# macos/x64, where the tool builds from source:
-#   binaryen/src/support/path.cpp:57:55: error: 'path' is unavailable: introduced in macOS 10.15
-# at https://github.com/edge-toolkit/core/actions/runs/47242294316/job/144735909356.
-"cargo:wasm-opt" = { version = "latest", os = ["linux", "macos"], install_env = { MACOSX_DEPLOYMENT_TARGET = "10.15" } }
 cmake = "latest"
 "conda:openssl" = "3"
-conftest = "latest"
+conftest = { version = "latest", depends = ["go"], postinstall = "{{ vars.go_rebuild }} conftest conftest" }
 # Compose CLI for the generated scenario stacks under verification/.
 # The aqua backend rather than the registry default (`github:docker/compose`): the github backend records SLSA
 # provenance in the lockfile, and a mise older than the one that wrote it refuses the entry outright with
 # "Lockfile requires slsa provenance for github:docker/compose@<ver> but verification was not performed".
 # aqua records `provenance = "github-attestations"` instead, which is what every other pinned tool here uses.
 # This is the compose implementation only -- a docker daemon still has to come from the host.
-"aqua:docker/compose" = "latest"
+"aqua:docker/compose".depends = ["go"]
+"aqua:docker/compose".postinstall = "{{ vars.go_rebuild }} {{ vars.compose_rebuild }}"
+"aqua:docker/compose".version = "latest"
 dprint = "latest"
 editorconfig-checker = "latest"
 "github:nextest-rs/nextest" = { version = "latest", version_prefix = "cargo-nextest-" }
@@ -163,17 +173,20 @@ ripgrep = "latest"
 "github:vladkens/macmon" = { version = "0.12.1", os = ["macos/arm64"] }
 # NVIDIA GPU Prometheus exporter (nvidia-smi) for the o2-nvidia task; Linux-only, so os-scoped.
 # Windows GPU coverage is windows_exporter's gpu collector; Apple Silicon is macmon.
-"github:utkuozdemir/nvidia_gpu_exporter" = { version = "1.17.0", os = ["linux"] }
+"github:utkuozdemir/nvidia_gpu_exporter".depends = ["go"]
+"github:utkuozdemir/nvidia_gpu_exporter".os = ["linux"]
+"github:utkuozdemir/nvidia_gpu_exporter".postinstall = "{{ vars.go_rebuild }} {{ vars.nvidia_rebuild }}"
+"github:utkuozdemir/nvidia_gpu_exporter".version = "1.19.0"
 # Windows host + GPU Prometheus exporter for the o2-winmetrics task; Windows-only, so os-scoped.
 "github:prometheus-community/windows_exporter" = { version = "0.31.7", os = ["windows"] }
 # OpenTelemetry Collector (contrib distro) binary for the native, non-Docker o2-winmetrics-native / o2-winperf tasks.
 # The releases repo ships several distros in one tag; matching=contrib selects the contrib archive -- the only one
 # carrying the prometheus/hostmetrics/windowsperfcounters receivers + basicauth extension those configs use.
-"github:open-telemetry/opentelemetry-collector-releases[matching=contrib]" = { version = "0.166.0" }
+"github:open-telemetry/opentelemetry-collector-releases[matching=contrib]" = { version = "0.167.0" }
 # NATS server with JetStream, the broker several hub instances share as their backplane.
 # A hub routes through it when `WS_BACKPLANE` names it, and the horizontal-scaling tests start one of their own.
 # Upstream ships prebuilt archives for all five platforms.
-"github:nats-io/nats-server" = { version = "2.15.3" }
+"github:nats-io/nats-server" = { version = "2.15.4" }
 # uutils findutils on aarch64-linux, built from source rather than taken from the github: entry further down.
 # Its 0.8.0 release had no asset for that platform, so it builds via cargo: on the same pin as the github: entry,
 # so every platform runs the same version.
@@ -183,6 +196,12 @@ ripgrep = "latest"
 # three musl or native -- because there is no Windows or macOS x86_64 asset in the release to install. The
 # task skips where the tool cannot be installed rather than failing on a missing binary.
 "github:zhupanov/agent-lint" = { version = "4.0.7", os = ["linux", "macos/arm64"] }
+# binaryen: the wasm-opt that wasm-pack runs over each module, and the wasm2js behind the GPU probe's legacy page.
+# Its own release covers every platform, and its Linux binaries are static. The `wasm-opt` crate compiles the same C++
+# wherever no prebuilt is accepted, which openSUSE Leap's compiler is too old for:
+#   Error: C++ compiler does not support `-std=c++20` flag
+# at https://github.com/edge-toolkit/core/actions/runs/53065582817/job/164320834717.
+"github:WebAssembly/binaryen" = { version = "latest", version_prefix = "version_", strip_components = 1 }
 # agnix: the linter behind agnix-check, over the agent instruction files, skills, hooks and MCP configuration.
 # Upstream publishes no macOS x86_64 archive of the CLI, so that platform builds the same pin from crates.io.
 "cargo:agnix-cli" = { version = "0.66.1", os = ["macos/x64"] }
@@ -191,10 +210,14 @@ ripgrep = "latest"
 # Pinned because `latest`, held back a week, resolves to a v2 release, which ships as jactionlint with another config.
 "github:jdx/arbitre" = "3.1.0"
 # goawk: the awk that tasks invoke as `goawk` in place of the host's awk.
-"github:benhoyt/goawk" = "latest"
+"github:benhoyt/goawk".depends = ["go"]
+"github:benhoyt/goawk".postinstall = "{{ vars.go_rebuild }} goawk goawk"
+"github:benhoyt/goawk".version = "latest"
 "github:caldempsey/parfit" = "latest"
 # recur: retries a command with exponential backoff and jitter, used by lychee-check alone.
-"github:dbohdan/recur" = "latest"
+"github:dbohdan/recur".depends = ["go"]
+"github:dbohdan/recur".postinstall = "{{ vars.go_rebuild }} recur recur"
+"github:dbohdan/recur".version = "latest"
 "github:grok-rs/waitup" = "latest"
 # jscpd: the cross-language copy/paste detector behind jscpd-check.
 # Upstream ships prebuilt tarballs for every tier-1 and tier-2 triple, so the github (ubi) backend covers all five
@@ -209,9 +232,11 @@ ripgrep = "latest"
 # go-containerregistry's crane fetches the per-platform ghcr.io mise-tools stores.
 # Its `crane export` rootfs-flatten is what the pull-mise-tools task and CI's install-mise-tools restore
 # step extract tool trees with.
-crane = "latest"
-# Sole consumer right now is the `go:` backend that source-builds jqfmt.
-# (noperator/jqfmt ships no release assets); add Go users here as they arrive.
+crane.depends = ["github:uutils/coreutils", "go"]
+crane.postinstall = "{{ vars.go_rebuild }} crane crane"
+crane.version = "latest"
+# Its consumers are the `go:` tools built from source, and the prebuilt Go tools `vars.go_rebuild` builds again.
+# jqfmt ships no release assets, and regal none for macos/x64; add Go users here as they arrive.
 go = "latest"
 # Version-pinned rather than `latest` so installing it needs no Go-proxy version lookup.
 # Resolving `latest` queries the proxy for the tag list, and that request is bound by
@@ -221,8 +246,10 @@ go = "latest"
 # Pinning removes the lookup entirely instead of widening the timeout. upstream has exactly one release, so
 # this is also what `latest` already resolved to -- revisit only when noperator/jqfmt tags a second version.
 "go:github.com/noperator/jqfmt/cmd/jqfmt" = "0.1.0"
+# The macos/x64 half of regal, pinned for the same reason; bump it when the lock moves the aqua entry.
+"go:github.com/open-policy-agent/regal" = { version = "0.45.0", os = ["macos/x64"] }
 hadolint = "latest"
-ls-lint = "latest"
+ls-lint = { version = "latest", depends = ["go"], postinstall = "{{ vars.go_rebuild }} ls-lint ls-lint main.Version=v" }
 # dekit, mprocs under its new name: `dekit mprocs` runs the repo-root mprocs.yaml.
 # The github backend rather than the registry's `aqua:pvolok/dekit`, whose manifest still names the pre-rename
 # assets, so every platform fails with
@@ -230,7 +257,7 @@ ls-lint = "latest"
 # on mise 2026.9.18. Return to the registry name once its aqua entry knows the `dekit-<triple>` assets.
 "github:pvolok/dekit" = "latest"
 node = "24"
-osv-scanner = "latest"
+osv-scanner = { version = "latest", depends = ["go"], postinstall = "{{ vars.go_rebuild }} osv-scanner osv-scanner" }
 # Aqua has no pipx build for windows/amd64.
 # On Windows the workflow runs `python -m pip install pipx` separately so the
 # `pipx:*` entries below still resolve through whatever pipx is already on PATH.
@@ -689,6 +716,19 @@ a_osv_locks_base = "--lockfile Cargo.lock --lockfile uv.lock --lockfile pubspec.
 # The npm half: the repo-root pnpm workspace lockfile, covering every member listed in pnpm-workspace.yaml.
 a_osv_locks_node = "--lockfile pnpm-lock.yaml"
 osv_locks = "{{ vars.a_osv_locks_base }} {{ vars.a_osv_locks_node }}"
+# The patched versions forced on dependencies of the pipx: tools in `vars.pipx_overridden`, past the ranges they accept.
+# - mcp: every semgrep release pins 1.29.0 exactly. Scans never load it, and the `semgrep mcp` server, its one user,
+#   still imports on 1.30.0. 2.x is a rewrite that server does not support. Drop this one when a release includes
+#   https://github.com/semgrep/semgrep/pull/12057 or a successor.
+pipx_overridden = "semgrep"
+pipx_overrides = '["mcp==1.30.0"]'
+# The `postinstall` of a prebuilt Go tool whose standard library or modules carry an advisory.
+# The versions forced on its modules are the requirements in `.mise/go/<name>/go.mod`. Left as released are kubectl and
+# rclone, with one advisory each: kubectl builds only with its 35 or so Kubernetes modules pinned by hand.
+go_rebuild = 'sh "{{ config_root }}/.mise/go-rebuild.sh"'
+# The `go_rebuild` arguments too long for the line of the tool they belong to.
+compose_rebuild = "compose docker-cli-plugin-docker-compose github.com/docker/compose/v5/internal.Version=v"
+nvidia_rebuild = "nvidia_gpu_exporter nvidia_gpu_exporter github.com/prometheus/common/version.Version="
 # clang-tidy's resource-dir arg (points clang at its builtin headers, e.g.
 # stddef.h). Empty default; config.linux.toml sets it from conda:clangxx.
 clang_resource_arg = ""
@@ -893,6 +933,8 @@ a_rp_wasm_short = "08a1d6f"
 # ("C:/Users/runneradmin/AppData/Local"), and a mixed-slash path trips uutils-coreutils' Windows path
 # normalizer (`cp: The system cannot find the path specified. (os error 3)`).
 gh_http = "--http-url https://github.com --progress --ignore-existing"
+# The shell of a tool's postinstall on Windows, which config.windows.toml names. Empty elsewhere, where mise uses sh.
+hook_shell = ""
 # Shared shfmt flags for the shfmt-mise-check / shfmt-mise-fmt pair.
 # `-ln bash` because a split-out body carries no shebang for shfmt to sniff, `-i 2` to match the indent_size
 # .editorconfig sets for every file in the repo, and `-ci` to keep `case` arms indented under their `case`
@@ -3111,8 +3153,14 @@ mise install ripgrep
 # Steps that may need `awk` -- third-party scripts (dotnet-install.sh on Linux, others) hard-code bare
 # `awk`, and the per-OS preinstalls below symlink mise's `goawk` into `awk` on hosts where the base image
 # lacks one (Azure Linux base/core notably). Installing here, not in the per-OS preinstall body, keeps the
-# `mise which goawk` call those use guaranteed to resolve.
+# `mise which goawk` call those use guaranteed to resolve. go comes first, as goawk is rebuilt with it, and mise
+# refuses a tool whose dependency is not installed. The rebuild is a hook, which mise runs in cmd.exe on Windows until
+# the Windows preinstall has seeded this setting; other platforms ignore it.
+{% if os() == 'windows' %}mise install http:busybox{% endif %}
+mise install go
+export MISE_WINDOWS_DEFAULT_INLINE_SHELL_ARGS='{{ vars.hook_shell }}'
 mise install github:benhoyt/goawk
+unset MISE_WINDOWS_DEFAULT_INLINE_SHELL_ARGS
 # rclone is used by the rustpython pipx bootstrap in config.windows.toml's preinstall.
 # That preinstall runs before the main `mise install` pass. Land it here in _setup_all so the bootstrap
 # doesn't trip with `rclone: command was not found`.
@@ -3126,6 +3174,100 @@ shell = "{{ vars.task_shell }}"
 # dependencies workflow.
 alias = "osv-scanner"
 run = "osv-scanner {{ vars.osv_locks }} --config config/osv-scanner.toml"
+
+[tasks.osv-scanner-tools]
+description = "Scan the dependencies of the npm:, pipx: and rebuilt Go tools for known vulnerabilities"
+# The graphs are the ones mise commits under .mise/locks, so every env is covered and no tool has to be installed.
+# osv-scanner picks its parser by file name and has none for `aube-lock.yaml`: given one, it answers `could not
+# determine extractor suitable to this file`. aube writes the pnpm v9 format, so each is copied as `pnpm-lock.yaml`.
+# The copies are under the gitignored target/, hence `--no-ignore`.
+#
+# A tool whose lock entry names no graph fails the task, since nothing would say that it went unscanned. pyserial is
+# the one exception: mise writes no graph for a tool with `uvx_args`, which it needs to install its companions.
+run = """
+dest=target/osv-tool-locks
+coreutils rm -rf "$dest"
+entries=$(for lock in .mise/*.lock; do jaq -r --from toml -f .mise/osv-scanner-tools.jq "$lock"; done)
+for entry in $entries; do
+  tool=${entry%%=*}
+  graph=${entry#*=}
+  if [ -z "$graph" ]; then
+    if [ "$tool" = pipx:pyserial ]; then
+      echo "osv-scanner-tools: $tool has no graph and is not scanned"
+      continue
+    fi
+    echo "osv-scanner-tools: $tool has no dependency graph in the lockfile; run mise lock $tool" >&2
+    exit 1
+  fi
+  coreutils mkdir -p "$dest/$graph"
+  case $tool in
+    npm:*) coreutils cp ".mise/$graph/aube-lock.yaml" "$dest/$graph/pnpm-lock.yaml" ;;
+    *) coreutils cp ".mise/$graph/uv.lock" "$dest/$graph/uv.lock" ;;
+  esac
+done
+# Call analysis wants the source of a Go module, and there is only a go.mod here.
+osv-scanner --recursive --no-ignore --no-call-analysis go "$dest" .mise/go --config config/osv-scanner.toml
+"""
+shell = "{{ vars.task_shell }}"
+
+[tasks.lock-go-overrides]
+description = "Move the modules of the rebuilt Go tools to the locked tool versions, and rebuild every installed one"
+# `go get` only ever raises a requirement, so the patched versions a go.mod already holds stay through a tool bump.
+# mise does not reinstall a tool because its module here changed, hence `--force`. The `go` line names the Go the tools
+# are built with, which is what the scan over the modules judges the standard library by.
+run = """
+export GOTOOLCHAIN=local
+go_version=$(go env GOVERSION)
+lock=target/scratch/mise-lock.json
+coreutils mkdir -p target/scratch
+jaq --from toml . .mise/mise.lock >"$lock"
+entries=$(jaq -r --from toml --slurpfile lock "$lock" -f .mise/lock-go-overrides.jq .mise/config.toml)
+tools=
+for entry in $entries; do
+  name=${entry%%=*}
+  rest=${entry#*=}
+  version=${rest#*=}
+  package=$(go -C ".mise/go/$name" list -f '{% raw %}{{.ImportPath}}{% endraw %}' tool)
+  go -C ".mise/go/$name" mod edit -go="${go_version#go}"
+  go -C ".mise/go/$name" get -tool "$package@v$version"
+  go -C ".mise/go/$name" mod tidy
+  # The exporter is Linux-only, and mise reports a tool outside its `os` as one it does not know.
+  if mise ls --current --json "${rest%%=*}" | rg -q install_path; then
+    tools="$tools ${rest%%=*}"
+  fi
+done
+# shellcheck disable=SC2086
+mise install --force $tools
+"""
+shell = "{{ vars.task_shell }}"
+
+[tasks.lock-pipx-overrides]
+description = "Re-lock the pipx: tools whose dependencies are forced to patched versions, applying the overrides"
+# mise locks a pipx: tool with `uv lock --no-config` and has no option for an override, so uv is run on a copy here.
+# The copy starts from the committed graph and its release-age cutoff, so only the forced packages move. mise refuses a
+# graph whose pyproject.toml it did not write, with
+#   Python lock does not match the requested tool; run `mise lock --bump pipx:semgrep`
+# so only uv.lock goes back, and `mise lock` then records its digest.
+run = """
+overrides='{{ vars.pipx_overrides }}'
+names="{{ vars.pipx_overridden }}"
+for name in $names; do
+  for graph in .mise/locks/pipx-"$name"/*; do
+    work="target/scratch/pipx-overrides/$name"
+    coreutils rm -rf "$work"
+    coreutils mkdir -p "$work"
+    coreutils cp "$graph/uv.lock" "$graph/pyproject.toml" "$work/"
+    printf '\\n[tool.uv]\\noverride-dependencies = %s\\n' "$overrides" >>"$work/pyproject.toml"
+    cutoff=$(jaq -r --from toml '.options."exclude-newer"' "$graph/uv.lock")
+    set -- --no-config --no-build --default-index https://pypi.org/simple/ --exclude-newer "$cutoff"
+    uv lock --directory "$work" "$@"
+    coreutils cp "$work/uv.lock" "$graph/uv.lock"
+  done
+  mise lock "pipx:$name"
+  mise install "pipx:$name"
+done
+"""
+shell = "{{ vars.task_shell }}"
 
 [tasks."gen:osv-scanner"]
 description = "Regenerate config/osv-scanner.toml from config/deny.toml's [advisories].ignore list"
@@ -3645,7 +3787,7 @@ shell = "{{ vars.task_shell }}"
 # https://github.com/edge-toolkit/core/actions/runs/31773896309/job/94685231006.
 [tasks._setup-store-tools]
 description = "Install the tools the mise-tools store tasks depend on (cold-checkout helper)"
-run = "mise install github:uutils/coreutils crane gh aqua:01mf02/jaq"
+run = "mise install github:uutils/coreutils go crane gh aqua:01mf02/jaq"
 
 # Build the OCI layout for a mise-tools store, carrying only relocatable tools.
 # Shared by every push-mise-tools* task (native and docker) so all platforms' stores hold the same set of

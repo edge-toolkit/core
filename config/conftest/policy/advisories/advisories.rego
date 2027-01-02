@@ -116,23 +116,16 @@ deny contains msg if {
 }
 
 # The accepted advisories published before 2026, each one reviewed and named here.
-# That is one from 2023, four from 2024 and eight from 2025. An advisory that old has had a fix available for a long
-# time, so accepting another one is a decision to make here, in review, rather than an entry that slips into an ignore
-# list unnoticed. The list only shrinks: an id that leaves every ignore list has to leave this one too.
+# An advisory that old has had a fix available for a long time, so accepting another one is a decision to make here, in
+# review, rather than an entry that slips into an ignore list unnoticed. The list only shrinks: an id that leaves every
+# ignore list has to leave this one too.
 old_advisories := {
 	"RUSTSEC-2023-0071",
 	"RUSTSEC-2024-0436",
 	"RUSTSEC-2024-0449",
-	"CVE-2024-21534",
-	"CVE-2024-34156",
 	"RUSTSEC-2025-0134",
-	"CVE-2025-1302",
 	"CVE-2025-15558",
 	"CVE-2025-47273",
-	"CVE-2025-47913",
-	"CVE-2025-61726",
-	"CVE-2025-61729",
-	"CVE-2025-68121",
 }
 
 # The first year an advisory may come from without being named in `old_advisories`.

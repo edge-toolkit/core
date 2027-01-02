@@ -226,6 +226,9 @@ COPY .mise/task-shell.sh .mise/task-shell.sh
 # .mise/locks/ holds the npm/PyPI dependency graphs the lockfiles reference, which the pipx tools replay.
 COPY .mise/mise.lock .mise/mise.lock
 COPY .mise/locks/ .mise/locks/
+# The Go tools whose postinstall builds them again with patched modules.
+COPY .mise/go-rebuild.sh .mise/go-rebuild.sh
+COPY .mise/go/ .mise/go/
 COPY .mise/config.linux.toml .mise/config.linux.toml
 COPY .mise/mise.linux.lock .mise/mise.linux.lock
 
@@ -244,6 +247,8 @@ GITHUB_TOKEN="$(cat /run/secrets/gh_token 2>/dev/null || true)"
 export GITHUB_TOKEN
 mise run preinstall
 MISE_JOBS=1 mise install
+# Rebuilding the Go tools leaves about 2.6 GB of modules and build cache, which nothing later reads.
+mise exec -- go clean -cache -modcache
 EOF
 
 # build: add the guest-language toolchains (config.<lang>.toml).

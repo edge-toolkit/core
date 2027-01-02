@@ -32,7 +32,7 @@ url = "https://github.com/pyodide/pyodide/releases/download/314.0.8/pyodide-314.
 
 [[tools."npm:pyodide"]]
 version = "314.0.8"
-aube = { path = "locks/mise.python/npm-pyodide/314.0.8", digest = "sha256:bc7c9311634688ce1dae7a377fb170b567424db361c0c65eaa98d157618b5e8d" }
+aube = { path = "locks/mise.python/npm-pyodide/314.0.8", digest = "sha256:b24c3ccc35a7cdcf01a49da8e6d0485dd3eac4b447ae7b953e216820e2f99d70" }
 backend = "npm:pyodide"
 specifiers = ["314.0.8"]
 

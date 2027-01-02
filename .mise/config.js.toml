@@ -25,7 +25,7 @@
 # It's a typescript-go type checker oxlint shells out to under `--type-aware`. npm-only: it ships no GitHub
 # release assets, distributing per-platform binaries via `@oxlint-tsgolint/<triple>` optional deps, so every OS
 # is covered without os-scoping.
-"npm:oxlint-tsgolint" = "0.24.0"
+"npm:oxlint-tsgolint" = "7.1.2000"
 "npm:pnpm" = { version = "11", os = ["macos/x64"] }
 # flakiness-junit-xml uploads CI test results to flakiness.io, which tracks each test's flakiness across runs.
 "npm:@flakiness/junit-xml" = "latest"
@@ -39,6 +39,8 @@
 # It is a manually published 2.x backport of a path-traversal fix by rollup's lead maintainer, and its npm gitHead is
 # the commit the v2.80.0 tag names, https://github.com/rollup/rollup/commit/d17ae15336a45c3c59b2a4aacac2b14186035d28.
 # Only that version is excluded, so any other release without trust evidence still fails.
+#
+# The generator's graph is locked with `vars.npm_overrides` applied, so bump it with `mise run lock-npm-overrides`.
 "npm:@asyncapi/generator" = { version = "latest", trust_policy_excludes = ["rollup@2.80.0"] }
 "npm:@asyncapi/markdown-template" = { version = "2.0.0", trust_policy_excludes = ["rollup@2.80.0"] }
 
@@ -110,6 +112,27 @@ url = "https://github.com/oxc-project/oxc/releases/download/apps_v{{version}}/ox
 # The paths the probe page imports its modules by are mapped to the files they are served from. Node is the runner, so
 # the tests need no npm package.
 js_test = "node --import ./utilities/gpu-probe/web_paths.mjs --test"
+# The patched versions forced on dependencies of the npm: tools in `vars.npm_overridden`, past the ranges they accept.
+# Each gives a package a version it was not released against, a new major for all but ajv, so it can break part of
+# @asyncapi/generator. The parts that break fail with an error, and `gen:ws-md`, the only thing here that runs the
+# generator, reaches none of them:
+# - simple-git breaks the check of the target directory, which `forceWrite` skips: `git is not a function`. Drop this
+#   one when a release includes https://github.com/asyncapi/generator/pull/2396.
+# - tar breaks installing or packing a template, as pacote streams through it: `extract needs input or file`. The
+#   template here is a local directory, which the generator only reads.
+# - ajv breaks converting RAML payloads: `Cannot find module 'ajv/lib/refs/json-schema-v5.json'`. The spec has none.
+# glob, jsonpath-plus and minimatch break nothing found: old specs parse and workspaces resolve as they did.
+npm_overridden = "npm:@asyncapi/generator"
+npm_overrides = """
+{
+  "@asyncapi/generator>simple-git": "^4.0.1",
+  "ajv@<6.14.0": "^6.14.0",
+  "glob@>=9 <15.0.5": "^15.0.5",
+  "jsonpath-plus@<10.3.0": "^10.3.0",
+  "minimatch@>=7 <11.0.8": "^11.0.8",
+  "tar@<8.1.12": "~8.1.12"
+}
+"""
 # The test files, quoted so that Node expands the glob the same way on every system.
 js_test_files = "'utilities/gpu-probe/tests/*.mjs'"
 tsgolint_env = """{% if os() == "windows" -%}
@@ -228,6 +251,35 @@ coreutils mv -f "$stage/ws.md" "$out"
 """
 shell = "{{ vars.task_shell }}"
 
+[tasks.lock-npm-overrides]
+description = "Re-lock the npm: tools whose dependencies are forced to patched versions, applying the overrides"
+# mise has no option to override a dependency, but its embedded aube reads `overrides` from the user's npmrc.
+# So the first lock runs with an npmrc that sets them. aube then records an `overrides:` block in the graph, and mise
+# writes no such block into the package.json it installs with, so it refuses its own graph:
+#   aube install failed: lockfile is out of date with package.json: overrides: manifest removes ...
+# The resolved versions are all an install needs, so the block is taken out and the second lock records the digest.
+run = """
+npmrc="$PWD/target/scratch/npm-overrides.npmrc"
+tools="{{ vars.npm_overridden }}"
+coreutils mkdir -p target/scratch
+printf 'overrides=%s\\n' "$(printf '%s' '{{ vars.npm_overrides }}' | coreutils tr -d '\\r\\n')" >"$npmrc"
+for tool in $tools; do
+  NPM_CONFIG_USERCONFIG="$npmrc" mise lock --bump "$tool"
+done
+for graph in .mise/locks/*/npm-*/*/aube-lock.yaml; do
+  if rg -q '^overrides:' "$graph"; then
+    goawk '/^overrides:/ { skip = 1; next } skip && /^(  .*)?$/ { next } { skip = 0; print }' "$graph" >"$graph.new"
+    # The blank line that ended the block went with it, and the one before it still separates the sections.
+    coreutils mv -f "$graph.new" "$graph"
+  fi
+done
+for tool in $tools; do
+  mise lock "$tool"
+  mise install "$tool"
+done
+"""
+shell = "{{ vars.task_shell }}"
+
 [tasks.oxlint-check]
 description = "Lint JavaScript/TypeScript sources (oxlint)"
 # oxlint walks the working tree from CWD, honouring .gitignore; no path arg needed.
@@ -316,80 +368,6 @@ arg "<category>" help="Test category, e.g. rust or python"
 arg "<env>" help="Name of the CI lane the results came from"
 arg "<path>" help="JUnit XML file, or a directory scanned recursively for them"
 """
-
-[tasks.osv-scanner-npm]
-description = "Scan the npm: tools' aube lockfiles for known vulnerabilities"
-# Collect each npm: tool's aube lockfile under one root, then scan that root.
-# The lockfile comes from mise's own embedded aube, which its default `npm.package_manager = "auto"` uses for
-# every `npm:` install -- no external package manager is involved, so nothing needs installing for this to work.
-# osv-scanner has no `aube-lock.yaml` extractor -- an explicit `--lockfile <path>` on one is rejected with
-# `could not determine extractor suitable to this file`, and a directory scan of the install tree reports
-# `No package sources found`. Its extractors are keyed on filename, so each lockfile is copied in as
-# `pnpm-lock.yaml`: aube emits pnpm-lockfile-v9 (same `lockfileVersion`, `importers` and `packages` shape, plus
-# a `time:` block the pnpm extractor ignores), so the native pnpm extractor reads it as-is.
-#
-# Every declared npm: tool must yield a lockfile or the task fails. That check is load-bearing: osv-scanner
-# exits 0 on `No package sources found`, so a tool that silently installed via a lockfile-less backend would
-# otherwise read as scanned-and-clean. `--no-ignore` is required because the collection root is under gitignored
-# target/.
-#
-# `mise ls --json` maps each tool to an ARRAY of installed versions, so the declared-tool test has to look for a
-# `requested_version` on ANY element, not on `.value[0]`. Indexing element 0 silently dropped onnxruntime-web from
-# the scan here, because a superseded 1.26.0 install still sat ahead of the active 1.27.0 entry and carried no
-# `requested_version` -- the task then scanned three tools instead of four and exited 0, the precise
-# reads-as-clean failure the lockfile check above is meant to rule out.
-#
-# A tool is installed only when entirely absent, which keeps the scan from mutating what it measures. An
-# unconditional `mise install` re-resolves a `latest` pin and upgrades the tool mid-scan: doing that here once
-# moved onnxruntime-web 1.26.0 -> 1.27.0, whose tree carries a patched protobufjs, so two real advisories against
-# the installed 1.26.0 tree (GHSA-f38q-mgvj-vph7, GHSA-j3f2-48v5-ccww) vanished from the report instead of being
-# reported. Installing only what is missing still lets a cold CI job run this without a full `mise install` of
-# every language toolchain, while a warm machine gets scanned exactly as it stands. Deriving the tool list from
-# `mise ls` rather than restating it means it cannot drift from the [tools] table above.
-run = """
-dest=target/osv-npm-locks
-coreutils rm -rf "$dest"
-coreutils mkdir -p "$dest"
-filter='to_entries[] | select(.key | startswith("npm:")) | select(any(.value[]; .requested_version)) | .key'
-tools=$(mise ls --json | jaq -r "$filter")
-if [ -z "$tools" ]; then
-  echo "osv-scanner-npm: no declared npm: tools found; is MISE_ENV=js loaded?" >&2
-  exit 1
-fi
-for tool in $tools; do
-  root=$(mise where "$tool" 2>/dev/null || true)
-  if [ -z "$root" ]; then
-    # node first: mise refuses to install an npm: tool while the node its backend depends on is absent.
-    # The dependency comes from the npm backend rather than from [tools], so it cannot be declared away here,
-    # and this task is the one caller that installs an npm: tool on a job which never ran a full `mise install`
-    # (the dependencies workflow). Installing what is already present is a no-op, so warm machines are
-    # unaffected -- the failure without it is
-    # `tool 'npm:@huggingface/transformers@latest' requires configured install dependency 'node@22', but its
-    # selected version is not installed`, on commit
-    # https://github.com/edge-toolkit/core/commit/0e7273a1154db315a0f584077db4565ba66be603 at
-    # https://github.com/edge-toolkit/core/actions/runs/33727571401/job/100559961260.
-    mise install node
-    mise install "$tool"
-    root=$(mise where "$tool")
-  fi
-  # Bounded depth so the search never descends into node_modules.
-  # -maxdepth 3 still reaches both layouts mise writes the lock to (the install root, or
-  # global-aube/<hash>/), while the deepest node_modules entries in the transformers tree overrun Windows'
-  # 260-char MAX_PATH and make uutils find exit 1 -- which under `pipefail` fails the whole task.
-  lock=$(find "$root" -maxdepth 3 -name aube-lock.yaml -type f | coreutils head -1)
-  if [ -z "$lock" ]; then
-    echo "osv-scanner-npm: $tool has no aube-lock.yaml under $root" >&2
-    echo "osv-scanner-npm: reinstall it so mise's embedded aube writes one" >&2
-    exit 1
-  fi
-  slug=$(coreutils basename "$(coreutils dirname "$root")")
-  coreutils mkdir -p "$dest/$slug"
-  coreutils cp "$lock" "$dest/$slug/pnpm-lock.yaml"
-  echo "osv-scanner-npm: collected $tool -> $dest/$slug/pnpm-lock.yaml"
-done
-osv-scanner --recursive --no-ignore "$dest" --config config/osv-scanner.toml
-"""
-shell = "{{ vars.task_shell }}"
 
 # Namespaced aggregators picked up by the default config's globbed `check`/`fmt`/`fix`.
 [tasks."check:js"]
